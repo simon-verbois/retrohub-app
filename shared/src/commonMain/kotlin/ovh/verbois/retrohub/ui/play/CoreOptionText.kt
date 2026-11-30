@@ -5,6 +5,26 @@ package ovh.verbois.retrohub.ui.play
  * (no underscores, sentence case) instead of being shown raw.
  */
 object CoreOptionText {
+    fun pictureLabel(key: String): String = when (key) {
+        "fceumm_palette" -> "Palette de couleurs"
+        "gambatte_gb_colorization" -> "Colorisation"
+        "snes9x_overscan" -> "Bords de l’image"
+        else -> label(key, "")
+    }
+
+    fun pictureValue(key: String, option: String): String = when {
+        key == "gambatte_gb_colorization" && option == "internal" -> "Vert d’origine"
+        key == "gambatte_gb_colorization" && option == "disabled" -> "Noir et blanc"
+        else -> value(option)
+    }
+
+    fun pictureDescription(key: String): String? = when (key) {
+        "fceumm_palette" -> "Change les couleurs du jeu."
+        "gambatte_gb_colorization" -> "Choisit les couleurs des jeux monochromes."
+        "snes9x_overscan" -> "Affiche ou masque les bords vidéo."
+        else -> null
+    }
+
     private val labels = mapOf(
         "aspect ratio" to "Format de l’image",
         "ntsc filter" to "Filtre NTSC",
@@ -85,6 +105,7 @@ object CoreOptionText {
         "rgb" to "RVB",
         "s-video" to "S-Vidéo",
         "monochrome" to "Monochrome",
+        "unsaturated-final" to "Couleurs douces",
         "fast" to "Rapide",
         "accurate" to "Précis",
     )

@@ -1,5 +1,6 @@
 package ovh.verbois.retrohub.emulation
 
+import ovh.verbois.retrohub.api.ApiJson
 import ovh.verbois.retrohub.core.DeviceClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -158,11 +159,11 @@ class CoreOptionsTest {
     fun resolutionFollowsTheProfileTheDeviceAndThePlayer() {
         val gc = Consoles["gamecube"]!!
         assertEquals(1, CoreOptions.resolution(gc, settings.copy(performance = PerformanceProfile.BATTERY), DeviceClass.POWERFUL))
-        assertEquals(3, CoreOptions.resolution(gc, settings.copy(performance = PerformanceProfile.QUALITY), DeviceClass.POWERFUL))
+        assertEquals(2, CoreOptions.resolution(gc, settings.copy(performance = PerformanceProfile.QUALITY), DeviceClass.POWERFUL))
         assertEquals(1, CoreOptions.resolution(gc, settings.copy(performance = PerformanceProfile.QUALITY), DeviceClass.MODEST))
         assertEquals(2, CoreOptions.resolution(gc, settings.withConsole("gamecube") { it.copy(resolution = 2) }, DeviceClass.MODEST))
         assertEquals(
-            "3",
+            "2",
             CoreOptions.build(
                 gc,
                 "dolphin",
@@ -181,10 +182,150 @@ class CoreOptionsTest {
     }
 
     @Test
-    fun handheldsDefaultToTheLcdLook() {
-        assertEquals(Shader.LCD, CoreOptions.shader(Consoles["gba"]!!, settings))
+    fun shaderDefaultsDependOnTheConsole() {
+        assertEquals(Shader.UPSCALE, CoreOptions.shader(Consoles["gb"]!!, settings))
+        assertEquals(Shader.UPSCALE, CoreOptions.shader(Consoles["gbc"]!!, settings))
+        assertEquals(Shader.SHARP, CoreOptions.shader(Consoles["gba"]!!, settings))
         assertEquals(Shader.SHARP, CoreOptions.shader(Consoles["snes"]!!, settings))
         assertEquals(Shader.SMOOTH, CoreOptions.shader(Consoles["n64"]!!, settings))
+        val custom = settings.withConsole("gb") { it.copy(shader = Shader.LCD) }
+        assertEquals(Shader.LCD, CoreOptions.shader(Consoles["gb"]!!, custom))
+    }
+
+    @Test
+    fun everyEmulatorHasAnOriginalAndHighDefinitionPreset() {
+        for (spec in Consoles.all) {
+            for (core in spec.cores) {
+                val original = settings.withConsole(spec.id) { it.copy(core = core, renderPreset = RenderPreset.ORIGINAL) }
+                val hd = original.withConsole(spec.id) { it.copy(renderPreset = RenderPreset.HIGH_DEFINITION) }
+                assertEquals(RenderPreset.HIGH_DEFINITION, CoreOptions.selectedPreset(spec, settings.console(spec.id)), core)
+                assertEquals(1, CoreOptions.resolution(spec, original, DeviceClass.POWERFUL, core), core)
+                assertTrue(CoreOptions.shader(spec, original, core) != CoreOptions.shader(spec, hd, core), core)
+                assertEquals(1, CoreOptions.resolution(spec, hd, DeviceClass.MODEST, core), core)
+                assertTrue(CoreOptions.resolution(spec, hd, DeviceClass.POWERFUL, core) in 1..CoreOptions.maxResolution(spec.id, core), core)
+            }
+        }
+    }
+
+    @Test
+    fun formerAutomaticPresetUsesHighDefinitionWhenDecoded() {
+        val old = ApiJson.decodeFromString(AppSettings.serializer(), """{"consoles":{"snes":{"renderPreset":"AUTOMATIC"}}}""")
+        assertEquals(RenderPreset.HIGH_DEFINITION, CoreOptions.selectedPreset(Consoles["snes"]!!, old.console("snes")))
+    }
+
+    @Test
+    fun playStationUsesNativeRenderingUntilThePlayerChangesTheCoreSpecificOverride() {
+        val psx = Consoles["psx"]!!
+        val defaultOptions = CoreOptions.build(psx, "pcsx_rearmed", settings, DeviceClass.POWERFUL, false)
+        assertEquals("disabled", defaultOptions["pcsx_rearmed_neon_enhancement_enable"])
+        val advanced = settings.withConsole(psx.id) {
+            it.copy(
+                renderPreset = RenderPreset.HIGH_DEFINITION,
+                advancedVideo = mapOf("pcsx_rearmed" to AdvancedVideoSettings(Shader.SHARP, 2, frameSkip = FrameSkip.ON)),
+            )
+        }
+        val options = CoreOptions.build(psx, "pcsx_rearmed", advanced, DeviceClass.POWERFUL, false)
+        assertEquals("enabled", options["pcsx_rearmed_neon_enhancement_enable"])
+        assertEquals("auto", options["pcsx_rearmed_frameskip_type"])
+        assertEquals(Shader.SHARP, CoreOptions.shader(psx, advanced, "pcsx_rearmed"))
+        assertEquals(1, CoreOptions.resolution(psx, advanced, DeviceClass.POWERFUL, "swanstation"))
+        assertEquals(Shader.SMOOTH, CoreOptions.shader(psx, advanced, "swanstation"))
+    }
+
+    @Test
+    fun dreamcastUsesSupportedPixelDimensionsAndAccurateTransparency() {
+        val spec = Consoles["dreamcast"]!!
+        val modest = CoreOptions.build(spec, "flycast", settings, DeviceClass.MODEST, false)
+        assertEquals("640x480", modest["reicast_internal_resolution"])
+        assertEquals("disabled", modest["reicast_frame_skipping"])
+        assertEquals("per-triangle (normal)", modest["reicast_alpha_sorting"])
+        val capable = CoreOptions.build(spec, "flycast", settings, DeviceClass.CAPABLE, false)
+        assertEquals("1280x960", capable["reicast_internal_resolution"])
+    }
+
+    @Test
+    fun gameBoyPresetsSwitchTheFilterAndLcdMotionTogether() {
+        val gb = Consoles["gb"]!!
+        val original = settings.withConsole(gb.id) { it.copy(renderPreset = RenderPreset.ORIGINAL, shader = Shader.CRT) }
+        assertEquals(Shader.LCD, CoreOptions.shader(gb, original))
+        assertEquals(Shader.UPSCALE, CoreOptions.shader(gb, settings))
+        val originals = CoreOptions.build(gb, "gambatte", original, DeviceClass.CAPABLE, false)
+        assertEquals("lcd_ghosting_fast", originals["gambatte_mix_frames"])
+        assertEquals("internal", originals["gambatte_gb_colorization"])
+        assertEquals("disabled", CoreOptions.build(gb, "gambatte", settings, DeviceClass.CAPABLE, false)["gambatte_mix_frames"])
+        assertEquals("mix_smart", CoreOptions.build(gb, "mgba", original, DeviceClass.CAPABLE, false)["mgba_interframe_blending"])
+        assertEquals("OFF", CoreOptions.build(gb, "mgba", settings, DeviceClass.CAPABLE, false)["mgba_interframe_blending"])
+    }
+
+    @Test
+    fun presetsKeepCuratedChoicesAndLeavePreviousCustomSettingsRecoverable() {
+        val nes = Consoles["nes"]!!
+        val custom = settings.withConsole(nes.id) {
+            it.copy(
+                optionsByCore = mapOf(
+                    "fceumm" to mapOf("fceumm_palette" to "unsaturated-final", "fceumm_aspect" to "8:7 PAR", "fceumm_turbo_enable" to "Both"),
+                ),
+            )
+        }
+        val original = custom.withConsole(nes.id) { it.copy(renderPreset = RenderPreset.ORIGINAL) }
+        val presetOptions = CoreOptions.build(nes, "fceumm", original, DeviceClass.CAPABLE, false)
+        assertEquals(null, CoreOptions.selectedPreset(nes, custom.console(nes.id)))
+        assertEquals("4:3", presetOptions["fceumm_aspect"])
+        assertEquals("unsaturated-final", presetOptions["fceumm_palette"])
+        assertEquals("Both", presetOptions["fceumm_turbo_enable"])
+        assertEquals("8:7 PAR", CoreOptions.build(nes, "fceumm", custom, DeviceClass.CAPABLE, false)["fceumm_aspect"])
+        assertEquals(custom, original.withConsole(nes.id) { it.copy(renderPreset = null) })
+    }
+
+    @Test
+    fun globalLanguageReachesAllCoresWithASystemLanguage() {
+        val choices = listOf(
+            Triple("nds", "melonds", "melonds_language"),
+            Triple("3ds", "azahar", "citra_language_value"),
+            Triple("gamecube", "dolphin", "dolphin_language"),
+            Triple("psp", "ppsspp", "ppsspp_language"),
+            Triple("dreamcast", "flycast", "reicast_language"),
+        )
+        for ((id, core, key) in choices) {
+            val english = if (core == "dolphin") "1" else "English"
+            val french = if (core == "dolphin") "3" else "French"
+            val old = settings.withConsole(id) {
+                it.copy(language = GameLanguage.ENGLISH, optionsByCore = mapOf(core to mapOf(key to english)))
+            }
+            val spec = Consoles[id]!!
+            assertEquals(french, CoreOptions.build(spec, core, old, DeviceClass.CAPABLE, false)[key], core)
+            val override = old.copy(gameLanguage = GameLanguage.ENGLISH, preferFrench = true)
+            assertEquals(english, CoreOptions.build(spec, core, override, DeviceClass.CAPABLE, false)[key], core)
+            val followsAccount = old.copy(preferFrench = false)
+            assertEquals(english, CoreOptions.build(spec, core, followsAccount, DeviceClass.CAPABLE, false)[key], core)
+        }
+        val nds = Consoles["nds"]!!
+        val firmware = settings.withConsole("nds") { it.copy(options = mapOf("melonds_use_fw_settings" to "enabled")) }
+        assertEquals("disabled", CoreOptions.build(nds, "melonds", firmware, DeviceClass.CAPABLE, false)["melonds_use_fw_settings"])
+    }
+
+    @Test
+    fun globalRegionTranslatesAllChoicesAndWinsOverOldSettings() {
+        val choices = listOf(
+            Triple("nes", "fceumm", listOf("fceumm_region", "Auto", "PAL", "NTSC", "NTSC")),
+            Triple("snes", "snes9x", listOf("snes9x_region", "auto", "pal", "ntsc", "ntsc")),
+            Triple("mastersystem", "genesis_plus_gx", listOf("genesis_plus_gx_region_detect", "auto", "pal", "ntsc-u", "ntsc-j")),
+            Triple("megadrive", "genesis_plus_gx", listOf("genesis_plus_gx_region_detect", "auto", "pal", "ntsc-u", "ntsc-j")),
+            Triple("psx", "pcsx_rearmed", listOf("pcsx_rearmed_region", "auto", "PAL", "NTSC", "NTSC")),
+            Triple("psx", "swanstation", listOf("swanstation_Console_Region", "Auto", "PAL", "NTSC-U", "NTSC-J")),
+            Triple("3ds", "azahar", listOf("citra_region_value", "Auto", "Europe", "USA", "Japan")),
+            Triple("dreamcast", "flycast", listOf("reicast_region", "Default", "Europe", "USA", "Japan")),
+        )
+        for ((id, core, values) in choices) {
+            val key = values.first()
+            val old = settings.withConsole(id) {
+                it.copy(region = Region.JAPAN, options = mapOf(key to "old"), optionsByCore = mapOf(core to mapOf(key to "old")))
+            }
+            for ((region, value) in Region.entries.zip(values.drop(1))) {
+                val options = CoreOptions.build(Consoles[id]!!, core, old.copy(gameRegion = region), DeviceClass.CAPABLE, false)
+                assertEquals(value, options[key], "$id /$core /$region")
+            }
+        }
     }
 
     @Test

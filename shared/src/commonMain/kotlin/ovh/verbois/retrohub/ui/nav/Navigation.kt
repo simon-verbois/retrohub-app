@@ -46,12 +46,14 @@ enum class SettingsPage(val title: String) {
     CONTROLS("Commandes"),
     AUDIO("Audio"),
     PERFORMANCE("Performances"),
+    GAME_LOCALE("Langue et région"),
     STORAGE("Téléchargements et stockage"),
     PARENTAL("Contrôle parental"),
 
     // Consoles et jeux.
     CONSOLES("Consoles"),
     CONSOLE("Console"),
+    CONSOLE_ADVANCED("Réglages avancés"),
     REMAP("Boutons de la manette"),
     GAME("Options du jeu"),
     MODS("Mods"),

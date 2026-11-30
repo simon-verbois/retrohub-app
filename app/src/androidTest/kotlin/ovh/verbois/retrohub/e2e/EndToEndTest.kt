@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -96,17 +97,16 @@ class EndToEndTest {
         waitUntil(30_000, "jeu dans le catalogue") { container.library.games.value.any { it.title == title } }
         waitHome()
         screenshot("home-landscape")
-        // Nothing played yet and no favorite: the home opens on the catalogue, then the consoles.
-        waitFocusedTag("home-catalogue-action")
+        // Recent starts empty in the second column, between the catalogue and the console.
+        waitFocusedTag("home-category-recent")
         rule.onNodeWithTag("home-category-favorites").assertDoesNotExist()
-        rule.onNodeWithTag("home-category-recent").assertDoesNotExist()
         pad(KeyEvent.KEYCODE_BUTTON_R1)
         rule.onNodeWithTag("home-game-$gameId").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_R1)
         rule.onNodeWithTag("home-game-$gameId").assertIsFocused()
         rule.onNodeWithTag("home-category-downloads").assertDoesNotExist()
         pad(KeyEvent.KEYCODE_BUTTON_L1)
-        rule.onNodeWithTag("home-catalogue-action").assertIsFocused()
+        rule.onNodeWithTag("home-category-recent").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_L1)
         rule.onNodeWithTag("home-catalogue-action").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_A)
@@ -199,6 +199,12 @@ class EndToEndTest {
         screenshot("downloads-landscape")
         rule.onNodeWithTag("home-game-$gameId").performSemanticsAction(SemanticsActions.RequestFocus) { it() }
         pad(KeyEvent.KEYCODE_BUTTON_X)
+        // The menu assigns focus after opening. Send directions once it owns focus.
+        rule.waitUntil(5_000) {
+            rule.onAllNodes(
+                hasAnyAncestor(hasTestTag("xmb-options-panel")) and SemanticsMatcher.expectValue(SemanticsProperties.Focused, true),
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
         focusDownTo("Supprimer du téléphone")
         pad(KeyEvent.KEYCODE_BUTTON_A)
         waitFocused("Annuler")
@@ -236,7 +242,8 @@ class EndToEndTest {
         device.waitForIdle()
         pad(KeyEvent.KEYCODE_BUTTON_START)
         click("Fiche du jeu")
-        waitText("Rotation de l’image")
+        rule.waitUntil(15_000) { rule.onAllNodesWithTag("game-option-rotation").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("game-option-rotation").assertIsDisplayed()
         screenshot("game-options-landscape")
         device.setOrientationNatural()
         screenshot("game-options-portrait")
@@ -275,7 +282,7 @@ class EndToEndTest {
         waitFocused("Reprendre")
         focusDownTo("Touches de la console")
         pad(KeyEvent.KEYCODE_BUTTON_A)
-        waitFocused("Retour")
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("controller-inspector").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("controller-inspector").assertIsDisplayed()
         instrumentation.sendKeySync(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
         rule.onNodeWithTag("touch-key-b").assertIsSelected()
@@ -286,14 +293,10 @@ class EndToEndTest {
         waitFocused("Touches de la console")
         focusDownTo("Image et écrans")
         pad(KeyEvent.KEYCODE_BUTTON_A)
-        waitFocused("Retour")
+        waitFocused("Disposition tactile")
+        waitText("Palette de couleurs")
         pad(KeyEvent.KEYCODE_BUTTON_B)
         waitFocused("Image et écrans")
-        focusDownTo("Options de l’émulateur")
-        pad(KeyEvent.KEYCODE_BUTTON_A)
-        waitFocused("Retour")
-        pad(KeyEvent.KEYCODE_BUTTON_B)
-        waitFocused("Options de l’émulateur")
         pad(KeyEvent.KEYCODE_BUTTON_B)
         waitFrames((GameActivity.current?.get()?.frames?.value ?: 0) + 10)
         val gameIntent = android.content.Intent(GameActivity.current!!.get()!!.intent)
@@ -302,8 +305,11 @@ class EndToEndTest {
             runBlocking { container.saveStore.find(gameId, "state", 0)?.localSha != null }
         }
         instrumentation.runOnMainSync { rule.activity.startActivity(gameIntent) }
-        waitText("Reprendre")
-        click("Reprendre")
+        // Use the controller's resume shortcut while the emulator surface is being reattached.
+        waitUntil(15_000, "fenêtre du jeu au premier plan") { GameActivity.current?.get()?.hasWindowFocus() == true }
+        val resumedFrame = GameActivity.current?.get()?.frames?.value ?: 0
+        sendPad(KeyEvent.KEYCODE_BUTTON_B)
+        waitFrames(resumedFrame + 10)
 
         // Une partie arrive du web pendant qu’on joue : conflit au retour.
         backend.putSave(gameId, "state", 1, "partie depuis le web".encodeToByteArray())
@@ -413,7 +419,7 @@ class EndToEndTest {
         rule.onNodeWithTag("server-field").performImeAction()
         waitText("Relier ce téléphone")
         // Denial leaves manual entry available; then exercise the registered camera-result flow.
-        click("Scanner un code QR")
+        click("Code QR")
         val deny = device.wait(
             androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.res("com.android.permissioncontroller:id/permission_deny_button")),
             5_000,
@@ -433,7 +439,7 @@ class EndToEndTest {
             true,
         )
         try {
-            click("Scanner un code QR")
+            click("Code QR")
             rule.waitUntil(10_000) { rule.onAllNodesWithText(code).fetchSemanticsNodes().isNotEmpty() }
         } finally {
             instrumentation.removeMonitor(monitor)
@@ -552,8 +558,7 @@ class EndToEndTest {
         focusDownTo("Sauvegarder la partie")
         pad(KeyEvent.KEYCODE_BUTTON_A)
         waitText("Emplacement $slot")
-        waitFocused("Retour")
-        pad(KeyEvent.KEYCODE_DPAD_DOWN)
+        waitFocused("Emplacement 1")
         repeat(slot - 1) { pad(KeyEvent.KEYCODE_DPAD_RIGHT) }
         rule.onNodeWithText("Emplacement $slot").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_A)
@@ -568,13 +573,13 @@ class EndToEndTest {
             waitFocused("Reprendre")
             focusDownTo("Image et écrans")
             pad(KeyEvent.KEYCODE_BUTTON_A)
-            waitFocused("Retour")
-            focusDownTo("Disposition tactile")
+            waitFocused("Disposition tactile")
             pad(KeyEvent.KEYCODE_BUTTON_A)
             val delta = preset.ordinal - current.ordinal
             repeat(kotlin.math.abs(delta)) { pad(if (delta > 0) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_UP) }
             pad(KeyEvent.KEYCODE_BUTTON_A)
             rule.waitUntil(5_000) { container.settings.settings.value.console("nes").touchPreset == preset }
+            waitUntil(5_000, "fermeture du choix de disposition tactile") { GameActivity.current?.get()?.hasWindowFocus() == true }
             pad(KeyEvent.KEYCODE_BUTTON_B)
             waitFocused("Image et écrans")
             pad(KeyEvent.KEYCODE_BUTTON_B)
@@ -761,12 +766,16 @@ class EndToEndTest {
         throw AssertionError("Délai dépassé : $what (frames=${game?.frames?.value}, lifecycle=${game?.lifecycle?.currentState})")
     }
 
-    /** Un appui de manette (KeyEvent avec la source gamepad). */
     private fun pad(code: Int) {
+        sendPad(code)
+        rule.waitForIdle()
+    }
+
+    /** Un appui de manette (KeyEvent avec la source gamepad). */
+    private fun sendPad(code: Int) {
         for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
             instrumentation.sendKeySync(KeyEvent(0, 0, action, code, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
         }
-        rule.waitForIdle()
     }
 
     private fun shell(command: String) {

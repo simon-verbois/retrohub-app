@@ -32,6 +32,9 @@ import ovh.verbois.retrohub.core.PowerStatus
 import ovh.verbois.retrohub.ui.shell.StatusPill
 import ovh.verbois.retrohub.ui.theme.RetroHubTheme
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(AndroidJUnit4::class)
@@ -106,14 +109,53 @@ class ControllerStatusTest {
         rule.waitUntil(2_000) {
             rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Batterie de Manette test : 74 %")).fetchSemanticsNodes().isNotEmpty()
         }
+        rule.onNodeWithText("74 %", useUnmergedTree = true).assertIsDisplayed()
         rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         battery(62, charging = true)
         rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         rule.waitUntil(2_000) {
             rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Batterie de Manette test : 62 %, en charge")).fetchSemanticsNodes().isNotEmpty()
         }
+        rule.onNodeWithText("62 %", useUnmergedTree = true).assertIsDisplayed()
         connected.value = false
         rule.onNodeWithTag("header-controller", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test fun batteryReadAlreadyInProgressIsDisplayedWhenAnotherRefreshArrives() {
+        rule.settleOrientation(portrait = false)
+        val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+        val reads = AtomicInteger()
+        val firstRead = CountDownLatch(1)
+        val nextRead = CountDownLatch(1)
+        val source = object : Platform by platform {
+            override val gamepadConnected = MutableStateFlow(true)
+            override val powerStatusChanges = changes
+
+            override fun powerStatus(): PowerStatus {
+                val first = reads.incrementAndGet() == 1
+                val gate = if (first) firstRead else nextRead
+                check(gate.await(10, TimeUnit.SECONDS)) { "Timed out waiting to finish the battery read" }
+                val level = BatteryLevel(if (first) 74 else 73)
+                return PowerStatus(controllers = listOf(ControllerBattery("Manette test", level)))
+            }
+        }
+        rule.setContent { RetroHubTheme { StatusPill(source, transparent = true, compact = true) } }
+        try {
+            rule.waitUntil(2_000) { reads.get() == 1 && changes.subscriptionCount.value > 0 }
+            rule.runOnIdle { assertTrue(changes.tryEmit(Unit)) }
+            rule.waitForIdle()
+            firstRead.countDown()
+            rule.waitUntil(2_000) { reads.get() >= 2 }
+            rule.onNodeWithText("74 %", useUnmergedTree = true).assertIsDisplayed()
+            nextRead.countDown()
+            rule.waitUntil(2_000) {
+                rule.onAllNodes(androidx.compose.ui.test.hasText("73 %"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            rule.onNodeWithText("73 %", useUnmergedTree = true).assertIsDisplayed()
+        } finally {
+            firstRead.countDown()
+            nextRead.countDown()
+        }
     }
 
     /** The Android input stack sees a newly attached device, rather than an injected key event. */

@@ -185,8 +185,9 @@ class DsLifecycleTest {
 
     private fun click(text: String) {
         // Match an action rather than a fixed header with the same text; long settings can scroll.
-        repeat(6) {
-            var item = device.wait(Until.findObject(By.text(text)), 500)
+        repeat(6) { attempt ->
+            // Wait for the new page to appear before swiping. The menu backdrop dismisses on touch.
+            var item = device.wait(Until.findObject(By.text(text)), if (attempt == 0) 5_000 else 500)
             try {
                 while (item != null && !item.isClickable) item = item.parent
                 if (item != null) {

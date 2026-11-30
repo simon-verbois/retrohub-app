@@ -60,7 +60,7 @@ internal fun GameOptionsPage(controller: UiController, gameId: String) {
     SettingsColumns(primary = {
         if (game.console == "3ds") {
             SettingsGroup {
-                SettingRow("Mods", icon = Lucide.Layers, onClick = {
+                SettingRow("Mods", subtitle = "Installe ou active les mods de ce jeu.", icon = Lucide.Layers, onClick = {
                     controller.nav.go(ovh.verbois.retrohub.ui.nav.Route.Settings(ovh.verbois.retrohub.ui.nav.SettingsPage.MODS, game.id))
                 })
             }
@@ -72,6 +72,7 @@ internal fun GameOptionsPage(controller: UiController, gameId: String) {
                     Icon(Lucide.RotateCw, null, Modifier.size(20.dp), tint = Palette.Text)
                     Text("Rotation de l’image", style = MaterialTheme.typography.titleMedium)
                 }
+                Text("Tourne l’image de ce jeu.", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
                 val current = settings.gameRotations[game.playGameId] ?: GameRotation.NORMAL
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     GameRotation.entries.forEach { rotation ->
@@ -97,7 +98,7 @@ internal fun GameOptionsPage(controller: UiController, gameId: String) {
             SettingsGroup {
                 SwitchRow("Protéger ce jeu", game.playGameId in settings.lockedGames, { v ->
                     container.settings.update { it.copy(lockedGames = if (v) it.lockedGames + game.playGameId else it.lockedGames - game.playGameId) }
-                }, null, Lucide.Lock)
+                }, "Demande le code avant de jouer.", Lucide.Lock)
             }
         }
     }, secondary = {
@@ -125,10 +126,10 @@ internal fun CheatList(controller: UiController, playGameId: String) {
             SwitchRow(cheat.name.ifBlank { "Code ${index + 1}" }, cheat.enabled, { v ->
                 save(cheats.mapIndexed { i, c -> if (i == index) c.copy(enabled = v) else c })
             }, cheat.code.lines().first() + if (cheat.code.lines().size > 1) " …" else "")
-            SettingRow("Modifier ou supprimer", icon = Lucide.Pencil, onClick = { editing = index })
+            SettingRow("Modifier ou supprimer", subtitle = "Édite ou efface ce code.", icon = Lucide.Pencil, onClick = { editing = index })
         }
         if (cheats.isNotEmpty()) GroupDivider()
-        SettingRow("Ajouter un code", icon = Lucide.Plus, onClick = { editing = -1 })
+        SettingRow("Ajouter un code", subtitle = "Crée un code de triche pour ce jeu.", icon = Lucide.Plus, onClick = { editing = -1 })
     }
 
     editing?.let { index ->
@@ -282,16 +283,23 @@ private fun GamePhoneActions(controller: UiController, game: ovh.verbois.retrohu
         }
         if (running) {
             divider()
-            SettingRow("Annuler le téléchargement", icon = Lucide.X, onClick = { container.downloads.cancel(game.playGameId) })
+            SettingRow("Annuler le téléchargement", subtitle = "Arrête le transfert en cours.", icon = Lucide.X, onClick = {
+                container.downloads.cancel(game.playGameId)
+            })
         } else if (game.updateAvailable) {
             divider()
-            SettingRow("Mettre à jour le jeu", icon = Lucide.Download, onClick = { controller.requestDownload(game) })
+            SettingRow("Mettre à jour le jeu", subtitle = "Télécharge la version du serveur.", icon = Lucide.Download, onClick = {
+                controller.requestDownload(game)
+            })
         }
         if (game.downloaded) {
             divider()
-            SettingRow("Nouvelle partie", icon = Lucide.RotateCcw, onClick = { confirmFresh = true })
+            SettingRow("Nouvelle partie", subtitle = "Lance le jeu depuis le début.", icon = Lucide.RotateCcw, onClick = { confirmFresh = true })
             divider()
-            SettingRow("Supprimer du téléphone", icon = Lucide.Trash2, tint = Palette.Danger, onClick = { confirmDelete = true })
+            SettingRow("Supprimer du téléphone", subtitle = "Retire le jeu et garde ses sauvegardes.", icon = Lucide.Trash2, tint = Palette.Danger, onClick = {
+                confirmDelete =
+                    true
+            })
         }
     }
     if (confirmFresh) {

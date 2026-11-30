@@ -157,7 +157,7 @@ class GameLauncher(
                         }
                         .maxByOrNull { parseInstant(it.localPlayedAt)?.toEpochMilliseconds() ?: 0L }
                 }
-            val consoleSettings = settings.console(spec.id)
+            val consoleSettings = CoreOptions.pictureSettings(settings.console(spec.id), core)
             val coreSaves = if (native) {
                 val base = paths.coreSaves / owner!! / spec.id / ovh.verbois.retrohub.core.sha256(game.playGameId.encodeToByteArray()) / rom.sha256
                 modRuntime?.plan?.fingerprint?.let { base / "mod-profiles" / it } ?: base
@@ -236,7 +236,7 @@ class GameLauncher(
                     } else {
                         emptyMap()
                     },
-                    shader = CoreOptions.shader(spec, settings),
+                    shader = CoreOptions.shader(spec, settings, core),
                     dsLayoutPortrait = consoleSettings.dsLayoutPortrait ?: GameLayouts.defaultDsLayout(portrait = true),
                     dsLayoutLandscape = consoleSettings.dsLayoutLandscape ?: GameLayouts.defaultDsLayout(portrait = false),
                     dsSwapScreens = consoleSettings.dsSwapScreens == true,

@@ -126,6 +126,7 @@ internal fun ModsPage(controller: UiController, gameId: String) {
         SettingsGroup {
             SettingRow(
                 "Actualiser",
+                subtitle = "Recharge les mods du serveur.",
                 icon = Lucide.RefreshCw,
                 onClick = if (busy || !online || !available) {
                     null
@@ -141,6 +142,7 @@ internal fun ModsPage(controller: UiController, gameId: String) {
                 GroupDivider()
                 SettingRow(
                     "Réinstaller le profil",
+                    subtitle = "Réinstalle les mods du profil actif.",
                     icon = Lucide.Download,
                     onClick = if (busy) {
                         null
@@ -153,12 +155,27 @@ internal fun ModsPage(controller: UiController, gameId: String) {
                     },
                 )
                 GroupDivider()
-                SettingRow("Désactiver tous les mods", icon = Lucide.Power, onClick = if (busy) null else ({ confirm = emptyList<ModSelection>() to false }))
+                SettingRow(
+                    "Désactiver tous les mods",
+                    subtitle = "Retire les mods du profil actif.",
+                    icon = Lucide.Power,
+                    onClick = if (busy) {
+                        null
+                    } else {
+                        (
+                            {
+                                confirm =
+                                    emptyList<ModSelection>() to false
+                            }
+                            )
+                    },
+                )
             }
             if (state.pending) {
                 GroupDivider()
                 SettingRow(
                     if (state.profileConflict) "Garder le profil de cet appareil" else "Profil à synchroniser",
+                    subtitle = "Synchronise vos mods actifs avec le serveur.",
                     icon = Lucide.RefreshCw,
                     onClick = if (busy || !online || !available) {
                         null
@@ -174,7 +191,21 @@ internal fun ModsPage(controller: UiController, gameId: String) {
             val remote = state.catalogue?.profile
             if (remote != null && (state.profileConflict || state.recoveryRequired || remote.selections != state.active?.profile?.selections.orEmpty())) {
                 GroupDivider()
-                SettingRow("Installer le profil du serveur", icon = Lucide.Download, onClick = if (busy) null else ({ confirm = remote.selections to false }))
+                SettingRow(
+                    "Installer le profil du serveur",
+                    subtitle = "Applique les mods actifs sur le serveur.",
+                    icon = Lucide.Download,
+                    onClick = if (busy) {
+                        null
+                    } else {
+                        (
+                            {
+                                confirm =
+                                    remote.selections to false
+                            }
+                            )
+                    },
+                )
             }
         }
 
@@ -196,6 +227,11 @@ internal fun ModsPage(controller: UiController, gameId: String) {
                     SettingRow(
                         label,
                         Modifier.testTag("mod-${release.selection.id}-${release.selection.variant}"),
+                        subtitle = when {
+                            reason != null -> "Explique pourquoi ce mod est indisponible."
+                            enabled -> "Désactive cette version."
+                            else -> "Active cette version du mod."
+                        },
                         icon = if (enabled) Lucide.Check else Lucide.Layers,
                         value = when {
                             reason != null -> "Non compatible"
@@ -227,7 +263,21 @@ internal fun ModsPage(controller: UiController, gameId: String) {
                     )
                     if (release.author.isNotBlank()) SettingRow(release.author, value = release.license.takeIf { it.isNotBlank() })
                     if (installed && !enabled) {
-                        SettingRow("Supprimer de l’appareil", icon = Lucide.Trash2, onClick = if (busy) null else ({ removing = release.selection }))
+                        SettingRow(
+                            "Supprimer de l’appareil",
+                            subtitle = "Efface les fichiers de cette version.",
+                            icon = Lucide.Trash2,
+                            onClick = if (busy) {
+                                null
+                            } else {
+                                (
+                                    {
+                                        removing =
+                                            release.selection
+                                    }
+                                    )
+                            },
+                        )
                     }
                 }
             }
@@ -247,6 +297,7 @@ internal fun ModsPage(controller: UiController, gameId: String) {
                             val release = releasesFor(state).firstOrNull { it.selection == selection }
                             "${release?.name ?: selection.id} ${selection.version} ${release?.variantLabel.orEmpty()}".trim()
                         }.ifEmpty { "Jeu original" },
+                        subtitle = "Restaure cette combinaison de mods.",
                         icon = Lucide.RotateCcw,
                         onClick = if (busy) null else ({ confirm = selections to false }),
                     )

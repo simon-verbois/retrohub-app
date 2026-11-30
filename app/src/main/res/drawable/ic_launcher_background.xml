@@ -1,13 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dégradé de la marque RetroHub (accent pêche vers lavande), comme le logo de l’application. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M0,0h108v108h-108z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="108" android:endY="108"
-                android:startColor="#2B66EA" android:endColor="#1640AD" />
-        </aapt:attr>
-    </path>
+    <group android:scaleX="0.22" android:scaleY="0.22" android:translateX="-4.74" android:translateY="-84.82">
+        <path android:pathData="M0 300H550V900H0z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="267" android:startY="454" android:endX="267" android:endY="808">
+                    <item android:offset="0" android:color="#009ffd" />
+                    <item android:offset=".56" android:color="#055ce9" />
+                    <item android:offset=".91" android:color="#1036df" />
+                    <item android:offset="1" android:color="#202dff" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
 </vector>

@@ -5,12 +5,18 @@ import ovh.verbois.retrohub.core.DeviceClass
 /**
  * Options libretro par cœur (clés et valeurs relevées dans les sources des cœurs, voir
  * docs/cores.md) : réglages conseillés, ajustés au profil de performance et à l’appareil,
- * puis les choix du joueur, puis ses options avancées.
+ * le préréglage du joueur et les préférences communes aux consoles.
  */
 object CoreOptions {
     fun build(spec: ConsoleSpec, core: String, settings: AppSettings, device: DeviceClass, portrait: Boolean): Map<String, String> {
         val console = settings.console(spec.id)
-        val scale = resolution(spec, settings, device)
+        val scale = resolution(spec, settings, device, core)
+        val preset = selectedPreset(spec, console)
+        val lcdMotion = when (preset) {
+            RenderPreset.ORIGINAL -> true
+            RenderPreset.HIGH_DEFINITION -> false
+            else -> settings.performance != PerformanceProfile.BATTERY
+        }
         val options =
             when (core) {
                 "fceumm" -> mapOf(
@@ -23,26 +29,26 @@ object CoreOptions {
                 "snes9x" -> mapOf("snes9x_aspect" to "4:3", "snes9x_overscan" to "auto", "snes9x_audio_interpolation" to "gaussian")
 
                 "gambatte" -> mapOf(
-                    "gambatte_gb_colorization" to "auto",
+                    "gambatte_gb_colorization" to if (spec.id == "gb" && preset == RenderPreset.ORIGINAL) "internal" else "auto",
+                    "gambatte_gb_internal_palette" to "GB - DMG",
                     "gambatte_gbc_color_correction" to "GBC only",
-                    "gambatte_mix_frames" to if (settings.performance == PerformanceProfile.BATTERY) "disabled" else "lcd_ghosting_fast",
+                    "gambatte_mix_frames" to if (lcdMotion) "lcd_ghosting_fast" else "disabled",
                 )
 
                 "mgba" ->
                     mapOf(
                         "mgba_color_correction" to "Auto",
-                        "mgba_interframe_blending" to if (settings.performance == PerformanceProfile.BATTERY) "OFF" else "mix_smart",
+                        "mgba_interframe_blending" to if (lcdMotion || spec.id == "gba") "mix_smart" else "OFF",
                         "mgba_skip_bios" to "ON",
-                        "mgba_frameskip" to if (device == DeviceClass.MODEST) "auto" else "disabled",
+                        "mgba_frameskip" to "disabled",
                         "mgba_idle_optimization" to "Remove Known",
                     )
 
                 "genesis_plus_gx" ->
                     mapOf(
-                        "genesis_plus_gx_region_detect" to "auto",
                         "genesis_plus_gx_aspect_ratio" to "auto",
                         "genesis_plus_gx_ym2612" to if (device == DeviceClass.MODEST) "mame (ym2612)" else "nuked (ym3438)",
-                        "genesis_plus_gx_frameskip" to if (device == DeviceClass.MODEST) "auto" else "disabled",
+                        "genesis_plus_gx_frameskip" to "disabled",
                         "genesis_plus_gx_no_sprite_limit" to "disabled",
                     )
 
@@ -51,7 +57,7 @@ object CoreOptions {
                         "pcsx_rearmed_neon_enhancement_enable" to if (scale >= 2) "enabled" else "disabled",
                         "pcsx_rearmed_neon_enhancement_tex_adj_v2" to "enabled",
                         "pcsx_rearmed_spu_interpolation" to "gaussian",
-                        "pcsx_rearmed_frameskip_type" to if (device == DeviceClass.MODEST) "auto" else "disabled",
+                        "pcsx_rearmed_frameskip_type" to "disabled",
                         "pcsx_rearmed_gpu_thread_rendering" to "auto",
                         "pcsx_rearmed_drc" to "enabled",
                         "pcsx_rearmed_memcard1" to "libretro",
@@ -75,7 +81,6 @@ object CoreOptions {
                         "melonds_screen_gap" to "0",
                         "melonds_hybrid_small_screen" to if (console.dsSwapScreens == true) "Top" else "Bottom",
                         "melonds_touch_mode" to "Touch",
-                        "melonds_language" to "French",
                         "melonds_boot_directly" to "enabled",
                         "melonds_jit_enable" to "enabled",
                         "melonds_threaded_renderer" to if (device == DeviceClass.MODEST) "disabled" else "enabled",
@@ -97,7 +102,6 @@ object CoreOptions {
                     "ppsspp_cpu_core" to "JIT",
                     "ppsspp_fast_memory" to "disabled",
                     "ppsspp_internal_resolution" to "${480 * scale}x${272 * scale}",
-                    "ppsspp_language" to "French",
                     "ppsspp_button_preference" to "Cross",
                     "ppsspp_enable_wlan" to "disabled",
                 )
@@ -120,7 +124,7 @@ object CoreOptions {
                         "parallel-n64-cpucore" to "dynamic_recompiler",
                         "parallel-n64-screensize" to n64ScreenSize(scale),
                         "parallel-n64-aspectratiohint" to if (console.widescreen == true) "widescreen" else "normal",
-                        "parallel-n64-gfxplugin-accuracy" to if (device == DeviceClass.MODEST) "low" else "medium",
+                        "parallel-n64-gfxplugin-accuracy" to "medium",
                         "parallel-n64-filtering" to "automatic",
                         "parallel-n64-pak1" to "memory",
                         "parallel-n64-disable_expmem" to "enabled",
@@ -137,7 +141,6 @@ object CoreOptions {
                         "dolphin_shader_compilation_mode" to "2",
                         "dolphin_aspect_ratio" to if (console.widescreen == true) "1" else "0",
                         "dolphin_widescreen_hack" to if (console.widescreen == true) "enabled" else "disabled",
-                        "dolphin_language" to "3",
                         "dolphin_skip_gc_bios" to "enabled",
                         "dolphin_dsp_hle" to "enabled",
                         "dolphin_skip_dupe_frames" to "enabled",
@@ -146,13 +149,11 @@ object CoreOptions {
 
                 "flycast" ->
                     mapOf(
-                        "reicast_internal_resolution" to "${scale}x",
+                        "reicast_internal_resolution" to "${640 * scale}x${480 * scale}",
                         "reicast_widescreen_hack" to if (console.widescreen == true) "enabled" else "disabled",
-                        "reicast_language" to "French",
                         "reicast_threaded_rendering" to "enabled",
-                        "reicast_frame_skipping" to if (device == DeviceClass.MODEST) "1" else "disabled",
-                        "reicast_alpha_sorting" to
-                            if (device == DeviceClass.MODEST) "per-strip (fast, least accurate)" else "per-triangle (normal)",
+                        "reicast_frame_skipping" to "disabled",
+                        "reicast_alpha_sorting" to "per-triangle (normal)",
                         "reicast_anisotropic_filtering" to if (device == DeviceClass.MODEST) "disabled" else "4",
                         "reicast_enable_purupuru" to "enabled",
                         "reicast_per_content_vmus" to "VMU A1",
@@ -160,40 +161,29 @@ object CoreOptions {
 
                 else -> emptyMap()
             }
-        return options + overrides(spec, core, settings) + (if (core == (console.core ?: spec.cores.first())) console.options else emptyMap()) +
-            console.optionsByCore[core].orEmpty() + when (core) {
-                "azahar" -> mapOf("citra_use_libretro_save_path" to "LibRetro Default", "citra_graphics_api" to "OpenGL")
-                "ppsspp" -> mapOf("ppsspp_backend" to "opengl")
-                "armsx2" -> mapOf("armsx2_renderer" to "OpenGL")
-                else -> emptyMap()
-            }
+        val savedOptions = (if (core == (console.core ?: spec.cores.first())) console.options else emptyMap()) + console.optionsByCore[core].orEmpty()
+        val curated = playerOptions(core, spec.id)
+        val custom = savedOptions.filter { (key, value) ->
+            !CoreLocale.manages(key) && (console.renderPreset == null || !isPictureOption(key) || value in curated[key].orEmpty())
+        }
+        val effective = pictureSettings(console, core)
+        val advanced = console.advancedVideo[core]
+        val resolutionKey = resolutionKeys[core]
+        val video = buildMap {
+            if (advanced?.resolution != null && resolutionKey != null) options[resolutionKey]?.let { put(resolutionKey, it) }
+            if (advanced?.frameSkip != null) putAll(frameSkipOption(core, effective.frameSkip))
+        }
+        return options + overrides(spec, core, effective) + custom + video + CoreLocale.options(core, settings) + when (core) {
+            "azahar" -> mapOf("citra_use_libretro_save_path" to "LibRetro Default", "citra_graphics_api" to "OpenGL")
+            "ppsspp" -> mapOf("ppsspp_backend" to "opengl")
+            "armsx2" -> mapOf("armsx2_renderer" to "OpenGL")
+            else -> emptyMap()
+        }
     }
 
-    /** Choix du joueur traduits en options de chaque cœur : langue, région, format, démarrage, saut d’images. */
-    private fun overrides(spec: ConsoleSpec, core: String, settings: AppSettings): Map<String, String> {
-        val console = settings.console(spec.id)
+    /** Choix du joueur traduits en options de chaque cœur. */
+    private fun overrides(spec: ConsoleSpec, core: String, console: ConsoleSettings): Map<String, String> {
         val out = mutableMapOf<String, String>()
-        val french = settings.language(spec.id) == GameLanguage.FRENCH
-        when (core) {
-            "melonds" -> out["melonds_language"] = if (french) "French" else "English"
-            "dolphin" -> out["dolphin_language"] = if (french) "3" else "1"
-            "ppsspp" -> out["ppsspp_language"] = if (french) "French" else "English"
-            "flycast" -> out["reicast_language"] = if (french) "French" else "English"
-        }
-        console.region?.let { region ->
-            val value =
-                when (core) {
-                    "fceumm" -> mapOf(Region.AUTO to "Auto", Region.EUROPE to "PAL", Region.USA to "NTSC", Region.JAPAN to "NTSC")
-                    "snes9x" -> mapOf(Region.AUTO to "auto", Region.EUROPE to "pal", Region.USA to "ntsc", Region.JAPAN to "ntsc")
-                    "genesis_plus_gx" -> mapOf(Region.AUTO to "auto", Region.EUROPE to "pal", Region.USA to "ntsc-u", Region.JAPAN to "ntsc-j")
-                    "pcsx_rearmed" -> mapOf(Region.AUTO to "auto", Region.EUROPE to "PAL", Region.USA to "NTSC", Region.JAPAN to "NTSC")
-                    "swanstation" -> mapOf(Region.AUTO to "Auto", Region.EUROPE to "PAL", Region.USA to "NTSC-U", Region.JAPAN to "NTSC-J")
-                    "flycast" -> mapOf(Region.AUTO to "Default", Region.EUROPE to "Europe", Region.USA to "USA", Region.JAPAN to "Japan")
-                    else -> emptyMap()
-                }[region]
-            val key = REGION_KEYS[core]
-            if (value != null && key != null) out[key] = value
-        }
         val aspect = if (console.integerScale == true) AspectChoice.PIXELS else console.aspect
         aspect?.let {
             when (core) {
@@ -213,27 +203,17 @@ object CoreOptions {
             "flycast" -> out["reicast_use_real_bios"] = if (fast) "disabled" else "enabled"
             "genesis_plus_gx" -> out["genesis_plus_gx_bios"] = if (fast) "disabled" else "enabled"
         }
-        when (console.frameSkip) {
-            FrameSkip.OFF ->
-                FRAMESKIP_KEYS[core]?.let { (key, off, _) -> out[key] = off }
-
-            FrameSkip.ON ->
-                FRAMESKIP_KEYS[core]?.let { (key, _, on) -> out[key] = on }
-
-            else -> {}
-        }
-        return out
+        return out + frameSkipOption(core, console.frameSkip)
     }
 
-    private val REGION_KEYS =
-        mapOf(
-            "fceumm" to "fceumm_region",
-            "snes9x" to "snes9x_region",
-            "genesis_plus_gx" to "genesis_plus_gx_region_detect",
-            "pcsx_rearmed" to "pcsx_rearmed_region",
-            "swanstation" to "swanstation_Console_Region",
-            "flycast" to "reicast_region",
-        )
+    private fun frameSkipOption(core: String, frameSkip: FrameSkip?): Map<String, String> {
+        val (key, off, on) = FRAMESKIP_KEYS[core] ?: return emptyMap()
+        return when (frameSkip) {
+            FrameSkip.OFF -> mapOf(key to off)
+            FrameSkip.ON -> mapOf(key to on)
+            else -> emptyMap()
+        }
+    }
 
     private val FRAMESKIP_KEYS =
         mapOf(
@@ -243,41 +223,102 @@ object CoreOptions {
             "flycast" to Triple("reicast_frame_skipping", "disabled", "1"),
         )
 
+    private val resolutionKeys = mapOf(
+        "pcsx_rearmed" to "pcsx_rearmed_neon_enhancement_enable",
+        "parallel_n64" to "parallel-n64-screensize",
+        "dolphin" to "dolphin_efb_scale",
+        "flycast" to "reicast_internal_resolution",
+        "azahar" to "citra_resolution_factor",
+        "armsx2" to "armsx2_upscale",
+        "ppsspp" to "ppsspp_internal_resolution",
+    )
+
     fun defaultBoot(console: String): BootMode = if (console == "dreamcast") BootMode.ORIGINAL else BootMode.FAST
-
-    fun supportsLanguage(core: String) = core in setOf("melonds", "dolphin", "flycast", "ppsspp")
-
-    fun supportsRegion(core: String) = core in REGION_KEYS
-
-    fun supportsAspect(core: String) = core in setOf("fceumm", "snes9x", "genesis_plus_gx", "swanstation")
 
     fun supportsBoot(core: String) = core in setOf("swanstation", "melonds", "mgba", "dolphin", "flycast", "genesis_plus_gx")
 
-    fun supportsFrameSkip(core: String) = core in FRAMESKIP_KEYS
-
     fun supportsAnalog(console: String) = console == "psx"
 
-    /** Résolution interne des consoles 3D : choix du joueur, sinon selon le profil et l’appareil. */
-    fun resolution(spec: ConsoleSpec, settings: AppSettings, device: DeviceClass): Int {
-        settings.console(spec.id).resolution?.let { return it.coerceIn(1, maxResolution(spec.id)) }
-        return when (settings.performance) {
-            PerformanceProfile.BATTERY -> 1
+    fun supportsFrameSkip(core: String) = core in FRAMESKIP_KEYS
 
-            PerformanceProfile.BALANCED -> if (device == DeviceClass.POWERFUL && spec.id !in setOf("gamecube", "3ds", "ps2")) 2 else 1
+    fun supportsIntegerScale(console: String) = console in setOf("gb", "gbc", "gba")
 
-            PerformanceProfile.QUALITY -> if (device == DeviceClass.MODEST) {
-                1
-            } else if (spec.id == "psx") {
-                2
-            } else {
-                3
-            }
-        }.coerceIn(1, maxResolution(spec.id))
+    /** Réglages modifiables en jeu, avec uniquement les choix présentés au joueur. */
+    fun playerOptions(core: String, console: String): Map<String, Set<String>> = when {
+        core == "fceumm" -> mapOf("fceumm_palette" to setOf("default", "unsaturated-final"))
+        core == "snes9x" -> mapOf("snes9x_overscan" to setOf("auto", "enabled", "disabled"))
+        core == "gambatte" && console == "gb" -> mapOf("gambatte_gb_colorization" to setOf("auto", "internal", "disabled"))
+        else -> emptyMap()
+    }
+
+    fun selectedPreset(spec: ConsoleSpec, console: ConsoleSettings): RenderPreset? = when (console.renderPreset) {
+        RenderPreset.AUTOMATIC -> RenderPreset.HIGH_DEFINITION
+        null -> RenderPreset.HIGH_DEFINITION.takeUnless { hasLegacyPicture(spec, console) }
+        else -> console.renderPreset
+    }
+
+    fun hasLegacyPicture(spec: ConsoleSpec, console: ConsoleSettings): Boolean {
+        val core = console.core ?: spec.cores.first()
+        return console.shader != null || console.resolution != null || console.integerScale != null || console.aspect != null ||
+            console.frameSkip != null || legacyOptions(core, spec.id, console.options) ||
+            console.optionsByCore.any { (id, options) -> legacyOptions(id, spec.id, options) }
+    }
+
+    private fun legacyOptions(core: String, console: String, options: Map<String, String>): Boolean {
+        val curated = playerOptions(core, console)
+        return options.any { (key, value) -> isPictureOption(key) && value !in curated[key].orEmpty() }
+    }
+
+    /** Les anciens réglages audio et de manette ou de sauvegarde restent indépendants du rendu. */
+    private fun isPictureOption(key: String): Boolean {
+        val name = key.lowercase()
+        return pictureOptionNames.any { it in name }
+    }
+
+    private val pictureOptionNames = listOf(
+        "resolution", "upscale", "enhancement", "efb_scale", "screensize", "filtering", "texture_filter", "ntsc_filter",
+        "aspect", "shader", "widescreen", "palette", "overscan", "colorization", "color_correction", "mix_frames", "interframe_blending",
+        "frameskip", "frame_skipping",
+    )
+
+    fun pictureSettings(console: ConsoleSettings, core: String): ConsoleSettings {
+        val legacy = console.takeIf { it.renderPreset == null }
+        val advanced = console.advancedVideo[core]
+        return console.copy(
+            shader = advanced?.shader ?: legacy?.shader,
+            resolution = advanced?.resolution ?: legacy?.resolution,
+            integerScale = advanced?.integerScale ?: legacy?.integerScale,
+            aspect = legacy?.aspect,
+            frameSkip = advanced?.frameSkip ?: legacy?.frameSkip,
+        )
+    }
+
+    /** La résolution dépend du moteur vidéo du cœur et du budget de l'appareil. */
+    fun resolution(spec: ConsoleSpec, settings: AppSettings, device: DeviceClass, core: String = settings.console(spec.id).core ?: spec.cores.first()): Int {
+        val console = settings.console(spec.id)
+        val max = maxResolution(spec.id, core)
+        pictureSettings(console, core).resolution?.let { return it.coerceIn(1, max) }
+        if (max == 1 || selectedPreset(spec, console) == RenderPreset.ORIGINAL ||
+            settings.performance == PerformanceProfile.BATTERY || device == DeviceClass.MODEST
+        ) {
+            return 1
+        }
+        val quality = settings.performance == PerformanceProfile.QUALITY
+        return when (spec.id) {
+            // L'amélioration NEON de PCSX peut déformer certains polygones et effets 2D.
+            "psx", "ps2" -> 1
+
+            "gamecube", "3ds" -> if (device == DeviceClass.POWERFUL || quality) 2 else 1
+
+            "n64", "dreamcast", "psp" -> if (device == DeviceClass.POWERFUL && quality) 3 else 2
+
+            else -> 1
+        }
     }
 
     /** Multiplicateurs proposés au joueur pour chaque console 3D (1 seul = pas de réglage). */
-    fun maxResolution(console: String): Int = when (console) {
-        "psx" -> 2
+    fun maxResolution(console: String, core: String): Int = when (console) {
+        "psx" -> if (core == "pcsx_rearmed") 2 else 1
         "n64" -> 4
         "gamecube" -> 4
         "dreamcast", "3ds", "ps2", "psp" -> 4
@@ -286,11 +327,22 @@ object CoreOptions {
 
     fun supportsWidescreen(console: String, core: String): Boolean = core in setOf("swanstation", "parallel_n64", "dolphin", "flycast") && console != "nds"
 
-    fun shader(spec: ConsoleSpec, settings: AppSettings): Shader = settings.console(spec.id).shader ?: when (spec.id) {
-        "n64", "gamecube", "dreamcast", "psx", "3ds", "ps2", "psp" -> Shader.SMOOTH
-        "gb", "gbc", "gba" -> Shader.LCD
-        "nds" -> Shader.SHARP
-        else -> if (settings.performance == PerformanceProfile.QUALITY) Shader.UPSCALE else Shader.SHARP
+    fun shader(spec: ConsoleSpec, settings: AppSettings, core: String = settings.console(spec.id).core ?: spec.cores.first()): Shader {
+        val console = settings.console(spec.id)
+        pictureSettings(console, core).shader?.let { return it }
+        return if (selectedPreset(spec, console) == RenderPreset.ORIGINAL) {
+            when {
+                spec.id in setOf("gb", "gbc", "gba", "nds") -> Shader.LCD
+                maxResolution(spec.id, core) > 1 || core == "swanstation" -> Shader.SHARP
+                else -> Shader.CRT
+            }
+        } else {
+            when {
+                spec.id in setOf("gb", "gbc") -> Shader.UPSCALE
+                maxResolution(spec.id, core) > 1 || core == "swanstation" -> Shader.SMOOTH
+                else -> Shader.SHARP
+            }
+        }
     }
 
     /** melonDS dessine lui-même la disposition des deux écrans. */
@@ -314,7 +366,7 @@ object CoreOptions {
         DsLayout.TOP_ONLY -> "single_screen"
     }
 
-    private fun n64ScreenSize(scale: Int): String = when (scale) {
+    fun n64ScreenSize(scale: Int): String = when (scale) {
         1 -> "640x480"
         2 -> "960x720"
         3 -> "1280x960"

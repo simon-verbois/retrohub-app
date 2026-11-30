@@ -9,7 +9,15 @@ enum class Shader(val label: String, val description: String) {
     SMOOTH("Lissé", "Adoucit les contours. Agréable pour la 3D."),
     CRT("Écran cathodique", "Lignes de balayage d’un téléviseur d’époque."),
     LCD("Écran LCD", "Grille fine des consoles portables."),
-    UPSCALE("Haute définition", "Agrandit les pixels en gardant des bords nets (plus gourmand)."),
+    UPSCALE("Contours adoucis", "Adoucit les contours lors de l’agrandissement."),
+}
+
+@Serializable
+enum class RenderPreset(val label: String) {
+    // Old preferences decode to this value and use the Modern preset.
+    AUTOMATIC("Automatique"),
+    ORIGINAL("Original"),
+    HIGH_DEFINITION("Moderne"),
 }
 
 /** Disposition des deux écrans de la DS. */
@@ -156,6 +164,9 @@ enum class FrameSkip(val label: String) {
 @Serializable
 data class ControlPlacement(val dx: Float = 0f, val dy: Float = 0f, val scale: Float = 1f)
 
+@Serializable
+data class AdvancedVideoSettings(val shader: Shader? = null, val resolution: Int? = null, val integerScale: Boolean? = null, val frameSkip: FrameSkip? = null)
+
 /** Réglages d’une console, modifiables par le joueur ; null = valeur conseillée. */
 @Serializable
 data class ConsoleSettings(
@@ -169,6 +180,7 @@ data class ConsoleSettings(
     val widescreen: Boolean? = null,
     val fastForwardSpeed: Int? = null,
     val integerScale: Boolean? = null,
+    // Conservés pour lire les anciennes préférences. La langue et la région sont maintenant globales.
     val language: GameLanguage? = null,
     val region: Region? = null,
     val aspect: AspectChoice? = null,
@@ -186,6 +198,8 @@ data class ConsoleSettings(
     /** Options libretro avancées, prioritaires sur tout le reste. */
     val options: Map<String, String> = emptyMap(),
     val optionsByCore: Map<String, Map<String, String>> = emptyMap(),
+    val renderPreset: RenderPreset? = null,
+    val advancedVideo: Map<String, AdvancedVideoSettings> = emptyMap(),
 )
 
 /** Legacy collections remain decodable without changing older local preferences. */
@@ -260,13 +274,14 @@ data class AppSettings(
     val lockedGames: Set<String> = emptySet(),
     val gameRotations: Map<String, GameRotation> = emptyMap(),
     val consoles: Map<String, ConsoleSettings> = emptyMap(),
+    val gameLanguage: GameLanguage? = null,
+    val gameRegion: Region = Region.AUTO,
 ) {
     fun console(id: String): ConsoleSettings = consoles[id] ?: ConsoleSettings()
 
     fun withConsole(id: String, update: (ConsoleSettings) -> ConsoleSettings): AppSettings = copy(consoles = consoles + (id to update(console(id))))
 
-    /** Langue des jeux : choix de la console, sinon la préférence du compte. */
-    fun language(console: String): GameLanguage = console(console).language ?: if (preferFrench) GameLanguage.FRENCH else GameLanguage.ENGLISH
+    fun effectiveGameLanguage(): GameLanguage = gameLanguage ?: if (preferFrench) GameLanguage.FRENCH else GameLanguage.ENGLISH
 
     fun orientation(console: String?): Orientation = console?.let { console(it).orientation } ?: orientation
 }

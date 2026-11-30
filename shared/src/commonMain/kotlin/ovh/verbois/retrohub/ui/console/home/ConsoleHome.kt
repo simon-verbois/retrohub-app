@@ -60,7 +60,6 @@ private data class HomePresentation(
     val columnKey: String,
     val active: Boolean,
     val categoryLane: Boolean,
-    val restingId: String?,
     val geometry: HomeCrossLayout,
     val reducedMotion: Boolean,
 )
@@ -230,7 +229,7 @@ fun ConsoleHome(controller: UiController) {
         val scene = HomeScene(column, selection.gameIndex)
         // AnimatedContent retains outgoing content lambdas. Read live presentation through State.
         val presentation =
-            rememberUpdatedState(HomePresentation(column.key, active, categoryLane, restingGame?.id, geometry, reduced))
+            rememberUpdatedState(HomePresentation(column.key, active, categoryLane, geometry, reduced))
         if (geometry.previewWidth > 0f) {
             HomePreview(restingGame, Modifier.align(Alignment.CenterEnd).padding(end = geometry.inset.dp).width(geometry.previewWidth.dp), reduced)
         }
@@ -260,7 +259,6 @@ fun ConsoleHome(controller: UiController) {
                 active = live.active && current,
                 categoryLane = live.categoryLane,
                 gameFocus = gameFocus,
-                restingId = live.restingId,
                 reduced = live.reducedMotion,
                 changeGame = changeGame,
             )

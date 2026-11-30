@@ -100,25 +100,26 @@ internal fun AccountPage(controller: UiController) {
         SettingRow("Compte", subtitle = account?.username, icon = Lucide.User)
         GroupDivider()
         if (canChooseAvatar && account != null) {
-            SettingRow("Photo de profil", icon = Lucide.Image, onClick = { choosingAvatar = true }) {
+            SettingRow("Photo de profil", subtitle = "Choisit l’image de votre compte.", icon = Lucide.Image, onClick = { choosingAvatar = true }) {
                 ProfileAvatar(account.username, account.server, account.avatar, Modifier.size(40.dp))
             }
             GroupDivider()
         }
         SettingRow(
             "Cet appareil",
-            subtitle = account?.deviceName + if (canRename) "" else " · le renommage arrivera avec une prochaine version du serveur",
+            subtitle = if (canRename) "Change le nom visible sur le serveur." else "Nom visible sur le serveur.",
+            value = account?.deviceName,
             icon = Lucide.Smartphone,
             onClick = if (canRename) ({ renaming = true }) else null,
         ) { if (canRename) androidx.compose.material3.Icon(Lucide.Pencil, null, tint = Palette.TextDim) }
         GroupDivider()
-        SettingRow("Déconnexion", icon = Lucide.LogOut, onClick = { confirm = true })
+        SettingRow("Déconnexion", subtitle = "Ferme la session sur cet appareil.", icon = Lucide.LogOut, onClick = { confirm = true })
     }
     SectionLabel("Préférences de jeu · partagées avec le web")
     SettingsGroup {
-        SwitchRow("Jeux en français", settings.preferFrench, { v ->
+        SwitchRow("Privilégier les versions françaises", settings.preferFrench, { v ->
             container.preferences.setPreferFrench(v)
-        }, null, Lucide.Languages)
+        }, "Préfère les jeux en français au téléchargement.", Lucide.Languages)
         GroupDivider()
         SliderRow(
             "Sauvegarde automatique",
@@ -129,7 +130,7 @@ internal fun AccountPage(controller: UiController) {
                 container.settings.update { it.copy(autoSaveSeconds = autoSave) }
             },
             "toutes les $autoSave s",
-            null,
+            "Règle l’intervalle entre les sauvegardes.",
             Lucide.Save,
             steps = 8,
         )
@@ -138,6 +139,7 @@ internal fun AccountPage(controller: UiController) {
             "Émulateur de chaque console",
             Lucide.Cpu,
             { controller.nav.go(Route.Settings(SettingsPage.CONSOLES)) },
+            subtitle = "Choisit quel émulateur lance les jeux.",
         )
     }
     if (choosingAvatar && account != null) {
@@ -209,10 +211,12 @@ internal fun SecurityPage(controller: UiController) {
     error?.let { MessageBanner(it) { GlassButton("Réessayer", { refresh++ }, height = 40.dp) } }
     SettingsGroup {
         if (security?.localPassword != false) {
-            SettingRow("Changer le mot de passe", icon = Lucide.KeyRound, onClick = { changingPassword = true })
+            SettingRow("Changer le mot de passe", subtitle = "Modifie le mot de passe du compte.", icon = Lucide.KeyRound, onClick = {
+                changingPassword = true
+            })
             GroupDivider()
         }
-        SettingRow("Relier un autre appareil", icon = Lucide.Link, onClick = {
+        SettingRow("Relier un autre appareil", subtitle = "Génère un code d’appairage.", icon = Lucide.Link, onClick = {
             scope.launch {
                 try {
                     pairing = container.api.createPairingCode()
@@ -385,14 +389,16 @@ internal fun SyncPage(controller: UiController) {
             SettingRow("Dernière synchronisation", subtitle = formatRelative(it), icon = Lucide.Clock)
         }
         GroupDivider()
-        SettingRow("Synchroniser maintenant", icon = Lucide.RefreshCw, onClick = { controller.syncNow() })
+        SettingRow("Synchroniser maintenant", subtitle = "Échange les sauvegardes avec le serveur.", icon = Lucide.RefreshCw, onClick = {
+            controller.syncNow()
+        })
     }
     SectionLabel("Automatique")
     SettingsGroup {
         SwitchRow("Synchroniser tout seul", settings.autoSync, { v ->
             repo.update { it.copy(autoSync = v) }
             container.applyPeriodicSync()
-        }, null, Lucide.Cloud)
+        }, "Synchronise les parties dès que possible.", Lucide.Cloud)
         if (settings.autoSync) {
             GroupDivider()
             ChoiceRow(
@@ -412,7 +418,7 @@ internal fun SyncPage(controller: UiController) {
                     repo.update { it.copy(periodicSyncHours = v) }
                     container.applyPeriodicSync()
                 },
-                null,
+                "Règle la fréquence hors de l’application.",
                 Lucide.History,
                 recommended = 6,
             )
@@ -420,7 +426,7 @@ internal fun SyncPage(controller: UiController) {
         GroupDivider()
         SwitchRow("Prévenir en cas de conflit", settings.conflictNotifications, { v ->
             repo.update { it.copy(conflictNotifications = v) }
-        }, null, Lucide.Bell)
+        }, "Signale les sauvegardes à départager.", Lucide.Bell)
     }
     Text(
         "L’historique des sauvegardes d’un jeu, avec retour à une version précédente, se trouve dans ses options (fiche du jeu).",

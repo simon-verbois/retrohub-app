@@ -1,9 +1,23 @@
 # Cores and settings
 
 Libretro options applied by `shared/.../emulation/CoreOptions.kt`. Keys and values were taken from
-each core's source (github.com/libretro repositories, November 2026). A console's advanced options
-(`ConsoleSettings.optionsByCore`) are isolated by console and core and override defaults. Legacy
-`options` apply only to the console’s selected core, keeping older preferences readable.
+each core's source (github.com/libretro repositories, November 2026). Every console offers Original
+and Modern under Visual Experience. Modern is the default and adjusts the output
+filter and rendering budget for the actual core. Most 2D systems use sharp scaling. Game Boy and
+Game Boy Color use a conservative CUT2 filter. Higher internal resolutions are used on supported 3D
+cores within the device budget. PlayStation and PS2 keep native internal resolution by default for
+compatibility. Choosing a preset keeps the selected core and saves.
+
+Advanced Settings exposes overrides for filtering and compatible resolution, integer scaling and
+frame-skip controls. These video overrides are scoped to the selected core. The short list of
+in-game picture adjustments is also available here. Previously customized settings remain available
+through the legacy custom choice.
+
+Game language and console region are set globally. The language follows the account's preference until
+explicitly selected. melonDS, Azahar, Dolphin, PPSSPP and Flycast support an emulated system language.
+FCEUmm, Snes9x, Genesis Plus GX, PCSX ReARMed, SwanStation, Azahar and Flycast support a region setting.
+FCEUmm, Snes9x and PCSX ReARMed use NTSC timings for both Japan and the United States. Other cores
+use the game or firmware settings. Preferences cannot add languages missing from a game.
 
 | Console | Core | Recommended settings |
 |---|---|---|

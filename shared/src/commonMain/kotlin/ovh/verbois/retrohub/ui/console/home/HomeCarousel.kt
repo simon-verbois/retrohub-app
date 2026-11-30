@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -67,7 +66,6 @@ internal fun HomeColumnContent(
     active: Boolean,
     categoryLane: Boolean,
     gameFocus: FocusRequester,
-    restingId: String?,
     reduced: Boolean,
     changeGame: (Int) -> Unit,
 ) {
@@ -118,13 +116,13 @@ internal fun HomeColumnContent(
                 Modifier.offset(x = geometry.rowStart.dp, y = (geometry.selectedCenter + geometry.selectedHeight / 2 + 14f).dp).width(laneWidth),
             )
         } else if (column.games.isEmpty()) {
-            Text(
-                "Aucun jeu",
-                Modifier.offset(x = geometry.rowStart.dp, y = (geometry.selectedCenter - geometry.selectedHeight / 2).dp).width(laneWidth),
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Box(
+                Modifier.offset(x = geometry.rowStart.dp, y = (geometry.selectedCenter - geometry.selectedHeight / 2).dp)
+                    .width(laneWidth).height(geometry.selectedHeight.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text("Aucune partie récente", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         } else {
             for (index in geometry.visibleIndices(scene.selectedIndex, column.games.size)) {
                 val item = column.games[index]
@@ -236,7 +234,7 @@ internal fun HomeColumnContent(
                                 }
                                 HomeGameAction(controller, item)
                                 if (current) {
-                                    HomeGameInfo(controller, item, index, column.games.size, restingId == item.id)
+                                    HomeGameInfo(controller, item, index, column.games.size)
                                 }
                             }
                         }
@@ -269,12 +267,9 @@ internal fun HomePreview(game: Game?, modifier: Modifier, reduced: Boolean) {
 }
 
 @Composable
-private fun HomeGameInfo(controller: UiController, game: Game, index: Int, count: Int, visible: Boolean) {
-    val opacity by animateFloatAsState(if (visible) 1f else 0f, tween(if (LocalReducedMotion.current) 0 else 140))
+private fun HomeGameInfo(controller: UiController, game: Game, index: Int, count: Int) {
     Row(
-        Modifier.testTag("console-game-info").then(if (!visible) Modifier.semantics { hideFromAccessibility() } else Modifier).graphicsLayer {
-            alpha = opacity
-        },
+        Modifier.testTag("console-game-info"),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -142,8 +142,10 @@ nothing required otherwise.
   nightlies: verified files are kept in a content-addressed cache
   (`~/.cache/retrohub-android/cores`). A changed nightly is refused until `--update` is run, then
   tested and the lock committed.
-- Default rendering: sharp for 2D home consoles (high definition in the Quality profile), LCD for
-  handhelds, smooth for 3D.
+- Modern is the default visual experience. It preserves sharp pixels for most 2D cores,
+  applies conservative CUT2 filtering on Game Boy and Game Boy Color, and uses bilinear output for 3D.
+  Internal resolution increases within each core's device budget. PlayStation and PS2 default to
+  native rendering to avoid enhancement-related graphical glitches.
 
 ## Local home collections
 

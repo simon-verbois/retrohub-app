@@ -10,6 +10,28 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.49.1] - 2026-11-30
+
+### Added
+
+- Each console has an Advanced Settings page for useful image, frame skipping, and fast-forward controls.
+
+### Changed
+
+- Every console has Original and Modern presets under Visual Experience, with Modern tuned for the core and device.
+- App, console, and game settings explain what each control does in a short description.
+- In-game picture controls offer a short selection of the useful options.
+- Set the game language and console region once for all compatible emulators.
+- Landscape home starts on Recent, with Catalogue to its left and Favorites and consoles to its right.
+- RetroHub has a new Android launcher icon and a custom wordmark on the landscape home.
+
+### Fixed
+
+- The selected cover's release year and play time appear with its title and action on the landscape home.
+- The controller battery percentage appears even when another device update arrives during the battery reading.
+- The landscape home wordmark aligns with the screen edge when Use full screen is enabled.
+- The landscape home header no longer takes controller focus from an open menu.
+
 ## [2026.48.1] - 2026-11-24
 
 ### Added

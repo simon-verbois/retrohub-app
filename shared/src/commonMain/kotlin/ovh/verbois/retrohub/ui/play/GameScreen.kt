@@ -105,7 +105,7 @@ import ovh.verbois.retrohub.ui.components.controllerDialog
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
-private enum class MenuPage { MAIN, SAVE, LOAD, SCREENS, CONTROLS, CHEATS, OPTIONS, VIDEO, AUDIO, SYSTEM, ADVANCED }
+private enum class MenuPage { MAIN, SAVE, LOAD, SCREENS, CONTROLS, CHEATS }
 
 /**
  * L’écran de jeu partagé : image du cœur placée selon l’orientation, commandes tactiles de la
@@ -202,7 +202,6 @@ fun GameScreen(
             confirmReset -> confirmReset = false
             overwrite != null -> overwrite = null
             editing -> editing = false
-            page in setOf(MenuPage.VIDEO, MenuPage.AUDIO, MenuPage.SYSTEM, MenuPage.ADVANCED) -> page = MenuPage.OPTIONS
             page != MenuPage.MAIN -> page = MenuPage.MAIN
             else -> session.resume()
         }
@@ -627,7 +626,7 @@ private fun PauseMenu(
                 ) {
                     if (page != MenuPage.MAIN) {
                         BackEntry(Modifier) {
-                            onPage(if (page in listOf(MenuPage.VIDEO, MenuPage.AUDIO, MenuPage.SYSTEM, MenuPage.ADVANCED)) MenuPage.OPTIONS else MenuPage.MAIN)
+                            onPage(MenuPage.MAIN)
                         }
                     }
                     Column(Modifier.weight(1f)) {
@@ -638,11 +637,7 @@ private fun PauseMenu(
                                 MenuPage.SAVE -> "Sauvegarder la partie"
                                 MenuPage.LOAD -> "Charger une partie"
                                 MenuPage.CHEATS -> "Codes de triche"
-                                MenuPage.OPTIONS -> "Options de l’émulateur"
-                                MenuPage.SCREENS, MenuPage.VIDEO -> "Image et écrans"
-                                MenuPage.AUDIO -> "Audio"
-                                MenuPage.SYSTEM -> "Système"
-                                MenuPage.ADVANCED -> "Avancé"
+                                MenuPage.SCREENS -> "Image et écrans"
                                 MenuPage.CONTROLS -> "Touches de la console"
                             },
                             style = MaterialTheme.typography.titleMedium,
@@ -738,20 +733,12 @@ private fun PauseMenu(
                                 )
                             }
 
-                            MenuPage.OPTIONS -> {
-                                // Picture options live in « Image et écrans ».
-                                MenuEntry(Lucide.Volume2, "Audio") { onPage(MenuPage.AUDIO) }
-                                MenuEntry(Lucide.Settings2, "Système") { onPage(MenuPage.SYSTEM) }
-                                MenuEntry(Lucide.Cpu, "Avancé") { onPage(MenuPage.ADVANCED) }
-                            }
-
-                            MenuPage.VIDEO, MenuPage.AUDIO, MenuPage.SYSTEM, MenuPage.ADVANCED -> {
-                                CoreOptionChoices(engine, session.plan.core, page, onOption)
-                            }
-
                             MenuPage.SCREENS -> {
-                                ChoiceRow("Disposition tactile", TouchPreset.entries, touchPreset, { it.label }, onTouchPreset)
+                                ChoiceRow("Disposition tactile", TouchPreset.entries, touchPreset, {
+                                    it.label
+                                }, onTouchPreset, "Règle la place des boutons à l’écran.")
                                 Text("Rotation de l’image", style = MaterialTheme.typography.titleMedium)
+                                Text("Tourne l’image de ce jeu.", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     GameRotation.entries.forEach { option ->
                                         ovh.verbois.retrohub.ui.components.FilterChip(option.label, option == rotation, { onRotation(option) })
@@ -775,7 +762,7 @@ private fun PauseMenu(
                                         }
                                     }
                                 }
-                                CoreOptionChoices(engine, session.plan.core, MenuPage.VIDEO, onOption)
+                                PlayerPictureOptions(engine, session.plan.console, session.plan.core, onOption)
                             }
                         }
                     }
@@ -962,55 +949,20 @@ private fun SlotCard(slot: SlotInfo, enabled: Boolean, modifier: Modifier = Modi
     }
 }
 
-/** Unknown core-specific switches stay out of the everyday categories. */
-private fun optionCategory(key: String): MenuPage = when {
-    listOf("audio", "sound", "dsp", "volume", "resampl").any { it in key.lowercase() } -> MenuPage.AUDIO
-    listOf("resolution", "efb_scale", "screensize", "filter", "aspect", "shader", "widescreen", "palette").any { it in key.lowercase() } -> MenuPage.VIDEO
-    listOf("language", "region", "bios", "boot", "memory", "pak").any { it in key.lowercase() } -> MenuPage.SYSTEM
-    else -> MenuPage.ADVANCED
-}
-
 @Composable
-private fun CoreOptionChoices(engine: EmulatorEngine, core: String, category: MenuPage, onOption: (String, String) -> Unit) {
-    var variables by remember(core) { mutableStateOf(engine.variables()) }
-    val shown = variables.filter {
-        it.key !in setOf("citra_use_libretro_save_path", "citra_graphics_api", "citra_custom_textures", "armsx2_renderer") &&
-            it.values.size > 1 && optionCategory(it.key) == category
-    }
-    if (shown.isEmpty()) Text("Aucun réglage supplémentaire.", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
-    shown.forEach { variable ->
-        var open by remember(core, variable.key) { mutableStateOf(false) }
-        val label = CoreOptionText.label(variable.key, variable.label)
-        if (ovh.verbois.retrohub.ui.components.LocalConsoleStyle.current) {
-            MenuEntry(Lucide.SlidersHorizontal, label, subtitle = CoreOptionText.value(variable.value)) { open = true }
-            if (open) {
-                ovh.verbois.retrohub.ui.components.ConsoleChoiceDialog(
-                    label,
-                    variable.values,
-                    variable.value,
-                    { CoreOptionText.value(it) },
-                    onDismiss = { open = false },
-                ) { value ->
-                    onOption(variable.key, value)
-                    variables = variables.map { if (it.key == variable.key) it.copy(value = value) else it }
-                    open = false
-                }
-            }
-            return@forEach
-        }
-        Box {
-            MenuEntry(Lucide.SlidersHorizontal, label, subtitle = CoreOptionText.value(variable.value)) { open = true }
-            ovh.verbois.retrohub.ui.components.ConsoleDropdownMenu(open, {
-                open = false
-            }, modifier = Modifier.controllerDialog({ open = false })) {
-                variable.values.forEach { value ->
-                    ovh.verbois.retrohub.ui.components.ConsoleMenuItem(CoreOptionText.value(value), selected = value == variable.value, onClick = {
-                        onOption(variable.key, value)
-                        variables = variables.map { if (it.key == variable.key) it.copy(value = value) else it }
-                        open = false
-                    })
-                }
-            }
+private fun PlayerPictureOptions(engine: EmulatorEngine, console: String, core: String, onOption: (String, String) -> Unit) {
+    val allowed = CoreOptions.playerOptions(core, console)
+    if (allowed.isEmpty()) return
+    var variables by remember(engine) { mutableStateOf(engine.variables()) }
+    variables.forEach { variable ->
+        val values = variable.values.filter { it in allowed[variable.key].orEmpty() }
+        if (values.size > 1) {
+            ChoiceRow(CoreOptionText.pictureLabel(variable.key), values, variable.value, {
+                if (it in values) CoreOptionText.pictureValue(variable.key, it) else "Personnalisé (ancien)"
+            }, { value ->
+                onOption(variable.key, value)
+                variables = variables.map { if (it.key == variable.key) it.copy(value = value) else it }
+            }, subtitle = CoreOptionText.pictureDescription(variable.key))
         }
     }
 }
@@ -1041,7 +993,6 @@ private fun PauseActions(
         add(PauseCommand(Lucide.Monitor, "Image et écrans", { onPage(MenuPage.SCREENS) }))
         if (onEditControls != null) add(PauseCommand(Lucide.Move, "Déplacer les commandes", onEditControls))
         add(PauseCommand(Lucide.Sparkles, "Codes de triche", { onPage(MenuPage.CHEATS) }))
-        add(PauseCommand(Lucide.SlidersHorizontal, "Options de l’émulateur", { onPage(MenuPage.OPTIONS) }))
         add(PauseCommand(Lucide.RotateCcw, "Redémarrer le jeu", onReset))
         if (onReport != null) add(PauseCommand(Lucide.Share2, "Signaler un problème", onReport))
         add(PauseCommand(Lucide.LogOut, "Quitter", onQuit, destructive = true))

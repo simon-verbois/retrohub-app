@@ -3,6 +3,7 @@ package ovh.verbois.retrohub.ui.console
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -35,12 +36,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.painterResource
 import ovh.verbois.retrohub.account.Account
 import ovh.verbois.retrohub.emulation.HintsMode
+import ovh.verbois.retrohub.resources.Res
+import ovh.verbois.retrohub.resources.retrohub_wordmark
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.*
 import ovh.verbois.retrohub.ui.console.control.ControlCenter
@@ -107,6 +109,13 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
     val shownPage = if (page) route else lastPage
     val pagePresentation = rememberUpdatedState(shownPage to page)
     val showHints = settings.hints != HintsMode.NEVER
+    val safeInsets = WindowInsets.safeDrawing
+    val headerInsets = if (settings.useDisplayCutout) {
+        safeInsets.only(WindowInsetsSides.End + WindowInsetsSides.Vertical)
+            .union(WindowInsets.systemBars.only(WindowInsetsSides.Start))
+    } else {
+        safeInsets
+    }
     val closeSearch = {
         keyboard?.hide()
         controller.searching = false
@@ -174,28 +183,23 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
                 }
             },
         ) {
-            CompositionLocalProvider(LocalScreenActive provides (!page && !controller.menuOpen)) {
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = homeOpacity }.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                    Box(Modifier.fillMaxSize().padding(bottom = if (showHints) HintBarHeight else 0.dp)) {
-                        CompositionLocalProvider(LocalScreenActive provides active) { content(Route.Home) }
+            CompositionLocalProvider(LocalScreenActive provides active) {
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = homeOpacity }) {
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(safeInsets).padding(bottom = if (showHints) HintBarHeight else 0.dp)) {
+                        content(Route.Home)
                     }
                     Row(
-                        Modifier.align(Alignment.TopCenter).fillMaxWidth().height(56.dp).padding(horizontal = 20.dp).focusProperties {
-                            up = androidx.compose.ui.focus.FocusRequester.Cancel
-                            down = navigation.content
-                        },
+                        Modifier.align(Alignment.TopCenter).windowInsetsPadding(headerInsets)
+                            .fillMaxWidth().height(56.dp).padding(horizontal = 20.dp).focusProperties {
+                                up = androidx.compose.ui.focus.FocusRequester.Cancel
+                                down = navigation.content
+                            },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        run {
-                            Text(
-                                "retrohub.",
-                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 23.sp, letterSpacing = (-0.92).sp),
-                                fontWeight = FontWeight.ExtraBold,
-                            )
-                            if (!online) {
-                                Icon(Lucide.WifiOff, "Hors connexion", Modifier.size(16.dp), tint = Palette.TextDim)
-                            }
+                        Image(painterResource(Res.drawable.retrohub_wordmark), contentDescription = "RetroHub")
+                        if (!online) {
+                            Icon(Lucide.WifiOff, "Hors connexion", Modifier.size(16.dp), tint = Palette.TextDim)
                         }
                         Spacer(Modifier.weight(1f))
                         // Up from the home lands on search: the header's entry point.

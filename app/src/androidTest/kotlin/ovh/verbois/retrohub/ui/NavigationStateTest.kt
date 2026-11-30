@@ -80,7 +80,10 @@ class NavigationStateTest {
         rule.runOnIdle { controller.back() }
         waitFocused("home-game-nav-150")
         rule.runOnIdle { controller.cycleHomeColumn(-1) }
+        waitFocused("home-category-recent")
+        rule.runOnIdle { controller.cycleHomeColumn(-1) }
         rule.runOnIdle { assertEquals("catalogue", controller.homeColumn) }
+        rule.runOnIdle { controller.cycleHomeColumn(1) }
         rule.runOnIdle { controller.cycleHomeColumn(1) }
         waitFocused("home-game-nav-150")
         assertEquals(before, rule.onNodeWithTag("home-game-nav-150").fetchSemanticsNode().boundsInRoot)

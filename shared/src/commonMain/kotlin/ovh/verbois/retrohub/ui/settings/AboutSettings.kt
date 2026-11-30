@@ -57,10 +57,11 @@ internal fun AboutPage(controller: UiController) {
             icon = Lucide.Gamepad2,
         )
         GroupDivider()
-        NavigationRow("Nouveautés", Lucide.Sparkles, { controller.nav.go(Route.Settings(SettingsPage.CHANGELOG)) })
+        NavigationRow("Nouveautés", Lucide.Sparkles, { controller.nav.go(Route.Settings(SettingsPage.CHANGELOG)) }, "Consulte les changements par version.")
         GroupDivider()
         SettingRow(
             "Signaler un problème",
+            subtitle = "Prépare un rapport de diagnostic.",
             icon = Lucide.Share2,
             onClick = {
                 if (platform.reportCapture != null) {
@@ -72,7 +73,7 @@ internal fun AboutPage(controller: UiController) {
         )
         if (platform.reportCapture != null) {
             GroupDivider()
-            NavigationRow("Rapports enregistrés", Lucide.FileText, { container.reportRequest.value = "history" })
+            NavigationRow("Rapports enregistrés", Lucide.FileText, { container.reportRequest.value = "history" }, "Retrouve vos rapports sur cet appareil.")
         }
         GroupDivider()
         SettingRow(

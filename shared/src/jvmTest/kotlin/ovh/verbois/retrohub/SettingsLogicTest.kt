@@ -96,7 +96,7 @@ class SettingsLogicTest {
         val options = CoreOptions.build(psx, "pcsx_rearmed", settings, DeviceClass.CAPABLE, portrait = false)
         assertTrue(options["pcsx_rearmed_region"].orEmpty().isNotEmpty())
         assertEquals("auto", options["pcsx_rearmed_frameskip_type"])
-        assertEquals(GameLanguage.ENGLISH, AppSettings(preferFrench = false).language("nds"))
+        assertEquals(GameLanguage.ENGLISH, AppSettings(preferFrench = false).effectiveGameLanguage())
         assertEquals(Orientation.PORTRAIT, AppSettings().withConsole("nds") { it.copy(orientation = Orientation.PORTRAIT) }.orientation("nds"))
         assertEquals(Orientation.AUTO, AppSettings().orientation("nes"))
     }

@@ -25,6 +25,7 @@ import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.core.Pin
 import ovh.verbois.retrohub.core.formatBytes
 import ovh.verbois.retrohub.emulation.Consoles
+import ovh.verbois.retrohub.emulation.GameLanguage
 import ovh.verbois.retrohub.emulation.HintsMode
 import ovh.verbois.retrohub.emulation.HomeOrder
 import ovh.verbois.retrohub.emulation.InterfaceOrientation
@@ -32,6 +33,7 @@ import ovh.verbois.retrohub.emulation.MenuShortcut
 import ovh.verbois.retrohub.emulation.Orientation
 import ovh.verbois.retrohub.emulation.PerformanceProfile
 import ovh.verbois.retrohub.emulation.PortraitPosition
+import ovh.verbois.retrohub.emulation.Region
 import ovh.verbois.retrohub.emulation.StorageLocation
 import ovh.verbois.retrohub.emulation.TextSize
 import ovh.verbois.retrohub.emulation.ThemeMode
@@ -99,39 +101,40 @@ internal fun AppearancePage(controller: UiController) {
     SettingsGroup {
         ChoiceRow("Thème", ThemeMode.entries, settings.theme, {
             it.label
-        }, { v -> repo.update { it.copy(theme = v) } }, null, Lucide.Palette, recommended = ThemeMode.SYSTEM)
+        }, { v -> repo.update { it.copy(theme = v) } }, stringResource(Res.string.setting_theme_description), Lucide.Palette, recommended = ThemeMode.SYSTEM)
         GroupDivider()
         SwitchRow("Fond animé", settings.animatedBackground, { v ->
             repo.update { it.copy(animatedBackground = v) }
-        }, null, Lucide.Sparkles)
+        }, stringResource(Res.string.setup_background_description), Lucide.Sparkles)
         GroupDivider()
         SwitchRow("Réduire les animations", settings.reduceMotion, { v ->
             repo.update { it.copy(reduceMotion = v) }
-        }, null, Lucide.Pause)
+        }, stringResource(Res.string.setting_motion_description), Lucide.Pause)
         GroupDivider()
         ChoiceRow("Taille du texte", TextSize.entries, settings.textSize, { it.label }, { v ->
             repo.update { it.copy(textSize = v) }
-        }, null, Lucide.Type, recommended = TextSize.NORMAL)
+        }, stringResource(Res.string.setting_text_description), Lucide.Type, recommended = TextSize.NORMAL)
         GroupDivider()
         SwitchRow("Sons de navigation", settings.navigationSounds, { v ->
             repo.update { it.copy(navigationSounds = v) }
-        }, null, Lucide.Music)
+        }, stringResource(Res.string.setting_navigation_sound_description), Lucide.Music)
     }
     SectionLabel("Accueil")
     SettingsGroup {
         ChoiceRow("Ordre des jeux", HomeOrder.entries, settings.homeOrder, { it.label }, { v ->
             repo.update { it.copy(homeOrder = v) }
-        }, null, Lucide.List, recommended = HomeOrder.RECENT)
+        }, stringResource(Res.string.setting_order_description), Lucide.List, recommended = HomeOrder.RECENT)
         GroupDivider()
         SwitchRow("Seulement les jeux téléchargés", settings.offlineOnly, { v ->
             repo.update { it.copy(offlineOnly = v) }
-        }, null, Lucide.WifiOff)
+        }, stringResource(Res.string.setting_offline_description), Lucide.WifiOff)
         GroupDivider()
         SwitchRow("Relancer le dernier jeu", settings.startOnLastGame, { v ->
             repo.update { it.copy(startOnLastGame = v) }
-        }, null, Lucide.Play)
+        }, stringResource(Res.string.setting_start_last_description), Lucide.Play)
     }
     SectionLabel("Consoles affichées")
+    Text("Choisissez les consoles visibles à l’accueil.", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Consoles.all.forEach { spec ->
             val shown = spec.id !in settings.hiddenConsoles
@@ -149,23 +152,23 @@ internal fun DisplayPage(controller: UiController) {
     SettingsGroup {
         ChoiceRow("Orientation de l’interface", InterfaceOrientation.entries, settings.interfaceOrientation, { it.label }, { value ->
             repo.update { it.copy(interfaceOrientation = value) }
-        }, icon = Lucide.Smartphone, recommended = InterfaceOrientation.SYSTEM)
+        }, subtitle = "Adapte les menus au portrait ou au paysage.", icon = Lucide.Smartphone, recommended = InterfaceOrientation.SYSTEM)
         GroupDivider()
         SwitchRow(stringResource(Res.string.setting_fullscreen), settings.useDisplayCutout, { v ->
             repo.update { it.copy(useDisplayCutout = v) }
-        }, null, Lucide.Maximize)
+        }, stringResource(Res.string.setting_fullscreen_description), Lucide.Maximize)
         GroupDivider()
         ChoiceRow("Orientation en jeu", Orientation.entries, settings.orientation, { it.label }, { v ->
             repo.update { it.copy(orientation = v) }
-        }, null, Lucide.RotateCw, recommended = Orientation.AUTO)
+        }, stringResource(Res.string.setting_orientation_description), Lucide.RotateCw, recommended = Orientation.AUTO)
         GroupDivider()
         ChoiceRow("Image en portrait", PortraitPosition.entries, settings.portraitPosition, { it.label }, { v ->
             repo.update { it.copy(portraitPosition = v) }
-        }, null, Lucide.Rows2, recommended = PortraitPosition.TOP)
+        }, stringResource(Res.string.setting_portrait_image_description), Lucide.Rows2, recommended = PortraitPosition.TOP)
         GroupDivider()
         SwitchRow("Compteur d’images", settings.showFps, { v ->
             repo.update { it.copy(showFps = v) }
-        }, null, Lucide.Gauge)
+        }, stringResource(Res.string.setting_fps_description), Lucide.Gauge)
     }
 }
 
@@ -189,15 +192,15 @@ internal fun ControlsPage(controller: UiController) {
         GroupDivider()
         ChoiceRow("Ouvrir le menu en jeu", MenuShortcut.entries, settings.menuShortcut, { it.label }, { v ->
             repo.update { it.copy(menuShortcut = v) }
-        }, null, Lucide.Menu, recommended = MenuShortcut.SELECT_START)
+        }, stringResource(Res.string.setting_menu_shortcut_description), Lucide.Menu, recommended = MenuShortcut.SELECT_START)
         GroupDivider()
         SwitchRow("Vibrations des jeux", settings.rumble, { v ->
             repo.update { it.copy(rumble = v) }
-        }, null, Lucide.Vibrate)
+        }, stringResource(Res.string.setting_rumble_description), Lucide.Vibrate)
         GroupDivider()
         SwitchRow("Plusieurs joueurs", settings.multiplayer, { v ->
             repo.update { it.copy(multiplayer = v) }
-        }, null, Lucide.Swords)
+        }, stringResource(Res.string.setting_multiplayer_description), Lucide.Swords)
         GroupDivider()
         SliderRow(
             "Zone morte des sticks",
@@ -205,7 +208,7 @@ internal fun ControlsPage(controller: UiController) {
             0f..0.4f,
             { v -> repo.update { it.copy(stickDeadzone = v) } },
             "${(settings.stickDeadzone * 100).toInt()} %",
-            null,
+            stringResource(Res.string.setting_deadzone_description),
             Lucide.Joystick,
         )
         GroupDivider()
@@ -215,32 +218,33 @@ internal fun ControlsPage(controller: UiController) {
             0.5f..1.5f,
             { v -> repo.update { it.copy(stickSensitivity = v) } },
             "${(settings.stickSensitivity * 100).toInt()} %",
-            null,
+            stringResource(Res.string.setting_sensitivity_description),
             Lucide.Gauge,
         )
         GroupDivider()
         SwitchRow("Masquer les commandes tactiles", settings.hideTouchWithGamepad, { v ->
             repo.update { it.copy(hideTouchWithGamepad = v) }
-        }, null, Lucide.EyeOff)
+        }, stringResource(Res.string.setting_hide_touch_description), Lucide.EyeOff)
         GroupDivider()
         ChoiceRow("Aides de boutons", HintsMode.entries, settings.hints, {
             it.label
-        }, { v -> repo.update { it.copy(hints = v) } }, null, Lucide.Keyboard)
+        }, { v -> repo.update { it.copy(hints = v) } }, stringResource(Res.string.setting_hints_description), Lucide.Keyboard)
     }
     SectionLabel("Commandes tactiles")
+    Text("Choisissez la place des boutons à l’écran.", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
     TouchPresetSelector(settings.touchPreset) { value -> repo.update { it.copy(touchPreset = value) } }
     SettingsGroup {
         SliderRow("Opacité", settings.touchOpacity, 0.2f..1f, { v ->
             repo.update { it.copy(touchOpacity = v) }
-        }, "${(settings.touchOpacity * 100).toInt()} %", subtitle = null, icon = Lucide.Eye)
+        }, "${(settings.touchOpacity * 100).toInt()} %", subtitle = stringResource(Res.string.setting_touch_opacity_description), icon = Lucide.Eye)
         GroupDivider()
         SliderRow("Taille", settings.touchScale, 0.75f..1.35f, { v ->
             repo.update { it.copy(touchScale = v) }
-        }, "${(settings.touchScale * 100).toInt()} %", subtitle = null, icon = Lucide.Hand)
+        }, "${(settings.touchScale * 100).toInt()} %", subtitle = stringResource(Res.string.setting_touch_size_description), icon = Lucide.Hand)
         GroupDivider()
         SwitchRow("Retour au toucher", settings.haptics, { v ->
             repo.update { it.copy(haptics = v) }
-        }, null, Lucide.Vibrate)
+        }, stringResource(Res.string.setup_haptics_description), Lucide.Vibrate)
     }
 }
 
@@ -251,15 +255,43 @@ internal fun AudioPage(controller: UiController) {
     SettingsGroup {
         SwitchRow("Son des jeux", settings.audio, { v ->
             repo.update { it.copy(audio = v) }
-        }, null, if (settings.audio) Lucide.Volume2 else Lucide.VolumeX)
+        }, stringResource(Res.string.setting_audio_description), if (settings.audio) Lucide.Volume2 else Lucide.VolumeX)
         GroupDivider()
         SwitchRow("Couper le son en avance rapide", settings.muteFastForward, { v ->
             repo.update { it.copy(muteFastForward = v) }
-        }, null, Lucide.FastForward)
+        }, stringResource(Res.string.setting_mute_fast_forward_description), Lucide.FastForward)
         GroupDivider()
         SwitchRow("Son à faible latence", settings.lowLatencyAudio, { v ->
             repo.update { it.copy(lowLatencyAudio = v) }
-        }, null, Lucide.Zap)
+        }, stringResource(Res.string.setting_latency_description), Lucide.Zap)
+    }
+}
+
+@Composable
+internal fun GameLocalePage(controller: UiController) {
+    val repo = controller.container.settings
+    val settings by repo.settings.collectAsState()
+    SettingsGroup {
+        ChoiceRow(
+            "Langue des jeux",
+            listOf<GameLanguage?>(null) + GameLanguage.entries,
+            settings.gameLanguage,
+            { it?.label ?: "Selon le compte (${settings.effectiveGameLanguage().label})" },
+            { v -> repo.update { it.copy(gameLanguage = v) } },
+            subtitle = "Langue utilisée par les jeux compatibles.",
+            icon = Lucide.Languages,
+        )
+        GroupDivider()
+        ChoiceRow(
+            "Région des consoles",
+            Region.entries,
+            settings.gameRegion,
+            { it.label },
+            { v -> repo.update { it.copy(gameRegion = v) } },
+            subtitle = "Région choisie pour les consoles compatibles.",
+            icon = Lucide.MapPin,
+            recommended = Region.AUTO,
+        )
     }
 }
 
@@ -274,24 +306,24 @@ internal fun PerformancePage(controller: UiController) {
             settings.performance,
             { it.label },
             { v -> repo.update { it.copy(performance = v) } },
-            null,
+            stringResource(Res.string.setting_performance_description),
             Lucide.Gauge,
             recommended = PerformanceProfile.BALANCED,
         )
         GroupDivider()
         SwitchRow("Économie de batterie", settings.batterySaver, { v ->
             repo.update { it.copy(batterySaver = v) }
-        }, null, Lucide.Battery)
+        }, stringResource(Res.string.setting_battery_description), Lucide.Battery)
     }
     SectionLabel("Parties")
     SettingsGroup {
         SwitchRow("Reprendre là où j’en étais", settings.resumeLastState, { v ->
             repo.update { it.copy(resumeLastState = v) }
-        }, null, Lucide.History)
+        }, stringResource(Res.string.setup_resume_description), Lucide.History)
         GroupDivider()
         SwitchRow("Confirmer avant de remplacer", settings.confirmOverwrite, { v ->
             repo.update { it.copy(confirmOverwrite = v) }
-        }, null, Lucide.Save)
+        }, stringResource(Res.string.setting_overwrite_description), Lucide.Save)
     }
 }
 
@@ -312,11 +344,11 @@ internal fun StoragePage(controller: UiController) {
     SettingsGroup {
         SwitchRow("Télécharger en données mobiles", settings.cellularDownloads, { v ->
             repo.update { it.copy(cellularDownloads = v) }
-        }, null, Lucide.Globe)
+        }, stringResource(Res.string.setup_cellular_description), Lucide.Globe)
         GroupDivider()
         SwitchRow("Télécharger les favoris", settings.autoDownloadFavorites, { v ->
             repo.update { it.copy(autoDownloadFavorites = v) }
-        }, null, Lucide.Heart)
+        }, stringResource(Res.string.setting_favorites_description), Lucide.Heart)
         GroupDivider()
         ChoiceRow(
             "Libérer de la place",
@@ -324,7 +356,7 @@ internal fun StoragePage(controller: UiController) {
             settings.cleanupDays,
             { if (it == 0) "Jamais" else "Après $it jours" },
             { v -> repo.update { it.copy(cleanupDays = v) } },
-            null,
+            stringResource(Res.string.setting_cleanup_description),
             Lucide.Trash2,
             recommended = 0,
         )
@@ -332,7 +364,7 @@ internal fun StoragePage(controller: UiController) {
             GroupDivider()
             NavigationRow("Gérer les jeux téléchargés", Lucide.HardDriveDownload, {
                 controller.nav.section(Section.DOWNLOADS)
-            }, "Supprimer un jeu garde ses sauvegardes.")
+            }, "Retire des jeux en gardant leurs sauvegardes.")
         }
     }
     SectionLabel("Emplacement")
@@ -355,7 +387,7 @@ internal fun StoragePage(controller: UiController) {
                         }
                     }
                 },
-                if (moving) "Déplacement des jeux en cours…" else "Les sauvegardes restent dans le téléphone.",
+                if (moving) "Déplacement des jeux en cours…" else "Choisit où stocker les jeux téléchargés.",
                 Lucide.MemoryStick,
                 recommended = StorageLocation.INTERNAL,
             )
@@ -363,7 +395,7 @@ internal fun StoragePage(controller: UiController) {
             SettingRow("Mémoire du téléphone", subtitle = "Aucune carte SD détectée.", icon = Lucide.MemoryStick)
         }
         GroupDivider()
-        SettingRow("Vider le cache des jaquettes", subtitle = null, icon = Lucide.Image, onClick = {
+        SettingRow("Vider le cache des jaquettes", subtitle = stringResource(Res.string.setting_cache_description), icon = Lucide.Image, onClick = {
             confirmCovers = true
         })
     }
@@ -389,14 +421,17 @@ internal fun ParentalPage(controller: UiController) {
     var removing by remember { mutableStateOf(false) }
     val enabled = settings.pinHash.isNotEmpty()
     SettingsGroup {
-        SettingRow(if (enabled) "Changer le code" else "Choisir un code", icon = Lucide.Lock, onClick = { editing = true })
+        SettingRow(if (enabled) "Changer le code" else "Choisir un code", subtitle = "Définit le code du contrôle parental.", icon = Lucide.Lock, onClick = {
+            editing =
+                true
+        })
         if (enabled) {
             GroupDivider()
             SwitchRow("Protéger les réglages", settings.lockSettings, { v ->
                 repo.update { it.copy(lockSettings = v) }
-            }, null, Lucide.Settings)
+            }, stringResource(Res.string.setting_parental_description), Lucide.Settings)
             GroupDivider()
-            SettingRow("Retirer le code", icon = Lucide.X, onClick = { removing = true })
+            SettingRow("Retirer le code", subtitle = "Désactive le contrôle parental.", icon = Lucide.X, onClick = { removing = true })
         }
     }
     if (enabled) {
@@ -408,7 +443,7 @@ internal fun ParentalPage(controller: UiController) {
                 val locked = game.playGameId in settings.lockedGames
                 SwitchRow(game.title, locked, { v ->
                     repo.update { it.copy(lockedGames = if (v) it.lockedGames + game.playGameId else it.lockedGames - game.playGameId) }
-                }, Consoles.name(game.console))
+                }, "Demande le code avant de jouer.")
             }
         }
     }

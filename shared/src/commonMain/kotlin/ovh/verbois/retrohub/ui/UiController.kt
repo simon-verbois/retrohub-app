@@ -51,7 +51,7 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
     fun homeSelection(model: HomeLibrary = home.value): HomeSelection {
         val column = model.byColumn[homeColumn]
             ?: model.byId[homeGame]?.let { model.byColumn["console:${it.console}"] }
-            ?: model.columns.first()
+            ?: model.byColumn.getValue("recent")
         return HomeSelection(column, model.columnIndices.getValue(column.key), column.indices[homeGame] ?: 0)
     }
 
@@ -138,6 +138,8 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
     var gameMenu by mutableStateOf(false)
     fun returnHome() {
         autoStarted = true
+        selectHomeColumn("recent")
+        homeCategoryLane = false
         gameMenu = false
         exitRequested = false
         downloadRequest = null

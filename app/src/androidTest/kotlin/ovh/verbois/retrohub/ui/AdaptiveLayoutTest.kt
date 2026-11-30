@@ -64,7 +64,9 @@ import ovh.verbois.retrohub.api.RomInfo
 import ovh.verbois.retrohub.core.sha256
 import ovh.verbois.retrohub.data.GameEntity
 import ovh.verbois.retrohub.data.LocalRomEntity
+import ovh.verbois.retrohub.emulation.GameLanguage
 import ovh.verbois.retrohub.emulation.GameRotation
+import ovh.verbois.retrohub.emulation.Region
 import ovh.verbois.retrohub.emulation.ThemeMode
 import ovh.verbois.retrohub.game.Cheat
 import ovh.verbois.retrohub.library.DownloadState
@@ -76,6 +78,7 @@ import ovh.verbois.retrohub.ui.components.ChoiceRow
 import ovh.verbois.retrohub.ui.components.SettingsGroup
 import ovh.verbois.retrohub.ui.home.GameCard
 import ovh.verbois.retrohub.ui.icons.Lucide
+import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.nav.SettingsPage
 import ovh.verbois.retrohub.ui.onboarding.SetupWizard
 import ovh.verbois.retrohub.ui.onboarding.WelcomeScreen
@@ -206,8 +209,68 @@ class AdaptiveLayoutTest {
         rule.onNodeWithText("Comme l’application").assertIsDisplayed()
         screenshot("settings-ds-small-portrait")
         assertNoClippedText()
-        rule.onNodeWithText("Langue de la console").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Disposition des écrans").performScrollTo().assertIsDisplayed()
         assertNoClippedText()
+    }
+
+    @Test
+    fun globalGameLocaleCanBeEditedOnASmallPhone() {
+        rule.settleOrientation(portrait = true)
+        val settings = container.settings
+        val previous = settings.settings.value
+        try {
+            show(320f, fontScale = 1.3f) {
+                val scope = rememberCoroutineScope()
+                val controller = remember { UiController(container, scope) }
+                SettingsScreen(controller, SettingsPage.GAME_LOCALE, null)
+            }
+            rule.onNodeWithText("Langue des jeux").performClick()
+            rule.onNodeWithText("Anglais").performScrollTo().performClick()
+            rule.onNodeWithText("Région des consoles").performClick()
+            rule.onNodeWithText("Japon").performScrollTo().performClick()
+            assertEquals(GameLanguage.ENGLISH, settings.settings.value.gameLanguage)
+            assertEquals(Region.JAPAN, settings.settings.value.gameRegion)
+            assertNoClippedText()
+            screenshot("settings-game-locale-small-portrait")
+        } finally {
+            runBlocking { settings.updateNow { it.copy(gameLanguage = previous.gameLanguage, gameRegion = previous.gameRegion) } }
+        }
+    }
+
+    @Test
+    fun modernPresetAndAdvancedVideoCanBeSelectedOnASmallPhone() {
+        rule.settleOrientation(portrait = true)
+        val repo = container.settings
+        val previous = repo.settings.value.consoles["psx"]
+        try {
+            runBlocking { repo.updateNow { it.copy(consoles = it.consoles - "psx") } }
+            show(320f, fontScale = 1.3f) {
+                val scope = rememberCoroutineScope()
+                val controller = remember { UiController(container, scope).apply { nav.go(Route.Settings(SettingsPage.CONSOLE, "psx")) } }
+                val route = controller.nav.current as Route.Settings
+                androidx.compose.runtime.key(route) { SettingsScreen(controller, route.page, route.console) }
+            }
+            rule.onNodeWithText("Moderne").assertIsDisplayed()
+            rule.onNodeWithText("Choisit le style de rendu des jeux.").assertIsDisplayed()
+            rule.onNodeWithText("Expérience visuelle").performClick()
+            rule.onNodeWithText("Original").assertIsDisplayed()
+            rule.onNodeWithText("Automatique").assertDoesNotExist()
+            rule.onNodeWithText("Expérience visuelle").performClick()
+            rule.onNodeWithText("Réglages avancés").performScrollTo().performClick()
+            rule.onNodeWithText("Ajuste la netteté des contours.").assertIsDisplayed()
+            rule.onNodeWithText("Résolution interne").assertIsDisplayed().performClick()
+            rule.onNodeWithText("×2").performScrollTo().performClick()
+            assertEquals(2, repo.settings.value.console("psx").advancedVideo["pcsx_rearmed"]?.resolution)
+            rule.onNodeWithText("Saut d’images").performScrollTo().assertIsDisplayed()
+            assertNoClippedText()
+            screenshot("settings-psx-advanced-small-portrait")
+        } finally {
+            runBlocking {
+                repo.updateNow { settings ->
+                    settings.copy(consoles = if (previous == null) settings.consoles - "psx" else settings.consoles + ("psx" to previous))
+                }
+            }
+        }
     }
 
     @Test
@@ -303,6 +366,7 @@ class AdaptiveLayoutTest {
             SettingsScreen(controller, SettingsPage.APPEARANCE, null)
         }
         rule.onNodeWithText("Thème").performClick()
+        rule.onNodeWithText("Choisit les couleurs de l’application.").assertIsDisplayed()
         rule.onNodeWithText("Conseillé").assertIsDisplayed()
         assertNoClippedText()
         screenshot("settings-wide-landscape")

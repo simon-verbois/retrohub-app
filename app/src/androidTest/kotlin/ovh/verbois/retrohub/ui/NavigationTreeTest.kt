@@ -1,5 +1,6 @@
 package ovh.verbois.retrohub.ui
 
+import android.os.ParcelFileDescriptor
 import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -16,6 +17,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -91,6 +93,7 @@ class NavigationTreeTest {
         browseConsole: Boolean = true,
         artwork: Boolean = false,
         longTitle: Boolean = false,
+        recentAndFavorite: Boolean = false,
     ) {
         rule.settleOrientation(portrait)
         instrumentation.setInTouchMode(false)
@@ -110,9 +113,13 @@ class NavigationTreeTest {
                             "nes"
                         },
                         screenshots = if (artwork) listOf("/games/tree-$index/screenshots/0") else emptyList(),
+                        year = if (recentAndFavorite) 1986 + index else null,
+                        favorite = recentAndFavorite && index == 3,
+                        lastPlayedAt = if (recentAndFavorite && index < 2) "2026-11-${20 - index}T12:00:00Z" else null,
+                        playedSeconds = if (recentAndFavorite && index < 2) (index + 1) * 3600L else 0,
                     )
                     GameEntity(
-                        game.id, game.playGameId, game.title, game.console, false, null, 0, index,
+                        game.id, game.playGameId, game.title, game.console, game.favorite, game.lastPlayedAt, game.playedSeconds, index,
                         ApiJson.encodeToString(LibraryGame.serializer(), game),
                     )
                 },
@@ -173,11 +180,9 @@ class NavigationTreeTest {
                     rule.onNodeWithTag(
                         when {
                             portrait -> "library-game-tree-0"
-
                             browseConsole -> "home-game-tree-0"
-
-                            // Nothing played and no favorite: the home opens on the catalogue.
-                            else -> "home-catalogue-action"
+                            recentAndFavorite -> "home-game-tree-0"
+                            else -> "home-category-recent"
                         },
                         useUnmergedTree = true,
                     )
@@ -207,8 +212,15 @@ class NavigationTreeTest {
     private fun screenshot(name: String) {
         rule.waitForIdle()
         val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "test-screens").apply { mkdirs() }
-        File(dir, "$name.png").outputStream().use { stream ->
-            check(instrumentation.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream))
+        val target = File(dir, "$name.png")
+        val bitmap = instrumentation.uiAutomation.takeScreenshot()
+        if (bitmap != null) {
+            target.outputStream().use { stream -> check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, stream)) }
+        } else {
+            ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("screencap -p")).use { source ->
+                target.outputStream().use { source.copyTo(it) }
+            }
+            check(android.graphics.BitmapFactory.decodeFile(target.path) != null) { "Capture unavailable: $name" }
         }
     }
 
@@ -590,16 +602,14 @@ class NavigationTreeTest {
 
     @Test
     fun emptyHomeKeepsTheCatalogueReachableWithTheController() {
-        show()
+        show(browseConsole = false)
         runBlocking { container.database.games().clear() }
-        rule.waitUntil(5_000) {
-            runCatching { rule.onNodeWithTag("home-catalogue-action").fetchSemanticsNode().config[SemanticsProperties.Focused] }.getOrDefault(false)
-        }
-        // Without games, played games or favorites, the catalogue is the only column.
+        rule.waitUntil(5_000) { controller.home.value.games.isEmpty() }
+        waitFocused("home-category-recent")
         rule.onNodeWithTag("home-category-favorites").assertDoesNotExist()
-        rule.onNodeWithTag("home-category-recent").assertDoesNotExist()
+        rule.onNodeWithText("Aucune partie récente").assertIsDisplayed()
         pad(KeyEvent.KEYCODE_BUTTON_R1)
-        rule.onNodeWithTag("home-catalogue-action").assertIsFocused()
+        rule.onNodeWithTag("home-category-recent").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_L1)
         rule.onNodeWithTag("home-catalogue-action").assertIsFocused()
         rule.onNodeWithTag("home-category-downloads").assertDoesNotExist()
@@ -643,7 +653,14 @@ class NavigationTreeTest {
         show()
         val focused = SemanticsMatcher.expectValue(SemanticsProperties.Focused, true)
         // Sections: the list keeps the focus, Right enters the section, B returns to the list.
-        for (section in listOf(SettingsPage.APPEARANCE, SettingsPage.DISPLAY, SettingsPage.CONTROLS, SettingsPage.AUDIO, SettingsPage.STORAGE)) {
+        for (section in listOf(
+            SettingsPage.APPEARANCE,
+            SettingsPage.DISPLAY,
+            SettingsPage.CONTROLS,
+            SettingsPage.AUDIO,
+            SettingsPage.STORAGE,
+            SettingsPage.GAME_LOCALE,
+        )) {
             rule.runOnIdle {
                 controller.nav.section(Section.HOME)
                 controller.nav.go(Route.Settings(section))
@@ -663,7 +680,7 @@ class NavigationTreeTest {
             rule.onNodeWithTag("settings-section-${section.name.lowercase()}").assertIsFocused()
         }
         // Deeper pages open full screen with the focus on their first control.
-        for (page in listOf(SettingsPage.CONSOLE, SettingsPage.REMAP, SettingsPage.CHANGELOG)) {
+        for (page in listOf(SettingsPage.CONSOLE, SettingsPage.CONSOLE_ADVANCED, SettingsPage.REMAP, SettingsPage.CHANGELOG)) {
             rule.runOnIdle {
                 controller.nav.section(Section.HOME)
                 controller.nav.go(Route.Settings(page, "nds"))
@@ -680,7 +697,16 @@ class NavigationTreeTest {
     fun settingsRemainNavigableInPortraitWithLargeText() {
         show(portrait = true, largeText = true)
         checkSettingsTraversal(
-            listOf(SettingsPage.APPEARANCE, SettingsPage.CONTROLS, SettingsPage.AUDIO, SettingsPage.STORAGE, SettingsPage.CONSOLE, SettingsPage.GAME),
+            listOf(
+                SettingsPage.APPEARANCE,
+                SettingsPage.CONTROLS,
+                SettingsPage.AUDIO,
+                SettingsPage.STORAGE,
+                SettingsPage.GAME_LOCALE,
+                SettingsPage.CONSOLE,
+                SettingsPage.CONSOLE_ADVANCED,
+                SettingsPage.GAME,
+            ),
         )
     }
 
@@ -754,6 +780,7 @@ class NavigationTreeTest {
     @Test
     fun catalogueOpensAboveThePermanentHome() {
         show(browseConsole = false)
+        pad(KeyEvent.KEYCODE_DPAD_LEFT)
         assertEquals("catalogue", controller.homeColumn)
         pad(KeyEvent.KEYCODE_BUTTON_A)
         rule.waitUntil(5_000) { controller.nav.current == Route.Catalogue }
@@ -766,23 +793,52 @@ class NavigationTreeTest {
         rule.onNodeWithTag("home-overlay").assertDoesNotExist()
         waitFocused("home-catalogue-action")
         pad(KeyEvent.KEYCODE_DPAD_RIGHT)
+        rule.onNodeWithTag("home-category-recent").assertIsFocused()
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
         rule.onNodeWithTag("home-game-tree-0").assertIsFocused()
     }
 
     @Test
-    fun theCatalogueStartsAtTheFixedCrossAndConsolesMoveToTheSameAnchor() {
-        show(twoConsoles = true, browseConsole = false)
-        val anchor = rule.onNodeWithTag("home-category-catalogue").fetchSemanticsNode().boundsInRoot.center.x
-        assertEquals("catalogue", controller.homeColumn)
-        rule.onNodeWithTag("home-category-favorites").assertDoesNotExist()
+    fun recentStartsAtTheFixedCrossBetweenCatalogueAndFavorites() {
+        show(twoConsoles = true, browseConsole = false, recentAndFavorite = true)
+        val anchor = rule.onNodeWithTag("home-category-recent").fetchSemanticsNode().boundsInRoot.center.x
+        assertEquals("recent", controller.homeColumn)
+        screenshot("home-recent-default")
+        pad(KeyEvent.KEYCODE_BUTTON_L1)
+        rule.onNodeWithTag("home-catalogue-action").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_R1)
         rule.onNodeWithTag("home-game-tree-0").assertIsFocused()
+        pad(KeyEvent.KEYCODE_BUTTON_R1)
+        rule.onNodeWithTag("home-game-tree-3").assertIsFocused()
+        assertEquals("favorites", controller.homeColumn)
+        pad(KeyEvent.KEYCODE_BUTTON_R1)
+        assertEquals("console:nes", controller.homeColumn)
         assertEquals(anchor, rule.onNodeWithTag("home-category-console:nes").fetchSemanticsNode().boundsInRoot.center.x, 2f)
         assertEquals(anchor, rule.onNodeWithTag("home-cover-tree-0", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x, 2f)
         pad(KeyEvent.KEYCODE_BUTTON_R1)
         rule.onNodeWithTag("home-game-tree-4").assertIsFocused()
         assertEquals(anchor, rule.onNodeWithTag("home-cover-tree-4", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x, 2f)
         screenshot("home-fixed-cross")
+        rule.runOnIdle { controller.returnHome() }
+        waitFocused("home-game-tree-0")
+        assertEquals("recent", controller.homeColumn)
+    }
+
+    @Test
+    fun selectedCoverShowsYearAndPlayTimeBeforeThePreviewSettles() {
+        show(browseConsole = false, recentAndFavorite = true)
+        rule.mainClock.autoAdvance = false
+        try {
+            pad(KeyEvent.KEYCODE_DPAD_DOWN)
+            rule.mainClock.advanceTimeBy(160)
+            rule.onNodeWithTag("home-game-tree-1").assertIsFocused()
+            rule.onNodeWithText("Jeu 1", useUnmergedTree = true).assertIsDisplayed()
+            rule.onNodeWithText("2 / 2 · 1987 · 2 h", useUnmergedTree = true).assertIsDisplayed()
+            rule.onNodeWithTag("console-game-info", useUnmergedTree = true)
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility))
+        } finally {
+            rule.mainClock.autoAdvance = true
+        }
     }
 
     @Test

@@ -75,6 +75,7 @@ fun SettingsScreen(controller: UiController, page: SettingsPage, console: String
     val title =
         when {
             page == SettingsPage.CONSOLE && console != null -> Consoles.name(console)
+            page == SettingsPage.CONSOLE_ADVANCED && console != null -> "Avancé · ${Consoles[console]?.shortName ?: console}"
             page == SettingsPage.REMAP && console != null -> "Manette · ${Consoles[console]?.shortName ?: ""}"
             else -> page.title
         }
@@ -119,10 +120,12 @@ fun SettingsPageBody(controller: UiController, page: SettingsPage, console: Stri
         SettingsPage.CONTROLS -> ControlsPage(controller)
         SettingsPage.AUDIO -> AudioPage(controller)
         SettingsPage.PERFORMANCE -> PerformancePage(controller)
+        SettingsPage.GAME_LOCALE -> GameLocalePage(controller)
         SettingsPage.STORAGE -> StoragePage(controller)
         SettingsPage.PARENTAL -> ParentalPage(controller)
         SettingsPage.CONSOLES -> ConsolesPage(controller)
         SettingsPage.CONSOLE -> ConsolePage(controller, console ?: "nes")
+        SettingsPage.CONSOLE_ADVANCED -> ConsoleAdvancedPage(controller, console ?: "nes")
         SettingsPage.REMAP -> RemapPage(controller, console ?: "nes")
         SettingsPage.GAME -> GameOptionsPage(controller, console.orEmpty())
         SettingsPage.MODS -> ModsPage(controller, console.orEmpty())
@@ -182,31 +185,47 @@ private fun RootPage(controller: UiController) {
     val go = { page: SettingsPage -> controller.nav.go(Route.Settings(page)) }
     SectionLabel("Compte RetroHub")
     SettingsGroup {
-        NavigationRow("Compte et préférences de jeu", Lucide.UserRound, { go(SettingsPage.ACCOUNT) }, account?.let { "${it.username} · ${it.serverName}" })
+        NavigationRow(
+            "Compte et préférences de jeu",
+            Lucide.UserRound,
+            { go(SettingsPage.ACCOUNT) },
+            subtitle = "Profil et préférences partagées avec le web.",
+            value = account?.let { "${it.username} · ${it.serverName}" },
+        )
         GroupDivider()
-        NavigationRow("Sécurité et appareils", Lucide.Shield, { go(SettingsPage.SECURITY) })
+        NavigationRow("Sécurité et appareils", Lucide.Shield, { go(SettingsPage.SECURITY) }, "Mot de passe et appareils reliés.")
         GroupDivider()
-        NavigationRow("Synchronisation", Lucide.RefreshCw, { go(SettingsPage.SYNC) })
+        NavigationRow("Synchronisation", Lucide.RefreshCw, { go(SettingsPage.SYNC) }, "Échanges de sauvegardes avec le serveur.")
     }
     SectionLabel("Cet appareil")
     SettingsGroup {
-        NavigationRow("Apparence", Lucide.Palette, { go(SettingsPage.APPEARANCE) })
+        NavigationRow("Apparence", Lucide.Palette, { go(SettingsPage.APPEARANCE) }, "Thème, texte et organisation de l’accueil.")
         GroupDivider()
-        NavigationRow("Affichage", Lucide.Monitor, { go(SettingsPage.DISPLAY) })
+        NavigationRow("Affichage", Lucide.Monitor, { go(SettingsPage.DISPLAY) }, "Orientation et position de l’image.")
         GroupDivider()
-        NavigationRow("Commandes", Lucide.Gamepad2, { go(SettingsPage.CONTROLS) })
+        NavigationRow("Commandes", Lucide.Gamepad2, { go(SettingsPage.CONTROLS) }, "Manettes et boutons tactiles.")
         GroupDivider()
-        NavigationRow("Audio", Lucide.Volume2, { go(SettingsPage.AUDIO) })
+        NavigationRow("Audio", Lucide.Volume2, { go(SettingsPage.AUDIO) }, "Son et réactivité audio en jeu.")
         GroupDivider()
-        NavigationRow("Performances", Lucide.Gauge, { go(SettingsPage.PERFORMANCE) }, value = settings.performance.label)
+        NavigationRow("Performances", Lucide.Gauge, {
+            go(SettingsPage.PERFORMANCE)
+        }, "Qualité, autonomie et reprise de partie.", value = settings.performance.label)
         GroupDivider()
-        NavigationRow("Téléchargements et stockage", Lucide.HardDrive, { go(SettingsPage.STORAGE) })
+        NavigationRow("Téléchargements et stockage", Lucide.HardDrive, { go(SettingsPage.STORAGE) }, "Réseau, espace libre et jeux hors ligne.")
         GroupDivider()
-        NavigationRow("Contrôle parental", Lucide.Lock, { go(SettingsPage.PARENTAL) }, value = if (settings.pinHash.isEmpty()) "Désactivé" else "Activé")
+        NavigationRow(
+            "Contrôle parental",
+            Lucide.Lock,
+            { go(SettingsPage.PARENTAL) },
+            subtitle = "Protège les jeux et les réglages par code.",
+            value = if (settings.pinHash.isEmpty()) "Désactivé" else "Activé",
+        )
     }
     SectionLabel("Consoles")
     SettingsGroup {
-        NavigationRow("Réglages des consoles", Lucide.Layers, { go(SettingsPage.CONSOLES) })
+        NavigationRow("Langue et région", Lucide.Languages, { go(SettingsPage.GAME_LOCALE) }, "Choix communs aux consoles compatibles.")
+        GroupDivider()
+        NavigationRow("Réglages des consoles", Lucide.Layers, { go(SettingsPage.CONSOLES) }, "Rendu et commandes par console.")
     }
     SectionLabel("Application")
     SettingsGroup {
@@ -216,7 +235,7 @@ private fun RootPage(controller: UiController) {
             "À propos",
             Lucide.BadgeInfo,
             { go(SettingsPage.ABOUT) },
-            if (update != UpdateLevel.NONE) "Mise à jour disponible" else null,
+            if (update != UpdateLevel.NONE) "Mise à jour disponible" else "Version, nouveautés et rapports.",
             value = container.platform.appVersion,
         )
     }

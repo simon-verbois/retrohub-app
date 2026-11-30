@@ -35,13 +35,16 @@ class PspLifecycleTest {
         val directory = File(context.filesDir, "psp-core-test").apply { mkdirs() }
         val rom = File(directory, "cube.elf")
         instrumentation.context.assets.open("psp-cube.elf").use { input -> rom.outputStream().use { input.copyTo(it) } }
+        val spec = requireNotNull(Consoles["psp"])
+        val settings = AppSettings()
         val plan = LaunchPlan(
             gameId = "psp-cube", playGameId = "psp-cube", title = "PSP Cube", console = "psp", core = "ppsspp",
             coreBuild = platform.coreBuild("ppsspp"),
             romPath = rom.path, romSha = sha256(rom.readBytes()),
             systemDir = File(directory, "system").path, savesDir = File(directory, "saves").path,
             sramPath = File(directory, "sram.bin").path, loadSram = false,
-            options = CoreOptions.build(requireNotNull(Consoles["psp"]), "ppsspp", AppSettings(), DeviceClass.MODEST, false),
+            options = CoreOptions.build(spec, "ppsspp", settings, DeviceClass.CAPABLE, false),
+            shader = CoreOptions.shader(spec, settings),
             orientation = Orientation.LANDSCAPE,
         )
         expectedPlan = ApiJson.encodeToString(LaunchPlan.serializer(), plan)

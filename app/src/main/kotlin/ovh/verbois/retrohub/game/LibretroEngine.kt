@@ -190,7 +190,7 @@ class LibretroEngine(
             Shader.SMOOTH -> ShaderConfig.Default
             Shader.CRT -> ShaderConfig.CRT
             Shader.LCD -> ShaderConfig.LCD
-            Shader.UPSCALE -> ShaderConfig.CUT2()
+            Shader.UPSCALE -> ShaderConfig.CUT2(softEdgesSharpening = false, hardEdgesSearchMaxError = 0.10f)
         }
 
         fun keyCode(key: PadKey): Int = when (key) {

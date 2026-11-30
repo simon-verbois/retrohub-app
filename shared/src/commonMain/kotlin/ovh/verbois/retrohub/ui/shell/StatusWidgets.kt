@@ -86,7 +86,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
@@ -157,7 +157,8 @@ fun StatusPill(platform: Platform, transparent: Boolean = false, compact: Boolea
                     delay(5_000)
                 }
             }
-            merge(polling, platform.powerStatusChanges).collectLatest {
+            // Keep the read in progress when Android sends another device notification.
+            merge(polling, platform.powerStatusChanges).conflate().collect {
                 value = withContext(Dispatchers.IO) { platform.powerStatus() }
             }
         }

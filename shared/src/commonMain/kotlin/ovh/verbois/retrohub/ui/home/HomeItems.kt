@@ -45,12 +45,11 @@ fun homeLibrary(games: List<Game>, preferences: HomePreferences): HomeLibrary {
     }.sortedBy { it.title }
     val recent = ordered.filter { it.lastPlayed != null }.sortedByDescending { it.lastPlayed }.take(RECENT_GAMES)
     val favorites = ordered.filter { it.favorite }
-    // Recent and favorite columns only exist when they have something to show.
     return HomeLibrary(
         ordered,
         listOfNotNull(
-            HomeColumn("recent", "Récents", recent).takeIf { recent.isNotEmpty() },
             HomeColumn("catalogue", "Catalogue", emptyList()),
+            HomeColumn("recent", "Récents", recent),
             HomeColumn("favorites", "Favoris", favorites).takeIf { favorites.isNotEmpty() },
         ) + consoles,
         favorites,

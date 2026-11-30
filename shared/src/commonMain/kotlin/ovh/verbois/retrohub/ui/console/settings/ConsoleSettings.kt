@@ -76,6 +76,7 @@ internal val ConsoleSettingsSections: List<Triple<SettingsPage, String, ImageVec
     Triple(SettingsPage.PERFORMANCE, "Performances", Lucide.Gauge),
     Triple(SettingsPage.STORAGE, "Stockage", Lucide.HardDrive),
     Triple(SettingsPage.PARENTAL, "Contrôle parental", Lucide.Lock),
+    Triple(SettingsPage.GAME_LOCALE, "Langue et région", Lucide.Languages),
     Triple(SettingsPage.CONSOLES, "Consoles", Lucide.Layers),
     Triple(SettingsPage.ABOUT, "À propos", Lucide.BadgeInfo),
 )
@@ -178,6 +179,7 @@ private fun ConsoleSettingsSubPage(controller: UiController, page: SettingsPage,
     val games by controller.container.library.games.collectAsState()
     val title = when {
         page == SettingsPage.CONSOLE && console != null -> Consoles.name(console)
+        page == SettingsPage.CONSOLE_ADVANCED && console != null -> "Avancé · ${Consoles[console]?.shortName ?: console}"
         page == SettingsPage.REMAP && console != null -> "Manette · ${Consoles[console]?.shortName ?: ""}"
         page == SettingsPage.MODS -> "Mods · ${games.firstOrNull { it.id == console }?.title.orEmpty()}"
         else -> page.title

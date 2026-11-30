@@ -22,35 +22,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
-import ovh.verbois.retrohub.emulation.AspectChoice
 import ovh.verbois.retrohub.emulation.BootMode
 import ovh.verbois.retrohub.emulation.ConsoleSettings
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.emulation.CoreOptions
 import ovh.verbois.retrohub.emulation.DsLayout
-import ovh.verbois.retrohub.emulation.FrameSkip
-import ovh.verbois.retrohub.emulation.GameLanguage
 import ovh.verbois.retrohub.emulation.GameLayouts
 import ovh.verbois.retrohub.emulation.Orientation
 import ovh.verbois.retrohub.emulation.PadKey
-import ovh.verbois.retrohub.emulation.Region
-import ovh.verbois.retrohub.emulation.Shader
+import ovh.verbois.retrohub.emulation.RenderPreset
 import ovh.verbois.retrohub.emulation.TouchPreset
 import ovh.verbois.retrohub.resources.Res
 import ovh.verbois.retrohub.resources.console_analog_description
-import ovh.verbois.retrohub.resources.console_aspect_description
 import ovh.verbois.retrohub.resources.console_boot_description
 import ovh.verbois.retrohub.resources.console_ds_landscape_description
 import ovh.verbois.retrohub.resources.console_ds_portrait_description
 import ovh.verbois.retrohub.resources.console_ds_swap_description
-import ovh.verbois.retrohub.resources.console_fast_forward_description
-import ovh.verbois.retrohub.resources.console_frameskip_description
-import ovh.verbois.retrohub.resources.console_language_description
 import ovh.verbois.retrohub.resources.console_orientation_description
-import ovh.verbois.retrohub.resources.console_pixels_description
-import ovh.verbois.retrohub.resources.console_region_description
-import ovh.verbois.retrohub.resources.console_resolution_description
-import ovh.verbois.retrohub.resources.console_shader_description
 import ovh.verbois.retrohub.resources.console_widescreen_description
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.ChoiceRow
@@ -125,52 +113,26 @@ internal fun ConsolePage(controller: UiController, id: String) {
     val console = settings.console(id)
     val update = { change: (ConsoleSettings) -> ConsoleSettings -> repo.update { it.withConsole(id, change) } }
     val core = console.core ?: spec.cores.first()
-    val device = container.platform.deviceClass
+    val presets = listOf(RenderPreset.ORIGINAL, RenderPreset.HIGH_DEFINITION)
+    val choices = if (CoreOptions.hasLegacyPicture(spec, console)) presets + listOf(null) else presets
     SettingsGroup {
-        if (spec.cores.size > 1) {
-            ChoiceRow("Émulateur", spec.cores, core, ::coreLabel, { v ->
-                container.preferences.setCore(id, v)
-            }, null, Lucide.Cpu, recommended = spec.cores.first())
-        } else {
-            SettingRow("Émulateur", value = coreLabel(core), icon = Lucide.Cpu)
-        }
-        GroupDivider()
-        val defaultShader = CoreOptions.shader(spec, settings.copy(consoles = settings.consoles - id))
-        ChoiceRow("Rendu de l’image", Shader.entries, CoreOptions.shader(spec, settings), {
-            it.label
-        }, { v -> update { it.copy(shader = v) } }, null, Lucide.Monitor, recommended = defaultShader)
-        if (Consoles.nativeSize(id) != null) {
-            GroupDivider()
-            SwitchRow("Pixels parfaits", console.integerScale == true, { v ->
-                update { it.copy(integerScale = v) }
-            }, null, Lucide.ScanLine)
-        }
-        val max = CoreOptions.maxResolution(id)
-        if (max > 1 && !(id == "psx" && core == "swanstation")) {
-            GroupDivider()
-            ChoiceRow(
-                "Résolution interne",
-                (1..max).toList(),
-                CoreOptions.resolution(spec, settings, device),
-                { if (it == 1) "D’origine" else "×$it" },
-                { v -> update { it.copy(resolution = v) } },
-                null,
-                Lucide.Maximize,
-                recommended = CoreOptions.resolution(spec, settings.copy(consoles = settings.consoles - id), device),
-            )
-        }
-        if (CoreOptions.supportsWidescreen(id, core)) {
-            GroupDivider()
-            SwitchRow("Écran large (16:9)", console.widescreen == true, { v ->
-                update { it.copy(widescreen = v) }
-            }, null, Lucide.Maximize)
-        }
-        if (CoreOptions.supportsAspect(core)) {
-            GroupDivider()
-            ChoiceRow("Proportions", AspectChoice.entries, console.aspect ?: AspectChoice.TV, { it.label }, { v ->
-                update { it.copy(aspect = v) }
-            }, null, Lucide.Monitor, recommended = AspectChoice.TV)
-        }
+        ChoiceRow(
+            "Expérience visuelle",
+            choices,
+            CoreOptions.selectedPreset(spec, console),
+            { it?.label ?: "Personnalisé (ancien)" },
+            { v -> update { it.copy(renderPreset = v) } },
+            subtitle = "Choisit le style de rendu des jeux.",
+            icon = Lucide.Monitor,
+            describe = {
+                when (it) {
+                    RenderPreset.ORIGINAL -> "Reproduit le rendu d’époque."
+                    RenderPreset.HIGH_DEFINITION, RenderPreset.AUTOMATIC -> "Optimise l’image pour votre appareil."
+                    null -> "Vos réglages précédents."
+                }
+            },
+            recommended = RenderPreset.HIGH_DEFINITION,
+        )
         GroupDivider()
         ChoiceRow(
             "Orientation",
@@ -178,68 +140,30 @@ internal fun ConsolePage(controller: UiController, id: String) {
             console.orientation,
             { it?.label ?: DEFAULT_LABEL },
             { v -> update { it.copy(orientation = v) } },
-            null,
-            Lucide.Smartphone,
-            recommended = null,
+            subtitle = stringResource(Res.string.console_orientation_description),
+            icon = Lucide.Smartphone,
         )
-        GroupDivider()
-        ChoiceRow(
-            "Avance rapide",
-            listOf(2, 3, 4, 6),
-            console.fastForwardSpeed ?: 3,
-            { "×$it" },
-            { v -> update { it.copy(fastForwardSpeed = v) } },
-            null,
-            Lucide.FastForward,
-            recommended = 3,
-        )
-        if (CoreOptions.supportsFrameSkip(core)) {
+        if (CoreOptions.supportsWidescreen(id, core)) {
             GroupDivider()
-            ChoiceRow("Saut d’images", FrameSkip.entries, console.frameSkip ?: FrameSkip.AUTO, { it.label }, { v ->
-                update { it.copy(frameSkip = v) }
-            }, null, Lucide.Gauge, recommended = FrameSkip.AUTO)
+            SwitchRow("Écran large (16:9)", console.widescreen == true, { v ->
+                update { it.copy(widescreen = v) }
+            }, subtitle = stringResource(Res.string.console_widescreen_description), icon = Lucide.Maximize)
         }
-    }
-    val language = CoreOptions.supportsLanguage(core)
-    val region = CoreOptions.supportsRegion(core)
-    val boot = CoreOptions.supportsBoot(core)
-    if (language || region || boot) {
-        SectionLabel("Console")
-        SettingsGroup {
-            var first = true
-            val divider = @Composable {
-                if (!first) GroupDivider()
-                first = false
-            }
-            if (language) {
-                divider()
-                ChoiceRow(
-                    "Langue de la console",
-                    listOf<GameLanguage?>(null) + GameLanguage.entries,
-                    console.language,
-                    { it?.label ?: "Selon le compte (${settings.language(id).label})" },
-                    { v -> update { it.copy(language = v) } },
-                    null,
-                    Lucide.Languages,
-                    recommended = null,
-                )
-            }
-            if (region) {
-                divider()
-                ChoiceRow("Région", Region.entries, console.region ?: Region.AUTO, { it.label }, { v ->
-                    update { it.copy(region = v) }
-                }, null, Lucide.MapPin, recommended = Region.AUTO)
-            }
-            if (boot) {
-                divider()
-                ChoiceRow("Démarrage", BootMode.entries, console.boot ?: CoreOptions.defaultBoot(id), { it.label }, { v ->
-                    update { it.copy(boot = v) }
-                }, null, Lucide.Power, recommended = CoreOptions.defaultBoot(id))
-            }
+        if (CoreOptions.supportsBoot(core)) {
+            GroupDivider()
+            ChoiceRow("Démarrage", BootMode.entries, console.boot ?: CoreOptions.defaultBoot(id), { it.label }, { v ->
+                update { it.copy(boot = v) }
+            }, subtitle = stringResource(Res.string.console_boot_description), icon = Lucide.Power, recommended = CoreOptions.defaultBoot(id))
+        }
+        if (spec.cores.size > 1) {
+            GroupDivider()
+            ChoiceRow("Émulateur", spec.cores, core, ::coreLabel, { v ->
+                container.preferences.setCore(id, v)
+            }, subtitle = "Choisit le moteur qui lance les jeux.", icon = Lucide.Cpu, recommended = spec.cores.first())
         }
     }
     if (spec.dualScreen) {
-        SectionLabel("Écrans de la DS")
+        SectionLabel("Disposition des écrans")
         SettingsGroup {
             ChoiceRow(
                 "En portrait",
@@ -247,7 +171,7 @@ internal fun ConsolePage(controller: UiController, id: String) {
                 console.dsLayoutPortrait ?: GameLayouts.defaultDsLayout(true),
                 { it.label },
                 { v -> update { it.copy(dsLayoutPortrait = v) } },
-                null,
+                stringResource(Res.string.console_ds_portrait_description),
                 Lucide.Rows2,
                 recommended = GameLayouts.defaultDsLayout(true),
             )
@@ -258,14 +182,14 @@ internal fun ConsolePage(controller: UiController, id: String) {
                 console.dsLayoutLandscape ?: GameLayouts.defaultDsLayout(false),
                 { it.label },
                 { v -> update { it.copy(dsLayoutLandscape = v) } },
-                null,
+                stringResource(Res.string.console_ds_landscape_description),
                 Lucide.Columns2,
                 recommended = GameLayouts.defaultDsLayout(false),
             )
             GroupDivider()
             SwitchRow("Inverser les écrans", console.dsSwapScreens == true, { v ->
                 update { it.copy(dsSwapScreens = v) }
-            }, null, Lucide.RotateCw)
+            }, stringResource(Res.string.console_ds_swap_description), Lucide.RotateCw)
         }
     }
     SectionLabel("Commandes")
@@ -276,25 +200,28 @@ internal fun ConsolePage(controller: UiController, id: String) {
             console.touchPreset,
             { it?.label ?: "Selon l’appareil (${settings.touchPreset.label})" },
             { value -> update { it.copy(touchPreset = value) } },
+            subtitle = "Règle la place des boutons à l’écran.",
             icon = Lucide.Hand,
         )
         GroupDivider()
         if (CoreOptions.supportsAnalog(id)) {
             SwitchRow("Manette analogique (DualShock)", console.analog == true, { v ->
                 update { it.copy(analog = v) }
-            }, null, Lucide.Joystick)
+            }, stringResource(Res.string.console_analog_description), Lucide.Joystick)
             GroupDivider()
         }
         NavigationRow(
             "Boutons de la manette",
             Lucide.Gamepad2,
             { controller.nav.go(Route.Settings(SettingsPage.REMAP, id)) },
-            if (console.remap.isEmpty()) "Disposition d’origine" else "${console.remap.size} bouton(s) changé(s)",
+            subtitle = "Réaffecte les touches de la manette.",
+            value = if (console.remap.isEmpty()) "Disposition d’origine" else "${console.remap.size} bouton(s) changé(s)",
         )
         if (console.touchLayout.isNotEmpty()) {
             GroupDivider()
             SettingRow(
                 "Rétablir la place des commandes tactiles",
+                subtitle = "Replace les boutons à leur position d’origine.",
                 icon = Lucide.Move,
                 onClick = { update { it.copy(touchLayout = emptyMap()) } },
             )
@@ -302,26 +229,26 @@ internal fun ConsolePage(controller: UiController, id: String) {
     }
     val turboKeys = remember(id) { turboCandidates(spec.pad) }
     SectionLabel("Tir automatique")
+    Text("Répète les boutons choisis quand ils sont maintenus.", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         turboKeys.forEach { (key, label) ->
             val on = key.name in console.turbo
             FilterChip(label, on, { update { it.copy(turbo = if (on) it.turbo - key.name else it.turbo + key.name) } })
         }
     }
-    val advancedOptions = console.options + console.optionsByCore[core].orEmpty()
-    if (advancedOptions.isNotEmpty()) {
-        SectionLabel("Options avancées")
-        SettingsGroup {
-            advancedOptions.entries.forEachIndexed { index, (key, value) ->
-                if (index > 0) GroupDivider()
-                SettingRow(key, subtitle = value, icon = Lucide.SlidersHorizontal, onClick = {
-                    update { it.copy(options = it.options - key, optionsByCore = it.optionsByCore + (core to (it.optionsByCore[core].orEmpty() - key))) }
-                }) { Text("Retirer", style = MaterialTheme.typography.labelMedium, color = Palette.Danger) }
-            }
+    SettingsGroup {
+        if (settings.consoles[id] != null) {
+            SettingRow(
+                "Rétablir les réglages conseillés",
+                subtitle = "Remet les choix d’origine de cette console.",
+                icon = Lucide.RotateCcw,
+                onClick = { repo.update { it.copy(consoles = it.consoles - id) } },
+            )
+            GroupDivider()
         }
-    }
-    if (settings.consoles[id] != null) {
-        GlassButton("Rétablir les réglages conseillés", { repo.update { it.copy(consoles = it.consoles - id) } }, icon = Lucide.RotateCcw)
+        NavigationRow("Réglages avancés", Lucide.SlidersHorizontal, {
+            controller.nav.go(Route.Settings(SettingsPage.CONSOLE_ADVANCED, id))
+        }, "Ajuste le rendu et la fluidité.")
     }
 }
 

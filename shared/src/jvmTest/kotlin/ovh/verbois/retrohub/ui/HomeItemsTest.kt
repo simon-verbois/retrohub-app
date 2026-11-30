@@ -29,7 +29,7 @@ class HomeItemsTest {
         val folder = HomeFolder("custom", "Aventure", listOf(nes.id, snes.id))
         val settings = AppSettings(homeFolders = listOf(folder), homePins = listOf(nes.id))
         val columns = homeColumns(listOf(nes, snes), settings)
-        assertEquals(listOf("catalogue", "favorites", "console:nes", "console:snes"), columns.map { it.key })
+        assertEquals(listOf("catalogue", "recent", "favorites", "console:nes", "console:snes"), columns.map { it.key })
         assertEquals(listOf(nes.id), columns.first { it.key == "console:nes" }.games.map { it.id })
         assertEquals(listOf(snes.id), columns.first { it.key == "favorites" }.games.map { it.id })
         assertFalse(columns.any { it.key == "downloads" || it.key == folder.key })
@@ -37,22 +37,23 @@ class HomeItemsTest {
     }
 
     @Test
-    fun emptyCollectionsOnlyKeepTheCatalogueAndHiddenConsolesStayHidden() {
-        assertEquals(listOf("catalogue"), homeColumns(emptyList(), AppSettings()).map { it.key })
+    fun emptyCollectionsKeepCatalogueAndRecentWhileHiddenConsolesStayHidden() {
+        assertEquals(listOf("catalogue", "recent"), homeColumns(emptyList(), AppSettings()).map { it.key })
         val columns = homeColumns(listOf(game("hidden")), AppSettings(hiddenConsoles = setOf("nes")))
-        assertEquals(listOf("catalogue"), columns.map { it.key })
+        assertEquals(listOf("catalogue", "recent"), columns.map { it.key })
         assertTrue(columns.all { it.games.isEmpty() })
     }
 
     @Test
-    fun recentGamesComeFirstThenCatalogueThenFavoritesOnlyWhenTheyExist() {
+    fun catalogueComesFirstThenRecentAndOptionalFavorites() {
         val old = game("old", played = "2026-11-01T12:00:00Z")
         val last = game("last", played = "2026-11-20T12:00:00Z")
         val never = game("never")
-        assertEquals(listOf("recent", "catalogue", "console:nes"), homeColumns(listOf(old, last, never), AppSettings()).map { it.key })
-        assertEquals(listOf("last", "old"), homeColumns(listOf(old, last, never), AppSettings()).first().games.map { it.id })
+        val columns = homeColumns(listOf(old, last, never), AppSettings())
+        assertEquals(listOf("catalogue", "recent", "console:nes"), columns.map { it.key })
+        assertEquals(listOf("last", "old"), columns[1].games.map { it.id })
         val favorite = Game(LibraryGame("fav", "fav", title = "fav", console = "nes", favorite = true), null)
-        assertEquals(listOf("catalogue", "favorites", "console:nes"), homeColumns(listOf(never, favorite), AppSettings()).map { it.key })
+        assertEquals(listOf("catalogue", "recent", "favorites", "console:nes"), homeColumns(listOf(never, favorite), AppSettings()).map { it.key })
     }
 
     @Test
@@ -65,8 +66,7 @@ class HomeItemsTest {
             localPlayed = Instant.parse("2026-11-01T12:00:00Z"),
         )
         assertEquals(Instant.parse("2026-11-22T12:00:00Z"), stale.lastPlayed)
-        val recent = homeColumns(listOf(server, local, stale), AppSettings()).first()
-        assertEquals("recent", recent.key)
+        val recent = homeColumns(listOf(server, local, stale), AppSettings()).first { it.key == "recent" }
         assertEquals(listOf("stale", "local", "server"), recent.games.map { it.id })
     }
 
@@ -90,7 +90,7 @@ class HomeItemsTest {
         val games = (0..25).map { game("game-$it") }
         val settings = AppSettings(homePins = listOf("game-25", folder.key, "game-2"), homeFolders = listOf(folder))
         val entries = homeColumns(games, settings)
-        assertEquals(listOf("catalogue", "console:nes"), entries.map { it.key })
+        assertEquals(listOf("catalogue", "recent", "console:nes"), entries.map { it.key })
         assertEquals(entries.size, entries.distinctBy { it.key }.size)
     }
 
@@ -100,7 +100,7 @@ class HomeItemsTest {
         val settings = AppSettings(homeFolders = listOf(folder), homePins = listOf(folder.key))
         assertEquals(settings, ApiJson.decodeFromString(AppSettings.serializer(), ApiJson.encodeToString(AppSettings.serializer(), settings)))
         assertTrue(ApiJson.decodeFromString(AppSettings.serializer(), "{}").homeFolders.isEmpty())
-        assertEquals(listOf("catalogue"), homeColumns(emptyList(), settings).map { it.key })
+        assertEquals(listOf("catalogue", "recent"), homeColumns(emptyList(), settings).map { it.key })
     }
 
     @Test
