@@ -26,16 +26,17 @@ libretro buildbot; their source is in each core's libretro repository.
 | PPSSPP and its system assets | GPL-2.0+ (bundled fonts retain their licenses) | PlayStation Portable; [source](https://github.com/hrydgard/ppsspp) |
 | Lucide (icons, logo) | ISC | Interface and app icons |
 | RetroArch Monochrome icons | CC-BY-4.0 | Console silhouettes from the [Libretro assets contributors](https://github.com/libretro/retroarch-assets), commit `8c918e2872482139273374ef4cc6c7aff34d7585`; converted from SVG to Compose vector resources and normalized to 24 units |
-| Manrope | SIL OFL 1.1 (`docs/fonts/Manrope-OFL.txt`) | Font, taken from the web |
+| Departure Mono 1.500 (Helena Zhang) | SIL OFL 1.1 (`docs/fonts/DepartureMono-OFL.txt`) | Interface font, bundled as `departure_mono.otf` |
+| Manrope | SIL OFL 1.1 (`docs/fonts/Manrope-OFL.txt`) | Font of the project website only |
 | "Laser Club" illustrations | Original works of the RetroHub project | Placeholder artwork for missing covers |
 
 Cores come from the libretro buildbot (`scripts/fetch-cores.sh`, `cores.lock`). Snes9x and
 Genesis Plus GX forbid commercial use: the app is distributed for free. No ROM or BIOS is in the
 repository or the APK; BIOS files come from the RetroHub server.
 
-The Light (300) Manrope asset is a static instance of the OFL variable font from
-[Google Fonts commit b31870a](https://github.com/google/fonts/blob/b31870aff700ab7a1d74fa0c6887d95beb9e0037/ofl/manrope/Manrope%5Bwght%5D.ttf).
-It uses the same `docs/fonts/Manrope-OFL.txt` license.
+Departure Mono is drawn on an 11 pixel em and has a single weight; the app snaps every text size to
+a whole number of screen pixels per font pixel (`ui/theme/PixelType.kt`). The Manrope files are
+only served by the website; the app no longer bundles them.
 
 The console icon attribution, original filenames and checksums are retained in
 `shared/src/commonMain/composeResources/files/licenses/retroarch-icons-source.json`.

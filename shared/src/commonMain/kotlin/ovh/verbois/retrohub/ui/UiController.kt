@@ -97,6 +97,16 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
             }
         }
     var exitRequested by mutableStateOf(false)
+
+    /** A newer GitHub release found at launch, offered once per version. */
+    var updateOffer by mutableStateOf<ovh.verbois.retrohub.updates.AppRelease?>(null)
+
+    /** The offer leads to About, where the notes, the download and the install are. */
+    fun openUpdates() {
+        updateOffer = null
+        nav.section(ovh.verbois.retrohub.ui.nav.Section.HOME)
+        nav.go(ovh.verbois.retrohub.ui.nav.Route.Settings(ovh.verbois.retrohub.ui.nav.SettingsPage.ABOUT))
+    }
     var launchIssue by mutableStateOf<Route?>(null)
     var portrait by mutableStateOf(false)
 
@@ -114,6 +124,12 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
 
     var homeCategoryLane by mutableStateOf(false)
 
+    /** The Catalogue page opened under the categories (Down from the Catalogue chip). */
+    var homeCataloguePage by mutableStateOf(false)
+
+    /** Console the full catalogue opens on, set by a card of the Catalogue page and used once. */
+    var catalogueConsole: String? = null
+
     var homeColumn by mutableStateOf<String?>(null)
     private val homeSelections = mutableMapOf<String, String>()
 
@@ -122,6 +138,7 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
         homeMoved()
         homeColumn?.let { column -> homeGame?.let { homeSelections[column] = it } }
         homeCategoryLane = false
+        homeCataloguePage = false
         homeColumn = key
         val column = home.value.byColumn[key]
         homeGame = homeSelections[key]?.takeIf { column?.indices?.containsKey(it) == true } ?: column?.games?.firstOrNull()?.id
@@ -138,6 +155,7 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
     var gameMenu by mutableStateOf(false)
     fun returnHome() {
         autoStarted = true
+        homeCataloguePage = false
         selectHomeColumn("recent")
         homeCategoryLane = false
         gameMenu = false
@@ -339,6 +357,11 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
 
         menuOpen -> {
             menuOpen = false
+            true
+        }
+
+        homeCataloguePage && !portrait && nav.contentRoute == Route.Home -> {
+            homeCataloguePage = false
             true
         }
 

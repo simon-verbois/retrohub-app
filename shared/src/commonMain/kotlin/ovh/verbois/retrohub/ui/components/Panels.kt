@@ -60,8 +60,8 @@ import androidx.compose.ui.unit.dp
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
-val CardShape = RoundedCornerShape(22.dp)
-val TileShape = RoundedCornerShape(14.dp)
+val CardShape = PixelCard
+val TileShape = PixelControl
 
 /** Panneau en verre fumé : cartes, menus, dialogues. */
 @Composable

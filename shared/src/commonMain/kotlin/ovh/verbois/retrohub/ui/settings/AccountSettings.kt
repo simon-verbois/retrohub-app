@@ -58,6 +58,7 @@ import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.nav.SettingsPage
 import ovh.verbois.retrohub.ui.theme.Palette
+import ovh.verbois.retrohub.ui.theme.pixelSp
 
 /** Fonction du serveur qui accepte de renommer un appareil (docs/server-requests.md). */
 const val FEATURE_DEVICE_RENAME = "device_rename"
@@ -357,7 +358,7 @@ private fun PairingDialog(code: PairingCode, onDismiss: () -> Unit) {
             Text(
                 code.code,
                 Modifier.clip(RoundedCornerShape(16.dp)).background(Palette.Field).padding(horizontal = 24.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.displayMedium.copy(fontFamily = FontFamily.Monospace, letterSpacing = 6.sp),
+                style = MaterialTheme.typography.displayMedium.copy(letterSpacing = 6.sp),
             )
             parseInstant(code.expiresAt)?.let {
                 Text("Valable jusqu’à ${ovh.verbois.retrohub.core.formatDate(it)}.", style = MaterialTheme.typography.bodySmall)

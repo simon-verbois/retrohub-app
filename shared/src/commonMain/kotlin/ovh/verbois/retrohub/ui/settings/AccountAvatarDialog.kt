@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,6 +60,7 @@ import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.GlassButton
 import ovh.verbois.retrohub.ui.components.GlassPanel
 import ovh.verbois.retrohub.ui.components.MessageBanner
+import ovh.verbois.retrohub.ui.components.OrbitLoader
 import ovh.verbois.retrohub.ui.components.ProfileAvatar
 import ovh.verbois.retrohub.ui.components.consoleFocus
 import ovh.verbois.retrohub.ui.components.controllerDialog
@@ -149,7 +149,7 @@ fun AvatarPicker(
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 if (error == null) {
-                                    CircularProgressIndicator(color = Palette.Accent)
+                                    OrbitLoader(color = Palette.Accent)
                                 } else {
                                     GlassButton("Réessayer", onRetry, Modifier.focusRequester(retryFocus))
                                 }

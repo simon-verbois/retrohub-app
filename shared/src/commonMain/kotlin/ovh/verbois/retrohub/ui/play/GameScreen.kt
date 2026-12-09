@@ -1,6 +1,7 @@
 package ovh.verbois.retrohub.ui.play
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -44,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -62,6 +65,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -80,6 +84,7 @@ import kotlinx.coroutines.launch
 import ovh.verbois.retrohub.core.formatDate
 import ovh.verbois.retrohub.core.parseInstant
 import ovh.verbois.retrohub.emulation.ConsoleSettings
+import ovh.verbois.retrohub.emulation.ConsoleSpec
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.emulation.ControlsPlacement
 import ovh.verbois.retrohub.emulation.CoreOptions
@@ -98,10 +103,12 @@ import ovh.verbois.retrohub.sync.SyncStatus
 import ovh.verbois.retrohub.ui.components.ChoiceRow
 import ovh.verbois.retrohub.ui.components.ConfirmDialog
 import ovh.verbois.retrohub.ui.components.GlassButton
+import ovh.verbois.retrohub.ui.components.PixelControl
 import ovh.verbois.retrohub.ui.components.RoundButton
 import ovh.verbois.retrohub.ui.components.consoleButtonSurface
 import ovh.verbois.retrohub.ui.components.consoleFocus
 import ovh.verbois.retrohub.ui.components.controllerDialog
+import ovh.verbois.retrohub.ui.components.pixelFrame
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
@@ -207,6 +214,16 @@ fun GameScreen(
         }
     }
     LaunchedEffect(backRequests) { backRequests.collect { handleBack() } }
+    // The two small buttons show for 5 s at the start, then whenever the player taps outside the controls.
+    var dockPing by remember { mutableIntStateOf(0) }
+    var dockShown by remember { mutableStateOf(true) }
+    LaunchedEffect(dockPing, ui.paused, ui.started) {
+        dockShown = true
+        if (!ui.started) return@LaunchedEffect
+        delay(DOCK_SHOWN_MS)
+        dockShown = false
+    }
+    val wake = remember { arrayOf<(Offset) -> Unit>({}) }
     BoxWithConstraints(
         Modifier.fillMaxSize().background(Palette.Deep).onKeyEvent { event ->
             if (ui.paused && event.key in listOf(Key.ButtonB, Key.Escape)) {
@@ -215,7 +232,16 @@ fun GameScreen(
             } else {
                 false
             }
-        }.then(if (!plan.useDisplayCutout) Modifier.windowInsetsPadding(WindowInsets.displayCutout) else Modifier),
+        }.then(if (!plan.useDisplayCutout) Modifier.windowInsetsPadding(WindowInsets.displayCutout) else Modifier)
+            .pointerInput(Unit) {
+                // Watch only: controls consume their touches, so what reaches the end unconsumed is a tap in the void.
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                        event.changes.firstOrNull { it.pressed && !it.previousPressed && !it.isConsumed }?.let { wake[0](it.position) }
+                    }
+                }
+            },
     ) {
         val density = LocalDensity.current
         val touchDensity = ovh.verbois.retrohub.ui.components.LocalBaseDensity.current ?: density
@@ -246,6 +272,19 @@ fun GameScreen(
         val controlsBottom = if (plan.useDisplayCutout) cutout.getBottom(density).toFloat() else 0f
         val screenWidth = with(density) { maxWidth.toPx() }
         val screenHeight = with(density) { maxHeight.toPx() }
+        wake[0] = { point ->
+            val game = layout.game
+            val x = point.x / screenWidth
+            val y = point.y / screenHeight
+            val onGame = x >= game.left && x <= game.right && y >= game.top && y <= game.bottom
+            val shows = if (!onGame) {
+                true
+            } else {
+                val (u, v) = rotation.unrotate((x - game.left) / game.width, (y - game.top) / game.height)
+                !touchScreenAt(spec, dsLayout, plan.dsSwapScreens, u, v)
+            }
+            if (shows) dockPing++
+        }
         val safeGameBottom = (
             (layout.game.bottom * screenHeight - controlsTop) / (screenHeight - controlsTop - controlsBottom).coerceAtLeast(
                 1f,
@@ -367,13 +406,19 @@ fun GameScreen(
                 }
             }
         }
-        if (!ui.paused && !editing) {
-            Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 4.dp, end = 12.dp)) {
-                InGameButtons(ui.fastForward, onMenu = {
-                    page = MenuPage.MAIN
-                    session.pause()
-                }, onFastForward = { session.toggleFastForward() })
-            }
+        AnimatedVisibility(
+            dockShown && !ui.paused && !editing,
+            Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 4.dp, end = 12.dp),
+            enter = fadeIn(tween(140)),
+            exit = fadeOut(tween(300)),
+        ) {
+            InGameButtons(ui.fastForward, onMenu = {
+                page = MenuPage.MAIN
+                session.pause()
+            }, onFastForward = {
+                dockPing++
+                session.toggleFastForward()
+            })
         }
         if (plan.showFps) FpsText(engine.frames, Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp))
         AnimatedVisibility(
@@ -525,28 +570,46 @@ private fun TouchEditorBar(modifier: Modifier, onReset: () -> Unit, onDone: () -
     }
 }
 
+/** How long the two buttons stay on screen after the last tap outside the controls. */
+private const val DOCK_SHOWN_MS = 5_000L
+
+/**
+ * Whether a point of the game image (0..1, unrotated) is on the screen the finger drives. Consoles with
+ * a single screen have none, so any tap on the image reaches the dock. Two-screen consoles keep their
+ * top screen free: a tap there is a tap on a non-touch screen.
+ */
+private fun touchScreenAt(spec: ConsoleSpec, layout: DsLayout, swapped: Boolean?, u: Float, v: Float): Boolean {
+    if (!spec.dualScreen) return false
+    val bottomOrRight = when (layout) {
+        DsLayout.STACKED -> v >= 0.5f
+        DsLayout.SIDE_BY_SIDE -> u >= 0.5f
+        DsLayout.MAIN_LARGE -> true
+        DsLayout.TOP_ONLY -> false
+    }
+    return if (swapped == true && (layout == DsLayout.STACKED || layout == DsLayout.SIDE_BY_SIDE)) !bottomOrRight else bottomOrRight
+}
+
 @Composable
 private fun InGameButtons(fastForward: Boolean, onMenu: () -> Unit, onFastForward: () -> Unit) {
-    val shape = RoundedCornerShape(50)
-    Box(Modifier.size(width = 96.dp, height = 48.dp).testTag("game-utility-dock").semantics { contentDescription = "Commandes du jeu" }) {
-        Box(Modifier.align(Alignment.Center).fillMaxWidth().height(32.dp).consoleButtonSurface(shape))
-        Row(Modifier.fillMaxSize()) {
-            SmallRound(Lucide.Menu, "Menu du jeu", onMenu)
-            SmallRound(Lucide.FastForward, if (fastForward) "Vitesse normale" else "Avance rapide", onFastForward, active = fastForward)
-        }
+    Row(
+        Modifier.height(40.dp).testTag("game-utility-dock").semantics { contentDescription = "Commandes du jeu" }
+            .pixelFrame().background(Palette.Ink.copy(alpha = 0.85f)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        DockButton(Lucide.Menu, "Menu du jeu", onMenu)
+        DockButton(Lucide.FastForward, if (fastForward) "Vitesse normale" else "Avance rapide", onFastForward, active = fastForward)
     }
 }
 
 @Composable
-private fun SmallRound(icon: ImageVector, label: String, onClick: () -> Unit, active: Boolean = false) {
+private fun DockButton(icon: ImageVector, label: String, onClick: () -> Unit, active: Boolean = false) {
     Box(
         // Touch only: a controller opens the menu with its own buttons, so no focus ring stays on screen.
-        Modifier.size(48.dp).semantics { contentDescription = label }.focusProperties { canFocus = false }
-            .consoleFocus(CircleShape, onClick, focusScale = 1f),
+        Modifier.size(width = 48.dp, height = 40.dp).semantics { contentDescription = label }.focusProperties { canFocus = false }
+            .consoleFocus(PixelControl, onClick, focusScale = 1f),
         contentAlignment = Alignment.Center,
     ) {
-        if (active) Box(Modifier.size(28.dp).clip(CircleShape).background(Palette.Accent))
-        Icon(icon, null, Modifier.size(16.dp), tint = if (active) Palette.OnAccent else Palette.Text)
+        Icon(icon, null, Modifier.size(18.dp), tint = if (active) Palette.NeonCyan else Color.White)
     }
 }
 

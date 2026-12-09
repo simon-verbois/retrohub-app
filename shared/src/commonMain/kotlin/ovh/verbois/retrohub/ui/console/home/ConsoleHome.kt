@@ -3,6 +3,7 @@ package ovh.verbois.retrohub.ui.console.home
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
@@ -18,10 +19,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -51,16 +54,16 @@ import ovh.verbois.retrohub.ui.icons.XmbIcons
 import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.theme.Palette
 import kotlin.math.abs
-import kotlin.math.ceil
 
 private const val PREVIEW_DELAY_MS = 420L
 internal const val HOME_MOVE_MS = 80
+private const val PAGE_MOVE_MS = 260
 internal data class HomeScene(val column: HomeColumn, val selectedIndex: Int)
 private data class HomePresentation(
     val columnKey: String,
     val active: Boolean,
     val categoryLane: Boolean,
-    val geometry: HomeCrossLayout,
+    val geometry: HomeLayout,
     val reducedMotion: Boolean,
 )
 
@@ -82,7 +85,14 @@ fun ConsoleHome(controller: UiController) {
     val gameFocus = remember { FocusRequester() }
     val categoryLane = controller.homeCategoryLane
     var ownsFocus by remember { mutableStateOf(false) }
-    val selectedFocus = if (categoryLane || (game == null && column.key != "catalogue")) categoryFocus else gameFocus
+    val pageFocus = remember { FocusRequester() }
+    val catalogue = column.key == "catalogue"
+    val pageOpen = catalogue && controller.homeCataloguePage
+    val selectedFocus = when {
+        pageOpen -> pageFocus
+        catalogue || categoryLane || game == null -> categoryFocus
+        else -> gameFocus
+    }
     SideEffect {
         tree.content = selectedFocus
         if (model !== HomeLibrary.Empty && model === controller.home.value) {
@@ -91,7 +101,9 @@ fun ConsoleHome(controller: UiController) {
         }
     }
     val primary = when {
-        column.key == "catalogue" -> Hint(Pad.A, "Ouvrir") { controller.nav.go(Route.Catalogue) }
+        pageOpen -> Hint(Pad.A, "Ouvrir")
+
+        catalogue -> Hint(Pad.A, "Ouvrir") { controller.homeCataloguePage = true }
 
         // A only promises what it can do: no hint for a game that cannot be played or downloaded yet.
         game != null && game.supported && (game.downloaded || game.remote.rom != null) && downloadState(controller, game) !is DownloadState.Running ->
@@ -102,7 +114,8 @@ fun ConsoleHome(controller: UiController) {
     ProvideHints(
         *listOfNotNull(
             primary,
-            Hint(Pad.START, "Options") { controller.gameMenu = true }.takeIf { game != null && column.key != "catalogue" },
+            Hint(Pad.START, "Options") { controller.gameMenu = true }.takeIf { game != null && !catalogue },
+            Hint(Pad.B, "Retour") { controller.homeCataloguePage = false }.takeIf { pageOpen },
             Hint(Pad.Y, "Rechercher") { controller.searching = true },
             Hint(Pad.GUIDE, "Menu") { controller.menuOpen = true },
         ).toTypedArray(),
@@ -117,37 +130,36 @@ fun ConsoleHome(controller: UiController) {
             controller.backdrop = Backdrop(game.remote.coverUrl, game.console)
         }
     }
-    LaunchedEffect(column.key, game?.id, categoryLane, active, inputMode, windowFocused) {
+    LaunchedEffect(column.key, game?.id, categoryLane, pageOpen, active, inputMode, windowFocused) {
         if ((ownsFocus || inputMode == InputMode.Keyboard) && active && windowFocused && !controller.searching && !controller.menuOpen &&
             controller.nav.contentRoute == Route.Home
         ) {
             runCatching { selectedFocus.requestFocus() }
         }
     }
-    val changeColumn = { step: Int -> controller.cycleHomeColumn(step) }
+    // Left and Right in the category row stay in that row, whatever the new category holds.
+    val changeColumn = { step: Int ->
+        val lane = controller.homeCategoryLane
+        controller.cycleHomeColumn(step)
+        controller.homeCategoryLane = lane
+    }
     val changeGame = { step: Int ->
         controller.homeCategoryLane = false
         controller.moveHomeGame(step)
     }
-    val settledId by produceState<String?>(null, game?.id, column.key, active, categoryLane, windowFocused) {
-        value = null
-        if (active && windowFocused && !categoryLane && game != null) {
-            delay(PREVIEW_DELAY_MS)
-            value = game.id
-        }
-    }
-    val restingGame = game?.takeIf { active && windowFocused && !categoryLane && it.id == settledId }
     BoxWithConstraints(
         Modifier.fillMaxSize().testTag("home-content").clipToBounds().onFocusChanged { ownsFocus = it.hasFocus }
             .focusProperties { onEnter = { runCatching { selectedFocus.requestFocus() } } }.focusGroup().progressiveNavigation()
             .onPreviewKeyEvent { event ->
                 if (!active) return@onPreviewKeyEvent false
+                // The Catalogue page owns its keys: its cards and tiles move the focus themselves.
+                if (pageOpen) return@onPreviewKeyEvent false
                 val current = controller.homeSelection()
                 if (event.key in ConfirmKeys) {
                     if (event.type == KeyEventType.KeyUp) {
                         haptics()
                         when {
-                            current.column.key == "catalogue" -> controller.nav.go(Route.Catalogue)
+                            current.column.key == "catalogue" -> controller.homeCataloguePage = true
                             controller.homeCategoryLane -> controller.homeCategoryLane = false
                             else -> controller.activateHomeGame()
                         }
@@ -164,34 +176,21 @@ fun ConsoleHome(controller: UiController) {
                 if (event.key !in setOf(Key.DirectionLeft, Key.DirectionRight, Key.DirectionUp, Key.DirectionDown)) return@onPreviewKeyEvent false
                 if (event.type == KeyEventType.KeyDown) {
                     when (event.key) {
-                        Key.DirectionLeft -> changeColumn(-1)
-
-                        Key.DirectionRight -> changeColumn(1)
-
-                        Key.DirectionDown -> when {
-                            current.column.key == "catalogue" -> if (controller.homeCategoryLane) {
-                                controller.homeCategoryLane = false
-                            } else {
-                                controller.nav.go(
-                                    Route.Catalogue,
-                                )
-                            }
-
-                            current.game == null -> Unit
-
-                            controller.homeCategoryLane -> controller.homeCategoryLane = false
-
-                            else -> changeGame(1)
+                        // Two horizontal rows: Up and Down switch between them, Left and Right move inside.
+                        Key.DirectionLeft, Key.DirectionRight -> {
+                            val step = if (event.key == Key.DirectionLeft) -1 else 1
+                            if (current.game == null || controller.homeCategoryLane) changeColumn(step) else changeGame(step)
                         }
 
-                        Key.DirectionUp -> when {
-                            controller.homeCategoryLane || (current.game == null && current.column.key != "catalogue") -> runCatching {
-                                tree.header.requestFocus()
-                            }
+                        Key.DirectionDown -> if (current.column.key == "catalogue") {
+                            controller.homeCataloguePage = true
+                        } else if (controller.homeCategoryLane && current.game != null) {
+                            controller.homeCategoryLane = false
+                        }
 
-                            current.gameIndex == 0 -> controller.homeCategoryLane = true
-
-                            else -> changeGame(-1)
+                        // The category row is the top: no header above it.
+                        Key.DirectionUp -> if (!controller.homeCategoryLane && current.game != null) {
+                            controller.homeCategoryLane = true
                         }
                     }
                 }
@@ -199,40 +198,19 @@ fun ConsoleHome(controller: UiController) {
             },
     ) {
         val density = LocalDensity.current
-        val categoryLabelHeight = with(density) { MaterialTheme.typography.bodySmall.lineHeight.toDp().value }
-        val titleHeight = with(density) { MaterialTheme.typography.titleLarge.lineHeight.toDp().value }
-        val previewAvailable = game?.let { !it.remote.screenshots.firstOrNull().isNullOrBlank() || !it.remote.coverUrl.isNullOrBlank() } == true
-        val labelStyle = MaterialTheme.typography.bodySmall
+        val titleStyle = MaterialTheme.typography.labelLarge
         val measurer = rememberTextMeasurer()
-        val geometry = remember(maxWidth, maxHeight, categoryLabelHeight, titleHeight, previewAvailable, column.title, labelStyle, density) {
-            val initial = HomeCrossLayout.fit(maxWidth.value, maxHeight.value)
-            val labelHeight = with(density) {
-                measurer.measure(
-                    column.title,
-                    labelStyle,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    constraints = Constraints(maxWidth = initial.categoryLabelWidth.dp.roundToPx()),
-                ).size.height.toDp().value
-            }
-            HomeCrossLayout.fit(
-                maxWidth.value,
-                maxHeight.value,
-                labelHeight,
-                titleHeight * 2 + categoryLabelHeight * 3 + 4f,
-                titleHeight * 7,
-                previewAvailable,
-            )
+        val geometry = remember(maxWidth, maxHeight, titleStyle, density) {
+            val titleHeight = with(density) { measurer.measure("Mg", titleStyle, maxLines = 1).size.height.toDp().value }
+            HomeLayout.fit(maxWidth.value, maxHeight.value, titleHeight)
         }
-        val pitch = geometry.categoryPitch.dp
-        val categoryPosition by animateFloatAsState(selection.categoryIndex.toFloat(), tween(if (reduced) 0 else HOME_MOVE_MS))
+        val categoryPosition = animateFloatAsState(selection.categoryIndex.toFloat(), tween(if (reduced) 0 else HOME_MOVE_MS))
+        // 0 = categories in place, 1 = Catalogue page open and the categories compact in the header.
+        val open = animateFloatAsState(if (pageOpen) 1f else 0f, tween(if (reduced) 0 else PAGE_MOVE_MS))
         val scene = HomeScene(column, selection.gameIndex)
         // AnimatedContent retains outgoing content lambdas. Read live presentation through State.
         val presentation =
             rememberUpdatedState(HomePresentation(column.key, active, categoryLane, geometry, reduced))
-        if (geometry.previewWidth > 0f) {
-            HomePreview(restingGame, Modifier.align(Alignment.CenterEnd).padding(end = geometry.inset.dp).width(geometry.previewWidth.dp), reduced)
-        }
         AnimatedContent(
             targetState = scene,
             modifier = Modifier.fillMaxSize(),
@@ -263,6 +241,40 @@ fun ConsoleHome(controller: UiController) {
                 changeGame = changeGame,
             )
         }
+        // The panel shares the selected cover's top and bottom.
+        Box(
+            Modifier.width(geometry.panelWidth.dp).layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                layout(placeable.width, placeable.height) {
+                    // With very large text the panel rises instead of leaving the screen.
+                    val top = minOf(geometry.panelTop.dp.roundToPx(), constraints.maxHeight - placeable.height).coerceAtLeast(0)
+                    placeable.place(geometry.panelStart.dp.roundToPx(), top)
+                }
+            },
+        ) {
+            HomePanel(controller, scene, geometry, Modifier.fillMaxWidth())
+        }
+        // The section title: what the row below is.
+        if (!catalogue) {
+            Row(
+                Modifier.offset(x = geometry.inset.dp, y = geometry.titleTop.dp).height(geometry.titleHeight.dp).testTag("home-title"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(column.title.uppercase(), style = titleStyle, color = Palette.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (column.games.isNotEmpty()) {
+                    Text(
+                        "· ${column.games.size} ${if (column.games.size == 1) "JEU" else "JEUX"}",
+                        style = titleStyle,
+                        color = Palette.TextDim,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        AnimatedVisibility(catalogue, enter = fadeIn(tween(if (reduced) 0 else 120)), exit = fadeOut(tween(if (reduced) 0 else 90))) {
+            HomeCataloguePage(controller, geometry, open, pageOpen, pageFocus)
+        }
         Box(
             Modifier.fillMaxWidth().height(geometry.categoryHeight.dp).offset(y = (geometry.categoryCenter - geometry.categoryHeight / 2).dp)
                 .testTag("home-categories").pointerInput(model.columns, active, geometry.categoryPitch) {
@@ -280,67 +292,56 @@ fun ConsoleHome(controller: UiController) {
                     }
                 },
         ) {
-            val radius = ceil(geometry.width / pitch.value).toInt() + 1
-            val indices = (selection.categoryIndex - radius).coerceAtLeast(0)..(selection.categoryIndex + radius).coerceAtMost(model.columns.lastIndex)
-            for (index in indices) {
-                val item = model.columns[index]
+            for ((index, item) in model.columns.withIndex()) {
                 key(item.key) {
                     val chosen = item.key == column.key
-                    val emphasis by animateFloatAsState(if (chosen) 1f else 0.48f, tween(if (reduced) 0 else HOME_MOVE_MS))
-                    val scale by animateFloatAsState(if (chosen) 1.16f else 0.9f, tween(if (reduced) 0 else HOME_MOVE_MS))
-                    Column(
+                    val scale = animateFloatAsState(if (chosen) HomeLayout.SELECTED_BOX_RATIO else 1f, tween(if (reduced) 0 else HOME_MOVE_MS))
+                    Box(
                         Modifier.offset {
-                            IntOffset(with(density) { (geometry.anchor.dp - pitch / 2 + pitch * (index - selection.categoryIndex)).roundToPx() }, 0)
+                            IntOffset(
+                                (geometry.categoryCenterX(index, categoryPosition.value, open.value).dp - geometry.selectedBoxSize.dp / 2).roundToPx(),
+                                (geometry.categoryCenterY(open.value) - geometry.categoryCenter).dp.roundToPx(),
+                            )
                         }
-                            .width(pitch).fillMaxHeight().graphicsLayer {
-                                translationX =
-                                    with(density) { pitch.toPx() * (selection.categoryIndex - categoryPosition) }
-                            }
+                            .size(geometry.selectedBoxSize.dp)
                             .testTag("home-category-${item.key}")
                             .then(if (chosen) Modifier.focusRequester(categoryFocus) else Modifier)
                             .semantics {
                                 selected = chosen
-                                if (!chosen) contentDescription = item.title
+                                contentDescription = item.title
                             }
-                            .focusProperties { canFocus = active && chosen && (categoryLane || (game == null && item.key != "catalogue")) }
+                            .focusProperties { canFocus = active && chosen && !pageOpen && (catalogue || categoryLane || game == null) }
                             .consoleFocus(RoundedCornerShape(0.dp), {
                                 if (!chosen) controller.selectHomeColumn(item.key)
-                                if (item.key == "catalogue") controller.nav.go(Route.Catalogue) else controller.homeCategoryLane = false
+                                if (item.key == "catalogue") controller.homeCataloguePage = true else controller.homeCategoryLane = false
                             }, enabled = active, highlightFocus = false, focusScale = 1f, bringIntoView = false),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                        contentAlignment = Alignment.Center,
                     ) {
+                        val icon = when {
+                            item.console != null -> ConsoleIcons.forConsole(item.console)
+                            item.key == "favorites" -> Lucide.HeartFilled
+                            item.key == "recent" -> Lucide.History
+                            else -> XmbIcons.Catalogue
+                        }
                         Box(
-                            Modifier.size(geometry.categoryBoxSize.dp).xmbHalo { if (chosen) (if (categoryLane) 1f else 0.65f) else 0f },
+                            Modifier.size(geometry.categoryBoxSize.dp)
+                                .graphicsLayer {
+                                    val size = scale.value * geometry.chipScale(open.value)
+                                    scaleX = size
+                                    scaleY = size
+                                    alpha = geometry.chipAlpha(geometry.categoryCenterX(index, categoryPosition.value, open.value), open.value)
+                                }
+                                .pixelFrame(
+                                    PixelChip,
+                                    if (chosen) Color.White else Color.White.copy(alpha = 0.18f),
+                                    shadow = if (chosen && categoryLane) 3.dp else 0.dp,
+                                )
+                                .background(if (chosen) Color.White else Palette.Ink.copy(alpha = 0.35f)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            val icon = when {
-                                item.console != null -> ConsoleIcons.forConsole(item.console)
-                                item.key == "favorites" -> Lucide.HeartFilled
-                                item.key == "recent" -> Lucide.History
-                                else -> XmbIcons.Catalogue
-                            }
-                            Icon(
-                                icon,
-                                null,
-                                Modifier.size(geometry.categoryIconSize.dp).graphicsLayer {
-                                    scaleX = scale
-                                    scaleY = scale
-                                    alpha = emphasis * geometry.horizontalEdgeAlpha(geometry.anchor + geometry.categoryPitch * (index - categoryPosition))
-                                },
-                                tint = Palette.Text,
-                            )
+                            Icon(icon, null, Modifier.size(geometry.categoryIconSize.dp), tint = if (chosen) Palette.Ink else Palette.TextDim)
                         }
-                        AnimatedVisibility(chosen, enter = fadeIn(tween(if (reduced) 0 else HOME_MOVE_MS)), exit = fadeOut(tween(if (reduced) 0 else 90))) {
-                            Text(
-                                item.title,
-                                Modifier.requiredWidth(geometry.categoryLabelWidth.dp),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Palette.Text,
-                                textAlign = TextAlign.Center,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        if (chosen) Box(Modifier.align(Alignment.TopEnd).size(8.dp).background(Palette.NeonCyan))
                     }
                 }
             }

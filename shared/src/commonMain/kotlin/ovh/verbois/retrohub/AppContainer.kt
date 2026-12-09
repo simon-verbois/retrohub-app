@@ -46,6 +46,12 @@ class AppContainer(val platform: Platform, val database: AppDatabase, val clock:
         }
     val account = AccountRepository(platform, keyValues)
     val api = RetroHubApi(apiHttpClient(), account).also { account.api = it }
+    val updates = ovh.verbois.retrohub.updates.UpdateController(
+        platform,
+        settings,
+        ovh.verbois.retrohub.updates.GithubUpdater(apiHttpClient(), fs),
+        scope,
+    )
     val reports = platform.reportCapture?.let { capture ->
         ovh.verbois.retrohub.diagnostics.ReportSender(capture, api, ::reportOwner)
     }

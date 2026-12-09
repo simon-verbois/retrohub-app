@@ -10,6 +10,45 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.50.2] - 2026-12-09
+
+### Changed
+
+- Emulators updated to the latest libretro builds (all consoles), with the Dolphin and PPSSPP system files. The previous version 2026.50.1 was never published: the update system and the Catalogue, home and menu rework described below first ship in this release.
+
+## [2026.50.1] - 2026-12-09
+
+### Added
+
+- Automatic updates for the version installed from GitHub (Android). At launch RetroHub looks for a newer release and offers it once per version; About has a new Updates section to check on demand, read the notes, download the APK, verify its SHA-256 and open the system installer (Android first asks you to allow RetroHub to install apps). The launch check can be turned off there. Other builds do not contain this feature. The first release that includes it has to be installed by hand.
+
+### Changed
+
+- The whole interface uses the Departure Mono pixel font, with the wordmark redrawn in it and a cyan dot.
+- Loading shows a ring of pixels that jumps around instead of a smooth spinner.
+- Progress bars are made of whole blocks.
+- Empty lists (search, catalogue, recent games) show a small game cartridge.
+- The TV banner and the website icon are drawn from the launcher icon, with the pixel wordmark.
+- The landscape home has one left margin shared by the wordmark, the consoles, the section title and the covers. The consoles are pixel chips (the selected one is a white plaque with a spark that never moves: the row slides under it), the section title (« NINTENDO 3DS · 11 JEUX ») sits above a row of four covers without text, and the selected game's details are in a framed panel on the right with the same top and bottom as the selected cover. The panel has no button: the cover plays, downloads or opens the options. Up and Down switch between the chips and the covers, Left and Right move inside the row.
+- The blurred game art behind the home is dimmer.
+- The landscape Catalogue is a page that opens under the categories when you press Down on it: the consoles shrink beside the wordmark, a row of console cards (« Tout voir » first) sits above the whole library; a card opens the catalogue filtered on that console, a cover opens its game, Up and B go back.
+- In game, the two small buttons (menu and fast forward) are pixel-styled, disappear after 5 seconds and come back with a tap outside the controls, or on the top screen of a two-screen console.
+- Controller hints (landscape, first launch and setup) are floating bubbles over the screen instead of a bar with a background, so nothing is hidden behind them.
+- The landscape home no longer has search and profile buttons at the top: search is Y and the menu is the Guide button, in the controller bar. Up stops on the categories.
+- New blue identity: the sky is a cobalt to deep blue gradient (darker at night), with ink-blue panels and white focus.
+- Covers, buttons, chips and dialogs have pixel-stepped corners; covers and buttons get a dark outline and a hard shadow.
+- The background waves are stair-stepped and tinted blue, and a faint orbit crosses the home screen.
+
+### Fixed
+
+- The status dots of the control center (synchronization, controller, counters) are no longer cut by the round icon.
+- The control center always opens on its first icon, even when cards are shown above.
+
+### Internal
+
+- Text sizes snap to a whole number of screen pixels per font pixel (`ui/theme/PixelType.kt`); the Manrope fonts are no longer bundled in the app.
+- `docs/brand/gen_assets.py` regenerates the website icon and the TV banner from the launcher icon vectors.
+
 ## [2026.49.1] - 2026-11-30
 
 ### Added

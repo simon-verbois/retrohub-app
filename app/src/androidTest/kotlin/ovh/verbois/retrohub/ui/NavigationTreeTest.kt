@@ -224,6 +224,12 @@ class NavigationTreeTest {
         }
     }
 
+    /** The landscape home has no header buttons: the menu opens from its hint (Guide), like a tap on the bar. */
+    private fun openMenuFromHints() {
+        rule.onNodeWithContentDescription("Guide : Menu").performClick()
+        rule.waitForIdle()
+    }
+
     private fun pad(code: Int) {
         for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
             instrumentation.sendKeySync(KeyEvent(0, 0, action, code, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
@@ -232,18 +238,11 @@ class NavigationTreeTest {
         if (code == KeyEvent.KEYCODE_BUTTON_B) UiDevice.getInstance(instrumentation).waitForIdle()
     }
 
-    private fun assertCoverStaysNearTheConsoleLabel() {
-        val label = rule.onNodeWithText("NES / Famicom", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val cover = rule.onNodeWithTag("home-cover-${controller.homeGame}", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val gap = cover.top - label.bottom
-        assertTrue("Cover is too far from its console: $gap px", gap >= 0f && gap <= 32f * rule.activity.resources.displayMetrics.density)
-    }
-
     @Test
     fun onlyTheActiveCategoryAndGameShowTheirLabels() {
         show(twoConsoles = true)
-        rule.onNodeWithText(ovh.verbois.retrohub.emulation.Consoles.name("nes")).assertIsDisplayed()
-        rule.onNodeWithText(ovh.verbois.retrohub.emulation.Consoles.name("snes")).assertDoesNotExist()
+        rule.onNodeWithText(ovh.verbois.retrohub.emulation.Consoles.name("nes").uppercase()).assertIsDisplayed()
+        rule.onNodeWithText(ovh.verbois.retrohub.emulation.Consoles.name("snes").uppercase()).assertDoesNotExist()
         rule.onNodeWithText("Jeu 0").assertIsDisplayed()
         rule.onNodeWithText("Jeu 1").assertDoesNotExist()
         rule.onNodeWithContentDescription("Jeu 1").assertIsDisplayed()
@@ -255,11 +254,11 @@ class NavigationTreeTest {
         show(twoConsoles = true)
         rule.mainClock.autoAdvance = false
         try {
-            pad(KeyEvent.KEYCODE_DPAD_RIGHT)
+            pad(KeyEvent.KEYCODE_BUTTON_R1)
             rule.mainClock.advanceTimeByFrame()
             rule.onNodeWithTag("home-game-tree-4").assertIsFocused()
             rule.onNodeWithTag("home-game-tree-0").assertDoesNotExist()
-            pad(KeyEvent.KEYCODE_DPAD_LEFT)
+            pad(KeyEvent.KEYCODE_BUTTON_L1)
             rule.mainClock.advanceTimeByFrame()
             rule.onNodeWithTag("home-game-tree-0").assertIsFocused()
             rule.onNodeWithTag("home-game-tree-4").assertDoesNotExist()
@@ -269,15 +268,18 @@ class NavigationTreeTest {
     }
 
     @Test
-    fun previousGamesRemainVisibleAboveTheCategoryBand() {
+    fun fourCoversShowInARowUnderTheCategoriesAndLeftOfThePanel() {
         show()
-        selectGame(5)
-        val previous = rule.onNodeWithTag("home-game-tree-4").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        selectGame(2)
         val categories = rule.onNodeWithTag("home-categories").fetchSemanticsNode().boundsInRoot
-        val selected = rule.onNodeWithTag("home-game-tree-5").assertIsFocused().fetchSemanticsNode().boundsInRoot
-        assertTrue(previous.bottom <= categories.top)
-        assertTrue(selected.top >= categories.bottom)
-        screenshot("xmb-previous-items-above")
+        val panel = rule.onNodeWithTag("home-panel").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val covers = (2..5).map { rule.onNodeWithTag("home-game-tree-$it").assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
+        rule.onNodeWithTag("home-game-tree-2").assertIsFocused()
+        covers.forEach { assertTrue(it.top >= categories.bottom) }
+        covers.zipWithNext().forEach { (left, right) -> assertTrue(left.right <= right.left + 1f) }
+        assertTrue(covers.last().right <= panel.left)
+        rule.onNodeWithText("Jeu 2", useUnmergedTree = true).assertIsDisplayed()
+        screenshot("home-four-covers")
     }
 
     @Test
@@ -293,47 +295,6 @@ class NavigationTreeTest {
         pad(KeyEvent.KEYCODE_BUTTON_B)
         rule.onNodeWithTag("xmb-options-panel").assertDoesNotExist()
         rule.onNodeWithTag("home-game-tree-2").assertIsFocused()
-    }
-
-    @Test
-    fun restingArtworkIsCancelledWhenTheSelectionChangesAgain() {
-        show(artwork = true)
-        rule.mainClock.autoAdvance = false
-        try {
-            pad(KeyEvent.KEYCODE_DPAD_DOWN)
-            rule.mainClock.advanceTimeBy(160)
-            rule.onNodeWithTag("home-preview-tree-1").assertDoesNotExist()
-            pad(KeyEvent.KEYCODE_DPAD_DOWN)
-            rule.mainClock.advanceTimeBy(600)
-            rule.waitForIdle()
-            rule.onNodeWithTag("home-preview-tree-1").assertDoesNotExist()
-            rule.onNodeWithTag("home-preview-tree-2").assertIsDisplayed()
-            rule.onNodeWithTag("home-game-tree-2").assertIsFocused()
-            screenshot("xmb-resting-preview")
-        } finally {
-            rule.mainClock.autoAdvance = true
-        }
-    }
-
-    @Test
-    fun carouselFitsTheViewportAndKeepsItsCrossWhileNavigating() {
-        show(artwork = true)
-        val before = rule.onNodeWithTag("home-cover-tree-0", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        selectGame(4)
-        rule.waitUntil(5_000) { rule.onAllNodesWithTag("home-preview-tree-4").fetchSemanticsNodes().isNotEmpty() }
-        val home = rule.onNodeWithTag("home-content").fetchSemanticsNode().boundsInRoot
-        val cover = rule.onNodeWithTag("home-cover-tree-4", useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val category = rule.onNodeWithTag("home-category-console:nes").fetchSemanticsNode().boundsInRoot
-        val row = rule.onNodeWithTag("home-game-tree-4").assertIsFocused().fetchSemanticsNode().boundsInRoot
-        val preview = rule.onNodeWithTag("home-preview-tree-4").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertEquals(before.center.x, cover.center.x, 1f)
-        assertEquals(before.center.y, cover.center.y, 1f)
-        assertEquals(category.center.x, cover.center.x, 1f)
-        assertTrue(cover.top >= home.top && cover.bottom <= home.bottom)
-        assertTrue(row.right <= preview.left)
-        assertTrue(preview.top >= home.top && preview.bottom <= home.bottom && preview.right <= home.right)
-        assertCoverStaysNearTheConsoleLabel()
-        screenshot("xmb-adaptive-viewport")
     }
 
     @Test
@@ -357,65 +318,63 @@ class NavigationTreeTest {
     }
 
     @Test
-    fun consolesHaveIndependentVerticalSelectionsOnTheSameHome() {
+    fun consolesHaveIndependentSelectionsOnTheSameHome() {
         show(twoConsoles = true)
-        pad(KeyEvent.KEYCODE_DPAD_DOWN)
-        pad(KeyEvent.KEYCODE_DPAD_DOWN)
-        rule.onNodeWithTag("home-game-tree-2").assertIsFocused()
         pad(KeyEvent.KEYCODE_DPAD_RIGHT)
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
+        rule.onNodeWithTag("home-game-tree-2").assertIsFocused()
+        pad(KeyEvent.KEYCODE_BUTTON_R1)
         rule.onNodeWithTag("home-game-tree-4").assertIsFocused()
-        pad(KeyEvent.KEYCODE_DPAD_DOWN)
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
         rule.onNodeWithTag("home-game-tree-5").assertIsFocused()
-        pad(KeyEvent.KEYCODE_DPAD_LEFT)
+        pad(KeyEvent.KEYCODE_BUTTON_L1)
         rule.onNodeWithTag("home-game-tree-2").assertIsFocused()
         assertEquals(Route.Home, controller.nav.current)
         rule.onNodeWithTag("home-categories").assertIsDisplayed()
         rule.waitUntil(5_000) {
             runCatching { rule.onNodeWithTag("console-game-info", useUnmergedTree = true).assertIsDisplayed() }.isSuccess
         }
-        screenshot("console-vertical-strip")
+        screenshot("console-cover-row")
     }
 
     @Test
-    fun changingConsolesFromTheCategoryLaneDoesNotConsumeTheFirstDown() {
+    fun changingConsolesFromTheCategoryRowKeepsTheFocusOnThatRow() {
         show(twoConsoles = true)
         pad(KeyEvent.KEYCODE_DPAD_UP)
         rule.onNodeWithTag("home-category-console:nes").assertIsFocused()
         pad(KeyEvent.KEYCODE_DPAD_RIGHT)
-        rule.onNodeWithTag("home-game-tree-4").assertIsFocused()
+        rule.onNodeWithTag("home-category-console:snes").assertIsFocused()
+        assertEquals("console:snes", controller.homeColumn)
         pad(KeyEvent.KEYCODE_DPAD_DOWN)
+        rule.onNodeWithTag("home-game-tree-4").assertIsFocused()
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
         rule.onNodeWithTag("home-game-tree-5").assertIsFocused()
         pad(KeyEvent.KEYCODE_DPAD_UP)
         pad(KeyEvent.KEYCODE_DPAD_UP)
         rule.onNodeWithTag("home-category-console:snes").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_L1)
         rule.onNodeWithTag("home-game-tree-0").assertIsFocused()
-        pad(KeyEvent.KEYCODE_DPAD_DOWN)
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
         rule.onNodeWithTag("home-game-tree-1").assertIsFocused()
     }
 
     @Test
-    fun repeatedUpStopsOnTheHeaderAndSearchWaitsForConfirmation() {
+    fun repeatedUpStopsOnTheCategoryRowAndSearchOpensWithY() {
         show(twoConsoles = true)
+        // The category row is the top of the home: there is no header above it.
         repeat(8) { pad(KeyEvent.KEYCODE_DPAD_UP) }
-        rule.onNodeWithTag("header-search-button").assertIsFocused()
-        rule.onNodeWithTag("header-search-field").assertDoesNotExist()
-        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
-        rule.onNodeWithTag("header-profile-button").assertIsFocused()
-        repeat(3) { pad(KeyEvent.KEYCODE_DPAD_UP) }
-        rule.onNodeWithTag("header-profile-button").assertIsFocused()
-        pad(KeyEvent.KEYCODE_DPAD_LEFT)
-        rule.onNodeWithTag("header-search-button").assertIsFocused()
-        pad(KeyEvent.KEYCODE_DPAD_DOWN)
         rule.onNodeWithTag("home-category-console:nes").assertIsFocused()
+        rule.onNodeWithTag("header-search-field").assertDoesNotExist()
+        rule.onNodeWithTag("header-search-button").assertDoesNotExist()
+        rule.onNodeWithTag("header-profile-button").assertDoesNotExist()
         pad(KeyEvent.KEYCODE_DPAD_DOWN)
         rule.onNodeWithTag("home-game-tree-0").assertIsFocused()
-        pad(KeyEvent.KEYCODE_DPAD_DOWN)
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
         rule.onNodeWithTag("home-game-tree-1").assertIsFocused()
         pad(KeyEvent.KEYCODE_DPAD_UP)
         repeat(2) { pad(KeyEvent.KEYCODE_DPAD_UP) }
-        rule.onNodeWithTag("header-search-button").assertIsFocused()
-        pad(KeyEvent.KEYCODE_BUTTON_A)
+        rule.onNodeWithTag("home-category-console:nes").assertIsFocused()
+        pad(KeyEvent.KEYCODE_BUTTON_Y)
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("header-search-field").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("header-search-field").assertIsFocused().performTextInput("Jeu 2")
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("search-result-tree-2").fetchSemanticsNodes().isNotEmpty() }
@@ -435,8 +394,8 @@ class NavigationTreeTest {
     @Test
     fun touchSwipesUseTheSameCrossNavigationWithReducedMotion() {
         show(twoConsoles = true, reducedMotion = true)
-        rule.onNodeWithTag("home-games").performTouchInput { swipeUp() }
-        rule.runOnIdle { assertEquals("tree-3", controller.homeGame) }
+        rule.onNodeWithTag("home-games").performTouchInput { swipeLeft() }
+        rule.runOnIdle { assertTrue("The row did not move: ${controller.homeGame}", controller.homeGame != "tree-0") }
         rule.onNodeWithTag("home-categories").performTouchInput { swipeLeft() }
         rule.runOnIdle {
             assertEquals("console:snes", controller.homeColumn)
@@ -491,7 +450,7 @@ class NavigationTreeTest {
     @Test
     fun activeLabelsRemainReadableWithLargeTextAndNoArtwork() {
         show(largeText = true, longTitle = true)
-        for (text in listOf("NES / Famicom", "Professeur Layton et la Boîte de Pandore", "Pas encore sur le serveur")) {
+        for (text in listOf("NES / FAMICOM", "Professeur Layton et la Boîte de Pandore", "Pas encore sur le serveur")) {
             val layouts = mutableListOf<TextLayoutResult>()
             rule.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed().performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             assertTrue("Missing text layout: $text", layouts.isNotEmpty())
@@ -500,17 +459,14 @@ class NavigationTreeTest {
                 repeat(layout.lineCount) { line -> assertFalse("Ellipsis: $text", layout.isLineEllipsized(line)) }
             }
         }
-        assertCoverStaysNearTheConsoleLabel()
         screenshot("xmb-readable-active-labels")
     }
 
     @Test
-    fun focusingTheSearchButtonWaitsForExplicitActivation() {
+    fun searchOpensWithYAndBClosesItInTwoSteps() {
         show()
-        rule.onNodeWithTag("header-search-button").performSemanticsAction(SemanticsActions.RequestFocus) { it() }
-        rule.onNodeWithTag("header-search-button").assertIsFocused()
         rule.onNodeWithTag("header-search-field").assertDoesNotExist()
-        pad(KeyEvent.KEYCODE_BUTTON_A)
+        pad(KeyEvent.KEYCODE_BUTTON_Y)
         rule.onNodeWithTag("header-search-field").assertIsDisplayed()
         // B first ends typing, then closes the search.
         pad(KeyEvent.KEYCODE_BUTTON_B)
@@ -611,7 +567,7 @@ class NavigationTreeTest {
         pad(KeyEvent.KEYCODE_BUTTON_R1)
         rule.onNodeWithTag("home-category-recent").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_L1)
-        rule.onNodeWithTag("home-catalogue-action").assertIsFocused()
+        rule.onNodeWithTag("home-category-catalogue").assertIsFocused()
         rule.onNodeWithTag("home-category-downloads").assertDoesNotExist()
         assertEquals(Route.Home, controller.nav.current)
     }
@@ -767,12 +723,12 @@ class NavigationTreeTest {
         pad(KeyEvent.KEYCODE_BUTTON_B)
         rule.onNodeWithTag("home-game-tree-2").assertIsFocused()
         pad(KeyEvent.KEYCODE_DPAD_UP)
-        pad(KeyEvent.KEYCODE_DPAD_UP)
-        pad(KeyEvent.KEYCODE_DPAD_UP)
         rule.onNodeWithTag("home-category-console:nes").assertIsFocused()
         pad(KeyEvent.KEYCODE_DPAD_RIGHT)
-        rule.onNodeWithTag("home-game-tree-4").assertIsFocused()
+        rule.onNodeWithTag("home-category-console:snes").assertIsFocused()
         pad(KeyEvent.KEYCODE_DPAD_DOWN)
+        rule.onNodeWithTag("home-game-tree-4").assertIsFocused()
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
         rule.onNodeWithTag("home-game-tree-5").assertIsFocused()
         assertEquals(Route.Home, controller.nav.current)
     }
@@ -780,8 +736,12 @@ class NavigationTreeTest {
     @Test
     fun catalogueOpensAboveThePermanentHome() {
         show(browseConsole = false)
-        pad(KeyEvent.KEYCODE_DPAD_LEFT)
+        pad(KeyEvent.KEYCODE_BUTTON_L1)
         assertEquals("catalogue", controller.homeColumn)
+        // Down opens the page under the categories; its first card opens the full catalogue.
+        pad(KeyEvent.KEYCODE_DPAD_DOWN)
+        rule.waitUntil(5_000) { controller.homeCataloguePage }
+        waitFocused("home-catalogue-action")
         pad(KeyEvent.KEYCODE_BUTTON_A)
         rule.waitUntil(5_000) { controller.nav.current == Route.Catalogue }
         rule.onNodeWithTag("home-overlay").assertIsDisplayed()
@@ -789,9 +749,13 @@ class NavigationTreeTest {
         rule.onNodeWithTag("hint-bar").assertIsDisplayed()
         UiDevice.getInstance(instrumentation).waitForIdle()
         pad(KeyEvent.KEYCODE_BUTTON_B)
+        pad(KeyEvent.KEYCODE_BUTTON_B)
         rule.waitUntil(5_000) { controller.nav.current == Route.Home }
         rule.onNodeWithTag("home-overlay").assertDoesNotExist()
         waitFocused("home-catalogue-action")
+        pad(KeyEvent.KEYCODE_BUTTON_B)
+        rule.waitUntil(5_000) { !controller.homeCataloguePage }
+        waitFocused("home-category-catalogue")
         pad(KeyEvent.KEYCODE_DPAD_RIGHT)
         rule.onNodeWithTag("home-category-recent").assertIsFocused()
         pad(KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -805,7 +769,7 @@ class NavigationTreeTest {
         assertEquals("recent", controller.homeColumn)
         screenshot("home-recent-default")
         pad(KeyEvent.KEYCODE_BUTTON_L1)
-        rule.onNodeWithTag("home-catalogue-action").assertIsFocused()
+        rule.onNodeWithTag("home-category-catalogue").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_R1)
         rule.onNodeWithTag("home-game-tree-0").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_R1)
@@ -814,10 +778,8 @@ class NavigationTreeTest {
         pad(KeyEvent.KEYCODE_BUTTON_R1)
         assertEquals("console:nes", controller.homeColumn)
         assertEquals(anchor, rule.onNodeWithTag("home-category-console:nes").fetchSemanticsNode().boundsInRoot.center.x, 2f)
-        assertEquals(anchor, rule.onNodeWithTag("home-cover-tree-0", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x, 2f)
         pad(KeyEvent.KEYCODE_BUTTON_R1)
         rule.onNodeWithTag("home-game-tree-4").assertIsFocused()
-        assertEquals(anchor, rule.onNodeWithTag("home-cover-tree-4", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x, 2f)
         screenshot("home-fixed-cross")
         rule.runOnIdle { controller.returnHome() }
         waitFocused("home-game-tree-0")
@@ -829,11 +791,11 @@ class NavigationTreeTest {
         show(browseConsole = false, recentAndFavorite = true)
         rule.mainClock.autoAdvance = false
         try {
-            pad(KeyEvent.KEYCODE_DPAD_DOWN)
+            pad(KeyEvent.KEYCODE_DPAD_RIGHT)
             rule.mainClock.advanceTimeBy(160)
             rule.onNodeWithTag("home-game-tree-1").assertIsFocused()
             rule.onNodeWithText("Jeu 1", useUnmergedTree = true).assertIsDisplayed()
-            rule.onNodeWithText("2 / 2 · 1987 · 2 h", useUnmergedTree = true).assertIsDisplayed()
+            for (text in listOf("2 / 2", "1987", "2 h")) rule.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
             rule.onNodeWithTag("console-game-info", useUnmergedTree = true)
                 .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.HideFromAccessibility))
         } finally {
@@ -842,11 +804,11 @@ class NavigationTreeTest {
     }
 
     @Test
-    fun selectedCoverKeepsTheSameBoundsWhileTheStripMoves() {
+    fun selectedCoverKeepsTheSameBoundsWhileTheRowMoves() {
         show()
         val initial = rule.onNodeWithTag("home-game-tree-0").fetchSemanticsNode().boundsInRoot
         repeat(7) { step ->
-            pad(KeyEvent.KEYCODE_DPAD_DOWN)
+            pad(KeyEvent.KEYCODE_DPAD_RIGHT)
             val cover = rule.onNodeWithTag("home-game-tree-${step + 1}").assertIsFocused().fetchSemanticsNode().boundsInRoot
             assertEquals(initial.left, cover.left, 2f)
             assertEquals(initial.top, cover.top, 2f)
@@ -887,9 +849,9 @@ class NavigationTreeTest {
     @Test
     fun landscapeFoldersKeepTheHeaderStableWithoutPhoneNavigation() {
         show(twoConsoles = true)
-        val before = rule.onNodeWithTag("header-profile-button").fetchSemanticsNode().boundsInRoot
+        val before = rule.onNodeWithContentDescription("RetroHub").fetchSemanticsNode().boundsInRoot
         pad(KeyEvent.KEYCODE_BUTTON_R1)
-        val after = rule.onNodeWithTag("header-profile-button").fetchSemanticsNode().boundsInRoot
+        val after = rule.onNodeWithContentDescription("RetroHub").fetchSemanticsNode().boundsInRoot
         assertEquals(before, after)
         rule.onNodeWithTag("section-tab-home").assertDoesNotExist()
         rule.onNodeWithTag("section-menu").assertDoesNotExist()
@@ -921,16 +883,16 @@ class NavigationTreeTest {
         show()
         selectGame(2)
         val cover = rule.onNodeWithTag("home-game-tree-2", useUnmergedTree = true)
-        rule.onNodeWithTag("header-profile-button").performClick()
+        openMenuFromHints()
         rule.onNodeWithTag("profile-menu").assertIsDisplayed()
         rule.onNodeWithTag("home-content", useUnmergedTree = true).assertIsDisplayed()
         pad(KeyEvent.KEYCODE_BUTTON_B)
         rule.onNodeWithTag("profile-menu").assertDoesNotExist()
         cover.assertIsFocused()
-        rule.onNodeWithTag("header-profile-button").performClick()
+        openMenuFromHints()
         pad(KeyEvent.KEYCODE_BUTTON_START)
         rule.onNodeWithTag("profile-menu").assertDoesNotExist()
-        rule.onNodeWithTag("header-profile-button").performClick()
+        openMenuFromHints()
         val device = androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
         rule.runOnIdle { assertFalse(controller.gameMenu) }
         waitFocused("control-home")

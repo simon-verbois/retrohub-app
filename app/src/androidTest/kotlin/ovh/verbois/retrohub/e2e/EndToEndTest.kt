@@ -108,12 +108,19 @@ class EndToEndTest {
         pad(KeyEvent.KEYCODE_BUTTON_L1)
         rule.onNodeWithTag("home-category-recent").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_L1)
-        rule.onNodeWithTag("home-catalogue-action").assertIsFocused()
+        rule.onNodeWithTag("home-category-catalogue").assertIsFocused()
+        pad(KeyEvent.KEYCODE_DPAD_DOWN)
+        waitFocusedTag("home-catalogue-action")
         pad(KeyEvent.KEYCODE_BUTTON_A)
         rule.onNodeWithTag("home-overlay").assertIsDisplayed()
         rule.onNodeWithTag("catalogue").assertIsDisplayed()
         // Start opens the filters panel; B closes it.
+        // The grid takes the focus a moment after it is drawn.
+        rule.waitUntil(15_000) {
+            rule.onAllNodes(androidx.compose.ui.test.isFocused() and hasAnyAncestor(hasTestTag("catalogue-grid"))).fetchSemanticsNodes().isNotEmpty()
+        }
         pad(KeyEvent.KEYCODE_BUTTON_START)
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("catalogue-filter-sheet").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("catalogue-filter-sheet").assertIsDisplayed()
         waitFocused("Derniers ajouts")
         pad(KeyEvent.KEYCODE_BUTTON_B)
@@ -216,14 +223,14 @@ class EndToEndTest {
         rule.onNodeWithTag("home-overlay").assertDoesNotExist()
         pad(KeyEvent.KEYCODE_BUTTON_B)
         waitGoneTag("xmb-options-panel")
-        rule.onNodeWithTag("header-profile-button").performClick()
+        openMenuFromHints()
         rule.onNodeWithTag("control-settings").performClick()
         rule.waitUntil(10_000) { rule.onAllNodesWithTag("console-settings").fetchSemanticsNodes().isNotEmpty() }
         waitFocusedTag("settings-section-account")
         pad(KeyEvent.KEYCODE_BUTTON_B)
         waitHome()
         instrumentation.setInTouchMode(true)
-        rule.onNodeWithTag("header-profile-button").performClick()
+        openMenuFromHints()
         rule.onNodeWithTag("profile-menu").assertIsDisplayed()
         screenshot("profile-menu-landscape")
         val originalTheme = container.settings.settings.value.theme
@@ -480,7 +487,7 @@ class EndToEndTest {
 
     private fun checkSettingsAndBackGesture() {
         waitHome()
-        rule.onNodeWithTag("header-profile-button").performClick()
+        openMenuFromHints()
         rule.onNodeWithTag("control-settings").performClick()
         rule.waitUntil(10_000) { rule.onAllNodesWithTag("console-settings").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("settings-section-consoles").performScrollTo().performClick()
@@ -517,7 +524,7 @@ class EndToEndTest {
         val defaultId = catalogue["default_avatar"]!!.jsonObject["id"]!!.jsonPrimitive.content
         val target = catalogue["avatars"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content != defaultId }
         val targetId = target["id"]!!.jsonPrimitive.content
-        rule.onNodeWithTag("header-profile-button").performClick()
+        openMenuFromHints()
         rule.onNodeWithTag("control-account").performClick()
         click("Ouvrir le compte")
         click("Photo de profil")
@@ -723,6 +730,11 @@ class EndToEndTest {
         runCatching { node.performScrollTo() }
         node.performClick()
         rule.waitForIdle()
+    }
+
+    /** The landscape home has no header buttons: the menu opens from its hint (Guide). */
+    private fun openMenuFromHints() {
+        clickDescription("Guide : Menu")
     }
 
     private fun clickDescription(description: String) {

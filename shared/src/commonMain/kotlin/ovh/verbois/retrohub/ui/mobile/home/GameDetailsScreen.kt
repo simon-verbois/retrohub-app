@@ -32,7 +32,13 @@ fun GameDetailsScreen(controller: UiController, id: String) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp).testTag("game-details"),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        GameArt(game.remote.coverUrl, game.console, game.title, Modifier.size(if (controller.portrait) 160.dp else 96.dp), showTitleOnFallback = false)
+        GameArt(
+            game.remote.coverUrl,
+            game.console,
+            game.title,
+            Modifier.size(if (controller.portrait) 160.dp else 96.dp).pixelFrame(PixelCard, ovh.verbois.retrohub.ui.theme.Palette.Ink),
+            showTitleOnFallback = false,
+        )
         Text(game.title, style = MaterialTheme.typography.headlineMedium)
         Kicker(game)
         GamePlayButton(controller, game, Modifier.widthIn(max = 420.dp).focusRequester(first))

@@ -24,6 +24,9 @@ data class ControllerBattery(val name: String, val level: BatteryLevel)
 
 data class PowerStatus(val phone: BatteryLevel? = null, val controllers: List<ControllerBattery> = emptyList())
 
+/** Ce que devient un APK de mise à jour confié à l’installateur du système. */
+enum class UpdateInstall { STARTED, NEEDS_PERMISSION, FAILED }
+
 /** Ce que chaque plateforme fournit au code partagé. */
 interface Platform {
     /** « android » ou « ios », envoyé au serveur avec le nom de l’appareil. */
@@ -97,4 +100,13 @@ interface Platform {
     val reportCapture: ovh.verbois.retrohub.diagnostics.ReportCapture? get() = null
 
     fun scheduleReports() = Unit
+
+    /** Seule la version publiée sur GitHub se met à jour toute seule (Android, voir docs/releasing.md). */
+    val githubUpdates: Boolean get() = false
+
+    /** Dossier où l’APK de mise à jour est téléchargé, partagé avec l’installateur du système. */
+    fun updateFolder(): Path? = null
+
+    /** Ouvre l’installateur du système sur l’APK téléchargé. */
+    fun installUpdate(apk: Path): UpdateInstall = UpdateInstall.FAILED
 }

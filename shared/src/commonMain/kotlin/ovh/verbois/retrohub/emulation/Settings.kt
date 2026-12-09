@@ -244,6 +244,9 @@ data class AppSettings(
     val homeActivity: Map<String, String> = emptyMap(),
     val hiddenConsoles: Set<String> = emptySet(),
     val offlineOnly: Boolean = false,
+    // Mises à jour (version GitHub) : vérification au lancement, dernière version déjà proposée
+    val updateCheckAtLaunch: Boolean = true,
+    val updatePromptedVersion: String = "",
     val navigationSounds: Boolean = false,
     val textSize: TextSize = TextSize.NORMAL,
     // Affichage

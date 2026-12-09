@@ -32,6 +32,11 @@ val keystorePath: String? = System.getenv("RETROHUB_KEYSTORE_PATH")
 val requireSigning = System.getenv("RETROHUB_REQUIRE_RELEASE_SIGNING") == "true"
 if (requireSigning) require(!keystorePath.isNullOrBlank()) { "A release signing key is required." }
 
+// The build published on GitHub updates itself from GitHub releases. It is the only one that declares the
+// install permission and the file provider the update needs (docs/releasing.md).
+val githubUpdates = System.getenv("RETROHUB_GITHUB_UPDATES") == "true"
+if (githubUpdates) require(!keystorePath.isNullOrBlank()) { "The GitHub update feature belongs to the signed distribution build only." }
+
 // Packaged ABIs: both by default, a single one with -Pretrohub.abis=x86_64 (emulator tests).
 val abis =
     (findProperty("retrohub.abis") as String? ?: "arm64-v8a,x86_64")
@@ -57,6 +62,7 @@ android {
         targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersion
+        buildConfigField("boolean", "GITHUB_UPDATES", githubUpdates.toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Test server: adb reverse tcp:8011 tcp:8011 (scripts/test.sh e2e).
         testInstrumentationRunnerArguments["retrohubServer"] = "http://127.0.0.1:8011"
@@ -95,6 +101,8 @@ android {
             testProguardFiles("test-proguard-rules.pro")
         }
     }
+
+    if (githubUpdates) sourceSets.getByName("release").manifest.srcFile("src/githubUpdates/AndroidManifest.xml")
 
     sourceSets.getByName("androidTest").assets.srcDir("../shared/schemas")
 

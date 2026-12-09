@@ -16,13 +16,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import org.jetbrains.compose.resources.Font
 import ovh.verbois.retrohub.emulation.ThemeMode
-import ovh.verbois.retrohub.resources.Res
-import ovh.verbois.retrohub.resources.manrope_extrabold
-import ovh.verbois.retrohub.resources.manrope_light
-import ovh.verbois.retrohub.resources.manrope_regular
-import ovh.verbois.retrohub.resources.manrope_semibold
 
 /** The azure console sky, opaque text and glossy controls, in day and night variants. */
 @Immutable
@@ -55,70 +49,99 @@ data class SkyScheme(
     val buttonFocusBottom: Color,
     val primaryTop: Color,
     val primaryBottom: Color,
+    // Identity tokens (docs/brand/README.md, section 3).
+    val ink: Color,
+    val shadow: Color,
+    val whiteShade: Color,
+    val neonCyan: Color,
+    val cyan: Color,
+    val violet: Color,
+    val spark: Color,
+    val sparkShade: Color,
+    /** Tint of the background waves and of the orbit. */
+    val wave: Color,
 )
 
 val LightSky =
     SkyScheme(
         dark = false,
-        skyTop = Color(0xFF0C6F9D),
-        skyMid = Color(0xFF0B638F),
-        skyLow = Color(0xFF084C76),
-        glowTop = Color(0xFF0C7196),
-        glowA = Color(0x181AA7BC),
-        glowB = Color(0x142C8FAA),
-        glowBottom = Color(0x60032A4B),
+        skyTop = Color(0xFF0862E4),
+        skyMid = Color(0xFF055CE9),
+        skyLow = Color(0xFF1036DF),
+        glowTop = Color(0xFF055CE9),
+        glowA = Color(0x0C00F9FF),
+        glowB = Color(0x0C009FFD),
+        glowBottom = Color(0x60041653),
         text = Color(0xFFFFFFFF),
-        textDim = Color(0xFFF0FAFF),
-        textFaint = Color(0xFFEAF8FF),
-        glass = Color(0x70062645),
-        glassStrong = Color(0xB3094868),
-        line = Color(0x548FDBEF),
-        accent = Color(0xFFF3FDFF),
-        onAccent = Color(0xFF043349),
-        deep = Color(0xFF063751),
-        scrim = Color(0xE6032339),
-        field = Color(0xE006304A),
+        textDim = Color(0xFFF6F8FF),
+        textFaint = Color(0xFFEEF2FF),
+        glass = Color(0x70041653),
+        glassStrong = Color(0xB3041653),
+        line = Color(0x4D00F9FF),
+        accent = Color(0xFFFFFFFF),
+        onAccent = Color(0xFF041653),
+        deep = Color(0xFF0A2080),
+        scrim = Color(0xE6030F3A),
+        field = Color(0xE0041653),
         success = Color(0xFF7BE8B0),
         warning = Color(0xFFFFD27A),
         danger = Color(0xFFFFB4AB),
-        buttonTop = Color(0xFF0D668F),
-        buttonBottom = Color(0xFF06446C),
-        buttonFocusTop = Color(0xFF096E96),
-        buttonFocusBottom = Color(0xFF075F8D),
+        buttonTop = Color(0xFF055CE9),
+        buttonBottom = Color(0xFF1036DF),
+        buttonFocusTop = Color(0xFF055CE9),
+        buttonFocusBottom = Color(0xFF1B47EA),
         primaryTop = Color(0xFFFFFFFF),
-        primaryBottom = Color(0xFFCDEFFF),
+        primaryBottom = Color(0xFFDCE0F3),
+        ink = Color(0xFF041653),
+        shadow = Color(0xFF052270),
+        whiteShade = Color(0xFFDCE0F3),
+        neonCyan = Color(0xFF00F9FF),
+        cyan = Color(0xFF00BFF1),
+        violet = Color(0xFF7D47FC),
+        spark = Color(0xFFFFDF19),
+        sparkShade = Color(0xFFFFB516),
+        wave = Color(0xFF00BFF1),
     )
 
 val DarkSky =
     SkyScheme(
         dark = true,
-        skyTop = Color(0xFF06283D),
-        skyMid = Color(0xFF062337),
-        skyLow = Color(0xFF041B2C),
-        glowTop = Color(0xFF0B3E58),
-        glowA = Color(0x142487AA),
-        glowB = Color(0x102A8FAD),
-        glowBottom = Color(0x8C02101C),
+        skyTop = Color(0xFF1036DF),
+        skyMid = Color(0xFF0A2080),
+        skyLow = Color(0xFF041653),
+        glowTop = Color(0xFF0B2E85),
+        glowA = Color(0x1400D6FC),
+        glowB = Color(0x10009FFD),
+        glowBottom = Color(0x8C020B2E),
         text = Color(0xFFFFFFFF),
-        textDim = Color(0xFFDFF4FF),
-        textFaint = Color(0xFFC4E4F2),
-        glass = Color(0x70041525),
-        glassStrong = Color(0xB3083B55),
-        line = Color(0x548FDBEF),
-        accent = Color(0xFF86DDFF),
-        onAccent = Color(0xFF03273A),
-        deep = Color(0xFF052A3F),
-        scrim = Color(0xE6021423),
-        field = Color(0xE0032033),
+        textDim = Color(0xFFE6ECFF),
+        textFaint = Color(0xFFC9D4FA),
+        glass = Color(0x70041653),
+        glassStrong = Color(0xB3041653),
+        line = Color(0x4D00F9FF),
+        accent = Color(0xFFFFFFFF),
+        onAccent = Color(0xFF041653),
+        deep = Color(0xFF041653),
+        scrim = Color(0xE6020B2E),
+        field = Color(0xE0030F3A),
         success = Color(0xFF6FD9A2),
         warning = Color(0xFFF5C86A),
         danger = Color(0xFFFFA59A),
-        buttonTop = Color(0xFF0A5474),
-        buttonBottom = Color(0xFF06344F),
-        buttonFocusTop = Color(0xFF0A698E),
-        buttonFocusBottom = Color(0xFF084B73),
-        primaryTop = Color(0xFFB7F1FF),
-        primaryBottom = Color(0xFF60CDEC),
+        buttonTop = Color(0xFF0A2080),
+        buttonBottom = Color(0xFF05185E),
+        buttonFocusTop = Color(0xFF1036DF),
+        buttonFocusBottom = Color(0xFF0A2080),
+        primaryTop = Color(0xFFFFFFFF),
+        primaryBottom = Color(0xFFDCE0F3),
+        ink = Color(0xFF041653),
+        shadow = Color(0xFF020B2E),
+        whiteShade = Color(0xFFDCE0F3),
+        neonCyan = Color(0xFF00F9FF),
+        cyan = Color(0xFF00BFF1),
+        violet = Color(0xFF7D47FC),
+        spark = Color(0xFFFFDF19),
+        sparkShade = Color(0xFFFFB516),
+        wave = Color(0xFF00BFF1),
     )
 
 /**
@@ -156,6 +179,15 @@ object Palette {
     val ButtonFocusBottom get() = scheme.buttonFocusBottom
     val PrimaryTop get() = scheme.primaryTop
     val PrimaryBottom get() = scheme.primaryBottom
+    val Ink get() = scheme.ink
+    val Shadow get() = scheme.shadow
+    val WhiteShade get() = scheme.whiteShade
+    val NeonCyan get() = scheme.neonCyan
+    val Cyan get() = scheme.cyan
+    val Violet get() = scheme.violet
+    val Spark get() = scheme.spark
+    val SparkShade get() = scheme.sparkShade
+    val Wave get() = scheme.wave
 
     // Boutons des manettes : couleurs fixes, lisibles sur les deux ciels.
     val PadA = Color(0xFF3FB27F)
@@ -178,35 +210,28 @@ fun RetroHubTheme(
         }
     val scheme = if (dark) DarkSky else LightSky
     if (Palette.scheme != scheme) Palette.scheme = scheme
-    // Manrope partout, comme le site ; les titres en ExtraBold.
-    val body =
-        FontFamily(
-            Font(Res.font.manrope_light, FontWeight.Light),
-            Font(Res.font.manrope_regular, FontWeight.Normal),
-            Font(Res.font.manrope_semibold, FontWeight.SemiBold),
-            Font(Res.font.manrope_semibold, FontWeight.Medium),
-            Font(Res.font.manrope_extrabold, FontWeight.Bold),
-            Font(Res.font.manrope_extrabold, FontWeight.ExtraBold),
-        )
-    val base = TextStyle(fontFamily = body, color = scheme.text)
-    val title = base.copy(fontWeight = FontWeight.ExtraBold)
+    // Departure Mono partout, sur la grille de 11 pixels : une seule graisse, sans gras ni italique simulés.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val base = TextStyle(fontFamily = pixelFontFamily(), color = scheme.text, fontSynthesis = NoSynthesis)
     val typography =
-        MaterialTheme.typography.copy(
-            displayLarge = title.copy(fontSize = 44.sp, lineHeight = 50.sp, letterSpacing = (-0.8).sp),
-            displayMedium = title.copy(fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.5).sp),
-            displaySmall = title.copy(fontSize = 27.sp, lineHeight = 32.sp, letterSpacing = (-0.3).sp),
-            headlineSmall = title.copy(fontSize = 20.sp, lineHeight = 26.sp),
-            headlineMedium = title.copy(fontSize = 22.sp, lineHeight = 28.sp),
-            titleLarge = base.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 26.sp),
-            titleMedium = base.copy(fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 22.sp),
-            titleSmall = base.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp),
-            bodyLarge = base.copy(fontSize = 16.sp, lineHeight = 24.sp),
-            bodyMedium = base.copy(fontSize = 14.sp, lineHeight = 20.sp),
-            bodySmall = base.copy(fontSize = 12.sp, lineHeight = 16.sp, color = scheme.textDim),
-            labelLarge = base.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 20.sp),
-            labelMedium = base.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp, letterSpacing = 0.6.sp),
-            labelSmall = base.copy(fontWeight = FontWeight.Bold, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.6.sp),
-        )
+        MaterialTheme.typography
+            .copy(
+                displayLarge = base.copy(fontSize = 32.sp, lineHeight = 38.sp),
+                displayMedium = base.copy(fontSize = 26.sp, lineHeight = 32.sp),
+                displaySmall = base.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                headlineLarge = base.copy(fontSize = 28.sp, lineHeight = 34.sp),
+                headlineMedium = base.copy(fontSize = 20.sp, lineHeight = 26.sp),
+                headlineSmall = base.copy(fontSize = 18.sp, lineHeight = 24.sp),
+                titleLarge = base.copy(fontSize = 18.sp, lineHeight = 24.sp),
+                titleMedium = base.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                titleSmall = base.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                bodyLarge = base.copy(fontSize = 15.sp, lineHeight = 22.sp),
+                bodyMedium = base.copy(fontSize = 13.sp, lineHeight = 20.sp),
+                bodySmall = base.copy(fontSize = 12.sp, lineHeight = 16.sp, color = scheme.textDim),
+                labelLarge = base.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                labelMedium = base.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                labelSmall = base.copy(fontSize = 11.sp, lineHeight = 14.sp),
+            ).pixelSnapped(density)
     val colors =
         darkColorScheme(
             primary = scheme.accent,

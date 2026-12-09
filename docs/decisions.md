@@ -25,16 +25,28 @@ nothing required otherwise.
 ## Appearance
 
 - Theme taken from the web's new design (the "sky" of `frontend/src/app/globals.css` and `Sky` in
-  `shell.tsx`): blue gradient, glows, line ribbons, particles, glass and white text, Manrope font.
+  `shell.tsx`): blue gradient, glows, line ribbons, particles, glass and white text; the font is now Departure Mono (see UI typography below).
   The dark variant is the same sky at night. By default the app follows the phone; the system
   "remove animations" setting freezes the background.
-- Landscape uses one permanent PSP-style home: Catalogue, Favorites and console silhouettes slide
-  horizontally; the active category's games scroll vertically around a fixed selection. Each
-  category remembers its selected game. Catalogue is leftmost, followed by Favorites and then consoles
-  in alphabetical order. Favorites is selected at startup; each category slides to that same fixed
-  intersection, with its vertical game list underneath. Custom folders and the Downloads category are
-  absent; storage stays in the profile tools. There are no tabs or separate library or folder pages.
-- Home controls have no filled surfaces. Tapping the selected cover runs its main action; holding
+- Landscape uses one permanent home on one left margin (the header's 20 dp): category chips on top
+  (Catalogue, Favorites, Recent and consoles; pixel plaques, the selected one white with a spark and
+  fixed in place: the row slides under it), the section title in capitals under it,
+  then the selected category's covers, four at a time and without text (the selected one bigger).
+  Everything about the selected game (console, title, year, play time, position, status) is in a
+  framed panel on the right with the same top and bottom as the selected cover; the panel has no
+  button, all actions are on the cover. Up and Down switch rows, Left and Right move inside the active
+  row, LB/RB change console. Each category remembers its selected game. Catalogue is leftmost,
+  followed by Recent, Favorites and then consoles in alphabetical order. Recent is selected at startup.
+  Custom folders and the Downloads category are absent; storage stays in the profile tools. There are
+  no tabs or separate library or folder pages.
+- The Catalogue category has no covers: Down opens a page under the chips (`HomeCataloguePage`),
+  PS5-Store style. The chips compact into the header beside the wordmark (`open` progress in
+  `HomeLayout`), a row of console cards (« Tout voir » first) leads the whole-library grid, and Up
+  from the first grid row scrolls back to the cards. A card opens the catalogue filtered on that
+  console (`catalogueConsole`), a cover opens its game, Up from the cards or B closes the page.
+- Controller hints are floating bubbles with no bar behind them (`HintBar`); screens still reserve
+  `HintBarHeight` at the bottom so content does not end under them.
+- Tapping the selected cover runs its main action; holding
   a cover, pressing the controller Options/Start button, or using the X shortcut opens a menu
   anchored to its artwork. Favorites and game actions live in that menu. Select also opens these
   actions in landscape instead of jumping to settings. The profile avatar opens account tools;
@@ -106,9 +118,8 @@ nothing required otherwise.
   - Full suites run together; only the build-variant boundary restarts an owned CI emulator.
 - Test device: API 35 x86_64 (Google APIs), Pixel 6 screen. The last free docker-android image
   stopped at API 34.
-- CI (`scripts/ci.sh`) wipes the app's data: on a workstation whose play emulator is linked to a
-  real account, run it on another virtual device:
-  `RETROHUB_AVD=retrohub-ci RETROHUB_EMULATOR_PORT=5582 scripts/ci.sh`.
+- CI (`scripts/ci.sh`) wipes the app's data on the project's single AVD `retrohub-app`; never link
+  that emulator to a real account.
 - Tests cut the network with `svc wifi/data disable`; `adb reverse` still reaches the backend, but
   the app believes it is offline, as on a real phone.
 
@@ -154,8 +165,6 @@ nothing required otherwise.
 - Recent Home activity combines the server's last-played time, verified download completion and
   the first rendered frame of a local session. Offline sessions therefore remain recent before
   their eventual upload.
-- The catalogue occupies the first home tile. Directional browsing anchors the enlarged selection
-  in the second visual slot, scrolling the strip while preserving its actions and focus links.
 
 ## Sync and data
 
@@ -188,6 +197,21 @@ nothing required otherwise.
 - Code under the MIT license, like Inkora; because of LibretroDroid, the APK follows the GPL-3.0.
 - `versionCode = year × 1,000,000 + week × 10,000 + number`; `0.1.0` (code 1) between published
   versions.
+- **The GitHub build updates itself** (same system as Inkora and Arche), and only that one: the
+  release job builds with `RETROHUB_GITHUB_UPDATES=true`, which sets `BuildConfig.GITHUB_UPDATES` and
+  merges `app/src/githubUpdates/AndroidManifest.xml` (the `REQUEST_INSTALL_PACKAGES` permission and
+  `UpdateFileProvider`) into the release variant, and refuses to run without the distribution key.
+  Any other build (debug, local release, a future store build) has neither the permission nor the
+  feature. `updates/GithubUpdater` reads the latest GitHub release (anonymous, `User-Agent: RetroHub`,
+  separate from the API client so the device token never goes there), accepts only a final release
+  whose assets sit under the repository's own `releases/download/<tag>/`, downloads
+  `retrohub_<versionCode>.apk` and checks its SHA-256 against the digest GitHub reports or
+  `SHA256SUMS`; a mismatch deletes the file. `AppUpdateInstaller` only accepts an `.apk` of the app's
+  own package in `cache/updates`, and Android checks the signing key. The launch check and the
+  once-per-version offer (`updateCheckAtLaunch`, `updatePromptedVersion`) live in the device settings.
+  The server's `apps.android` notice stays; in the GitHub build its button is replaced by the in-app
+  install. Rejected: a background updater (Android requires the player's confirmation) and detecting
+  the installer at runtime (the permission would stay in every build).
 - `-Pretrohub.abis=arm64-v8a` produces a lighter APK for phones; both ABIs are bundled by default.
 
 ## Performance and regression checks
@@ -221,9 +245,9 @@ nothing required otherwise.
   refresh-rate targets still require representative physical devices.
 
 
-- Landscape XMB presentation keeps a fixed cross and composes only a bounded window around the
-  selected game. A pure `HomeCrossLayout` leaves a gap for the category band and places previous
-  items above it. The selected ID remains authoritative during every transition; outgoing columns
+- Landscape home composes only a bounded window of covers around the
+  selected game. A pure `HomeLayout` fits the category row, the cover row and the right-hand panel
+  to the viewport. The selected ID remains authoritative during every transition; outgoing columns
   have neither interactive targets nor accessible labels.
 - The cross geometry uses the actual home viewport after header, hints and safe insets, rather
   than physical display dimensions. Covers, category spacing and neighbor pitch scale with it;

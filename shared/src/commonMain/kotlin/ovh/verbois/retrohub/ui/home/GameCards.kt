@@ -36,20 +36,22 @@ import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.library.DownloadState
 import ovh.verbois.retrohub.library.Game
 import ovh.verbois.retrohub.ui.components.GameArt
+import ovh.verbois.retrohub.ui.components.PixelCard
 import ovh.verbois.retrohub.ui.components.ProgressLine
 import ovh.verbois.retrohub.ui.components.consoleFocus
+import ovh.verbois.retrohub.ui.components.pixelFrame
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
 /** Carte de grille (bibliothèque, accueil en portrait) : jaquette, titre, console et dernière partie. */
 @Composable
 fun GameCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier, download: DownloadState? = null, onLongClick: (() -> Unit)? = null) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = PixelCard
     Column(
         modifier.consoleFocus(shape, onClick, focusScale = 1.05f, label = game.title, onLongClick = onLongClick),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(1f).shadow(12.dp, shape).clip(shape).border(1.dp, Palette.Line, shape)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).pixelFrame(shape, Palette.Ink)) {
             GameArt(game.remote.coverUrl, game.console, game.title, Modifier.fillMaxSize(), showTitleOnFallback = false, muted = !game.downloaded)
             if (game.favorite) {
                 Icon(Lucide.Heart, "Favori", Modifier.align(Alignment.TopStart).padding(10.dp).size(16.dp), tint = Palette.Accent)

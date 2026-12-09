@@ -15,6 +15,7 @@ import ovh.verbois.retrohub.ui.components.ConsoleDensity
 import ovh.verbois.retrohub.ui.components.ConsoleTone
 import ovh.verbois.retrohub.ui.components.LocalConsoleStyle
 import ovh.verbois.retrohub.ui.theme.Palette
+import ovh.verbois.retrohub.ui.theme.pixelSnapped
 
 /**
  * Console colors. Focus never draws an outline: the focused control turns white and its content dark,
@@ -29,7 +30,7 @@ object ConsoleColors {
     val Surface get() = Palette.Glass
     val SurfaceHigh get() = Palette.Raised
     val Line get() = Palette.Line
-    val Scrim = Color(0xB3021624)
+    val Scrim = Color(0xB3020B2E)
 }
 
 /** Text that follows the content color, so it inverts inside a focused control. */
@@ -54,8 +55,9 @@ fun ConsoleTheme(content: @Composable () -> Unit) = ConsoleTheme(enabled = true,
 @Composable
 fun ConsoleTheme(enabled: Boolean, content: @Composable () -> Unit) {
     val base = MaterialTheme.typography
-    val type = remember(base, enabled) {
-        if (!enabled) return@remember base
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val type = remember(base, enabled, density) {
+        if (!enabled) return@remember base.pixelSnapped(density)
         Typography(
             displayLarge = base.displayLarge.contentColored(),
             displayMedium = base.displayMedium.contentColored(),
@@ -72,7 +74,7 @@ fun ConsoleTheme(enabled: Boolean, content: @Composable () -> Unit) {
             labelLarge = base.labelLarge.contentColored(FontWeight.SemiBold),
             labelMedium = base.labelMedium.contentColored(FontWeight.Normal).copy(letterSpacing = 0.sp),
             labelSmall = base.labelSmall.contentColored(),
-        )
+        ).pixelSnapped(density)
     }
     CompositionLocalProvider(LocalContentColor provides if (enabled) Palette.Text else LocalContentColor.current) {
         MaterialTheme(typography = type, content = content)

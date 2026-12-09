@@ -97,6 +97,7 @@ import ovh.verbois.retrohub.ui.components.MessageKind
 import ovh.verbois.retrohub.ui.components.PrimaryButton
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
+import ovh.verbois.retrohub.ui.theme.pixelSp
 
 private enum class Step { WELCOME, SERVER, LOGIN }
 
@@ -479,9 +480,7 @@ private fun LoginStep(container: AppContainer, server: String, message: String?,
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     colors = FieldColors(),
-                    textStyle = TextStyle(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 26.sp,
+                    textStyle = MaterialTheme.typography.displaySmall.copy(
                         letterSpacing = 4.sp,
                         color = Palette.Text,
                         textAlign = TextAlign.Center,

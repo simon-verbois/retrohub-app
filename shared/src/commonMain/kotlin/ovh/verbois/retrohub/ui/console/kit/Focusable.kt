@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -46,10 +45,12 @@ import androidx.compose.ui.unit.dp
 import ovh.verbois.retrohub.ui.components.FocusFill
 import ovh.verbois.retrohub.ui.components.LocalBaseDensity
 import ovh.verbois.retrohub.ui.components.LocalReducedMotion
+import ovh.verbois.retrohub.ui.components.OrbitLoader
+import ovh.verbois.retrohub.ui.components.PixelControl
 import ovh.verbois.retrohub.ui.icons.Lucide
 
-val ControlShape = RoundedCornerShape(14.dp)
-val PillShape = RoundedCornerShape(percent = 50)
+val ControlShape = PixelControl
+val PillShape = PixelControl
 
 /** How a control looks when it does not have the focus. */
 enum class Tone { GLASS, QUIET, PRIMARY, DANGER }
@@ -71,6 +72,7 @@ fun FocusSurface(
     onLongClick: (() -> Unit)? = null,
     onFocus: (Boolean) -> Unit = {},
     contentAlignment: Alignment = Alignment.CenterStart,
+    frame: Boolean = false,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     val rest = when (tone) {
@@ -92,6 +94,7 @@ fun FocusSurface(
         onLongClick = onLongClick,
         onFocus = onFocus,
         contentAlignment = contentAlignment,
+        frame = frame,
         content = content,
     )
 }
@@ -117,6 +120,7 @@ fun ConsoleButton(
         tone = tone,
         enabled = enabled,
         contentAlignment = Alignment.Center,
+        frame = true,
     ) {
         Row(
             Modifier.padding(padding),
@@ -124,7 +128,7 @@ fun ConsoleButton(
             horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         ) {
             if (loading) {
-                CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
+                OrbitLoader(Modifier.size(18.dp), color = LocalContentColor.current)
             } else if (icon != null) {
                 Icon(icon, null, Modifier.size(20.dp))
             }
@@ -164,6 +168,7 @@ fun RoundIcon(
     labelAbove: Boolean = false,
     highlighted: Boolean = false,
     onFocus: (Boolean) -> Unit = {},
+    overlay: @Composable BoxScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -187,6 +192,8 @@ fun RoundIcon(
             },
             content = { content() },
         )
+        // Badges sit on the rim: drawn here, outside the disc, which clips its own content.
+        overlay()
         if (focused && keyboard) {
             val gap = 6.dp
             Text(

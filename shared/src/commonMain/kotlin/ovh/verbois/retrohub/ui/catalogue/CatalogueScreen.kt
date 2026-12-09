@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -57,8 +56,10 @@ import ovh.verbois.retrohub.library.Game
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.ChoiceRow
+import ovh.verbois.retrohub.ui.components.EmptyState
 import ovh.verbois.retrohub.ui.components.GlassButton
 import ovh.verbois.retrohub.ui.components.LocalNavigationFocus
+import ovh.verbois.retrohub.ui.components.OrbitLoader
 import ovh.verbois.retrohub.ui.components.ProgressLine
 import ovh.verbois.retrohub.ui.components.SettingsGroup
 import ovh.verbois.retrohub.ui.home.GameCard
@@ -223,10 +224,10 @@ fun CatalogueScreen(controller: UiController) {
             }
         }
         if (loading && result == null) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Palette.Accent) }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { OrbitLoader(color = Palette.Accent) }
         } else if (result?.items.isNullOrEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(if (online) "Aucun jeu dans cette sélection." else "Le catalogue s’affiche avec une connexion au serveur.", color = Palette.TextDim)
+                EmptyState(if (online) "Aucun jeu dans cette sélection." else "Le catalogue s’affiche avec une connexion au serveur.")
             }
         } else {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {

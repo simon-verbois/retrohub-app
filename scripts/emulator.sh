@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Android test emulator: the SDK emulator (AVD "retrohub-test", API 35, x86_64, KVM),
+# Android test emulator: the SDK emulator (AVD "retrohub-app", API 35, x86_64, KVM),
 # rendered through ANGLE's software GLES path by default. See docs/decisions.md for host
 # GPU context crashes and the distinction from legacy direct SwiftShader rendering.
 #   scripts/emulator.sh up      starts the emulator (headless; RETROHUB_EMULATOR_WINDOW=1 to show it)
@@ -11,7 +11,7 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
-AVD="${RETROHUB_AVD:-retrohub-test}"
+AVD="${RETROHUB_AVD:-retrohub-app}"
 IMAGE="system-images;android-35;google_apis;x86_64"
 PORT="${RETROHUB_EMULATOR_PORT:-5580}"
 SERIAL="emulator-$PORT"

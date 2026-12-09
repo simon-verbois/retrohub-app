@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -107,13 +108,13 @@ fun ConsoleDensity(enabled: Boolean, content: @Composable () -> Unit) {
 /** Console focus and selection colors, shared by the common rows and the console kit. */
 object ConsoleTone {
     val Focus = Color.White
-    val OnFocus = Color(0xFF062B42)
+    val OnFocus = Color(0xFF041653)
     val Selected = Color(0xFF8AF0FF)
-    val OnSelected = Color(0xFF032536)
-    val Rest = Color(0x33062645)
+    val OnSelected = Color(0xFF041653)
+    val Rest = Color(0x33041653)
 }
 
-internal val ConsoleRowShape = RoundedCornerShape(14.dp)
+internal val ConsoleRowShape = PixelControl
 
 /**
  * A focusable surface that turns white with dark content under controller or keyboard focus. Its content
@@ -133,6 +134,7 @@ fun FocusFill(
     onLongClick: (() -> Unit)? = null,
     onFocus: (Boolean) -> Unit = {},
     contentAlignment: Alignment = Alignment.CenterStart,
+    frame: Boolean = false,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -142,7 +144,7 @@ fun FocusFill(
     val background by animateColorAsState(if (shown) ConsoleTone.Focus else rest, if (reduced) snap() else tween(110), label = "focus-fill")
     Box(
         modifier
-            .then(if (shown) Modifier.shadow(10.dp, shape, clip = false, ambientColor = Color.Black, spotColor = Color.Black) else Modifier)
+            .then(if (shown && !frame) Modifier.shadow(10.dp, shape, clip = false, ambientColor = Color.Black, spotColor = Color.Black) else Modifier)
             .consoleFocus(
                 shape,
                 onClick,
@@ -157,8 +159,11 @@ fun FocusFill(
                     onFocus(it)
                 },
             )
+            // Framed controls (buttons): hard shadow and ink outline, the identity of a key shape.
+            .then(if (frame) Modifier.pixelShadow(shape, if (shown) 4.dp else 3.dp) else Modifier)
             .clip(shape)
             .background(background)
+            .then(if (frame) Modifier.border(2.dp, Palette.Ink, shape) else Modifier)
             .alpha(if (enabled) 1f else 0.42f),
         contentAlignment = contentAlignment,
     ) {
@@ -307,7 +312,7 @@ fun <T> ConsoleChoiceDialog(
     Dialog(onDismissRequest = { dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.padding(24.dp)) {
             Column(
-                Modifier.widthIn(min = 360.dp, max = 520.dp).heightIn(max = maxHeight).clip(RoundedCornerShape(22.dp)).background(Palette.Deep)
+                Modifier.widthIn(min = 360.dp, max = 520.dp).heightIn(max = maxHeight).clip(PixelCard).background(Palette.Deep)
                     .focusGroup().controllerDialog({ dismiss() }, dismissOnStart = true).padding(vertical = 16.dp),
             ) {
                 Text(title, Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge, color = Color.White)
@@ -332,7 +337,7 @@ fun <T> ConsoleChoiceDialog(
                                         if (option == recommended) {
                                             Text(
                                                 "Conseillé",
-                                                Modifier.clip(RoundedCornerShape(50)).background(Palette.Success.copy(alpha = 0.25f))
+                                                Modifier.clip(PixelChip).background(Palette.Success.copy(alpha = 0.25f))
                                                     .padding(horizontal = 8.dp, vertical = 2.dp),
                                                 style = MaterialTheme.typography.labelSmall,
                                             )
@@ -465,7 +470,7 @@ internal fun ConsoleConfirmDialog(
     Dialog(onDismissRequest = { close() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.padding(24.dp)) {
             Column(
-                Modifier.widthIn(min = 380.dp, max = 560.dp).heightIn(max = maxHeight).clip(RoundedCornerShape(24.dp)).background(Palette.Deep)
+                Modifier.widthIn(min = 380.dp, max = 560.dp).heightIn(max = maxHeight).clip(PixelCard).background(Palette.Deep)
                     .focusGroup().controllerDialog({ close() }).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -482,8 +487,9 @@ internal fun ConsoleConfirmDialog(
                     FocusFill(
                         onDismiss,
                         Modifier.heightIn(min = 48.dp).focusRequester(dismissFocus),
-                        shape = RoundedCornerShape(percent = 50),
+                        shape = PixelControl,
                         rest = ConsoleTone.Rest,
+                        frame = true,
                         focusScale = 1.04f,
                         contentAlignment = Alignment.Center,
                     ) {
@@ -499,7 +505,8 @@ internal fun ConsoleConfirmDialog(
                     FocusFill(
                         onConfirm,
                         Modifier.heightIn(min = 48.dp).focusRequester(confirmFocus),
-                        shape = RoundedCornerShape(percent = 50),
+                        shape = PixelControl,
+                        frame = true,
                         rest = if (destructive) Palette.Danger.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.24f),
                         restContent = if (destructive) Palette.Danger else Color.White,
                         focusScale = 1.04f,

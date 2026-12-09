@@ -28,12 +28,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import ovh.verbois.retrohub.ui.theme.Palette
+import ovh.verbois.retrohub.ui.theme.pixelSnapped
 
 /** Landscape typography is deliberately lighter than the portrait cards and forms. */
 @Composable
 internal fun XmbTheme(content: @Composable () -> Unit) {
     val base = MaterialTheme.typography
-    val type = remember(base) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val type = remember(base, density) {
         val shadow = Shadow(Color.Black.copy(alpha = 0.28f), Offset(0f, 1f), 3f)
         base.copy(
             headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.Light, fontSize = 20.sp, lineHeight = 26.sp, shadow = shadow),
@@ -43,7 +45,7 @@ internal fun XmbTheme(content: @Composable () -> Unit) {
             bodySmall = base.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp, shadow = shadow),
             labelLarge = base.labelLarge.copy(fontWeight = FontWeight.Normal),
             labelMedium = base.labelMedium.copy(fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
-        )
+        ).pixelSnapped(density)
     }
     MaterialTheme(typography = type, content = content)
 }

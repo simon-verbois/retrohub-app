@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,9 +49,12 @@ import ovh.verbois.retrohub.ui.components.ConfirmDialog
 import ovh.verbois.retrohub.ui.components.GameArt
 import ovh.verbois.retrohub.ui.components.GlassButton
 import ovh.verbois.retrohub.ui.components.LocalNavigationFocus
+import ovh.verbois.retrohub.ui.components.OrbitLoader
+import ovh.verbois.retrohub.ui.components.PixelCard
 import ovh.verbois.retrohub.ui.components.PrimaryButton
 import ovh.verbois.retrohub.ui.components.ProgressLine
 import ovh.verbois.retrohub.ui.components.SettingsGroup
+import ovh.verbois.retrohub.ui.components.pixelFrame
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
@@ -118,7 +120,7 @@ fun CatalogueGameScreen(controller: UiController, id: String) {
     if (detail == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (online && error == null) CircularProgressIndicator(color = Palette.Accent)
+                if (online && error == null) OrbitLoader(color = Palette.Accent)
                 Text(error ?: if (online) "Chargement…" else "Connectez le téléphone pour ouvrir cette fiche.", color = Palette.TextDim)
                 if (error != null) GlassButton("Réessayer", { refresh++ }, enabled = online)
             }
@@ -139,7 +141,7 @@ fun CatalogueGameScreen(controller: UiController, id: String) {
                 detail.coverUrl,
                 detail.console,
                 detail.title,
-                Modifier.widthIn(max = 144.dp).fillMaxWidth(0.3f).aspectRatio(1f),
+                Modifier.widthIn(max = 144.dp).fillMaxWidth(0.3f).aspectRatio(1f).pixelFrame(PixelCard, ovh.verbois.retrohub.ui.theme.Palette.Ink),
                 showTitleOnFallback = false,
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {

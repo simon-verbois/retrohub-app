@@ -72,6 +72,7 @@ The server provides your library, games and saves.
 1. Download the signed APK from [Releases](https://github.com/simon-verbois/retrohub-app/releases).
    Each release includes SHA-256 checksums.
 2. Install the APK on your device, allowing installation from that source when Android asks.
+   The GitHub version then offers new releases itself (**Settings → About**).
 3. Enter your server address.
 4. Pair with the code shown on the web under **Settings → Apps and devices**, or sign in with
    your password. QR-code pairing is also available.
@@ -118,10 +119,10 @@ Build for a single device architecture with `./gradlew :app:assembleDebug -Pretr
 ### Verification
 
 ```sh
-./gradlew spotlessCheck :app:lintDebug
+scripts/check.sh            # ktlint, Android Lint, JVM unit tests (run by scripts/release.sh)
 scripts/test.sh unit        # Also: instrumented, e2e, all
 scripts/test.sh performance # Optimized home, real animations and rapid controller input
-RETROHUB_AVD=retrohub-ci RETROHUB_EMULATOR_PORT=5582 scripts/ci.sh
+scripts/ci.sh
 ```
 
 The full pipeline clears test app data; use the separate virtual device shown above.

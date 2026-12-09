@@ -42,9 +42,9 @@ import org.jetbrains.compose.resources.painterResource
 import ovh.verbois.retrohub.account.Account
 import ovh.verbois.retrohub.emulation.HintsMode
 import ovh.verbois.retrohub.resources.Res
-import ovh.verbois.retrohub.resources.retrohub_wordmark
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.*
+import ovh.verbois.retrohub.ui.components.Wordmark
 import ovh.verbois.retrohub.ui.console.control.ControlCenter
 import ovh.verbois.retrohub.ui.console.kit.ConsoleTheme
 import ovh.verbois.retrohub.ui.console.kit.Hint
@@ -84,12 +84,10 @@ internal fun Route.isBrowsing(): Boolean =
 private fun LandscapeContent(controller: UiController, account: Account, hints: HintRegistry, content: @Composable (Route) -> Unit) {
     val settings by controller.container.settings.settings.collectAsState()
     val online by controller.container.platform.online.collectAsState()
-    val sync by controller.container.sync.status.collectAsState()
     val navigation = remember { NavigationFocus() }
     val pageStates = rememberSaveableStateHolder()
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
-    var profileAnchor by remember { mutableStateOf<Rect?>(null) }
     val route = controller.nav.contentRoute
     val page = !route.isBrowsing()
     val active = !page && !controller.searching && !controller.menuOpen && !controller.gameMenu
@@ -185,46 +183,22 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
         ) {
             CompositionLocalProvider(LocalScreenActive provides active) {
                 Box(Modifier.fillMaxSize().graphicsLayer { alpha = homeOpacity }) {
-                    Box(Modifier.fillMaxSize().windowInsetsPadding(safeInsets).padding(bottom = if (showHints) HintBarHeight else 0.dp)) {
+                    // Same side margins as the wordmark above, so everything on the home shares one left edge.
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(headerInsets).padding(bottom = if (showHints) HintBarHeight else 0.dp)) {
                         content(Route.Home)
                     }
+                    // The top strip only shows: wordmark, offline mark, clock and battery. Search and the menu
+                    // live in the hint bar (Y, Guide), so the home has no header to navigate to.
                     Row(
-                        Modifier.align(Alignment.TopCenter).windowInsetsPadding(headerInsets)
-                            .fillMaxWidth().height(56.dp).padding(horizontal = 20.dp).focusProperties {
-                                up = androidx.compose.ui.focus.FocusRequester.Cancel
-                                down = navigation.content
-                            },
+                        Modifier.align(Alignment.TopCenter).windowInsetsPadding(headerInsets).fillMaxWidth().height(56.dp).padding(horizontal = 20.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Image(painterResource(Res.drawable.retrohub_wordmark), contentDescription = "RetroHub")
+                        Wordmark()
                         if (!online) {
                             Icon(Lucide.WifiOff, "Hors connexion", Modifier.size(16.dp), tint = Palette.TextDim)
                         }
                         Spacer(Modifier.weight(1f))
-                        // Up from the home lands on search: the header's entry point.
-                        RoundIcon(
-                            "Rechercher",
-                            { controller.searching = true },
-                            Modifier.testTag("header-search-button").focusRequester(navigation.header),
-                        ) { Icon(Lucide.Search, null, Modifier.size(22.dp)) }
-                        val (_, statusTint, statusLabel) = profileStatus(sync, online)
-                        Box(Modifier.onGloballyPositioned { profileAnchor = it.boundsInWindow() }) {
-                            RoundIcon(
-                                "Compte",
-                                { controller.menuOpen = true },
-                                Modifier.testTag("header-profile-button").semantics { contentDescription = "Compte et menu · $statusLabel" },
-                            ) {
-                                ProfileAvatar(
-                                    account.username,
-                                    account.server,
-                                    account.avatar,
-                                    Modifier.size(30.dp).testTag("header-profile-avatar"),
-                                    showBackground = false,
-                                )
-                            }
-                            Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(9.dp).clip(CircleShape).background(statusTint))
-                        }
                         StatusPill(controller.container.platform, transparent = true, compact = true)
                     }
                 }
@@ -286,13 +260,6 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
                 HintBar(
                     shown,
                     Modifier.align(Alignment.BottomEnd).fillMaxWidth()
-                        .background(
-                            if (page) {
-                                Brush.verticalGradient(listOf(Palette.SkyLow.copy(alpha = 0.7f), Palette.SkyLow.copy(alpha = 0.95f)))
-                            } else {
-                                Brush.verticalGradient(listOf(Color.Transparent, Palette.SkyLow.copy(alpha = 0.55f)))
-                            },
-                        )
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                         .height(HintBarHeight).padding(horizontal = 24.dp),
                 )

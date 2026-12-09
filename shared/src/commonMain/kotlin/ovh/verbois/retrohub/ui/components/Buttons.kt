@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,7 +47,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ovh.verbois.retrohub.ui.theme.Palette
 
-private val Pill = RoundedCornerShape(28.dp)
+private val Pill = PixelControl
 
 /** Console look shared by the common buttons: glass at rest, white with dark content under focus. */
 @Composable
@@ -63,7 +62,7 @@ private fun ConsoleStyleButton(
     progress: Float? = null,
     tint: Color = Color.White,
     selected: Boolean = false,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(percent = 50),
+    shape: androidx.compose.ui.graphics.Shape = PixelControl,
     minHeight: Dp = 48.dp,
     label: String? = null,
 ) {
@@ -82,6 +81,7 @@ private fun ConsoleStyleButton(
         label = label,
         focusScale = 1.04f,
         contentAlignment = Alignment.Center,
+        frame = true,
     ) {
         Row(
             Modifier.then(
@@ -98,7 +98,7 @@ private fun ConsoleStyleButton(
             horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         ) {
             if (loading) {
-                CircularProgressIndicator(Modifier.size(18.dp), color = androidx.compose.material3.LocalContentColor.current, strokeWidth = 2.dp)
+                OrbitLoader(Modifier.size(18.dp), color = androidx.compose.material3.LocalContentColor.current)
             } else if (icon != null) {
                 Icon(icon, null, Modifier.size(20.dp))
             }
@@ -164,12 +164,7 @@ fun PrimaryButton(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (loading || fraction != null) {
-                CircularProgressIndicator(
-                    Modifier.size(20.dp),
-                    color = Palette.OnAccent,
-                    strokeWidth = 2.5.dp,
-                    trackColor = Palette.OnAccent.copy(alpha = 0.15f),
-                )
+                OrbitLoader(Modifier.size(20.dp), color = Palette.OnAccent)
             } else if (icon != null) {
                 Icon(icon, null, Modifier.size(22.dp), tint = Palette.OnAccent)
             }
@@ -348,9 +343,8 @@ fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
 @Composable
 fun Badge(text: String, color: Color = Palette.Select, modifier: Modifier = Modifier) {
     Box(
-        modifier.clip(
-            Pill,
-        ).background(color.copy(alpha = 0.18f)).border(1.dp, color.copy(alpha = 0.5f), Pill).padding(horizontal = 10.dp, vertical = 3.dp),
+        modifier.clip(PixelChip).background(Palette.Ink.copy(alpha = 0.55f)).border(1.dp, color.copy(alpha = 0.8f), PixelChip)
+            .padding(horizontal = 10.dp, vertical = 3.dp),
     ) {
         Text(text, style = MaterialTheme.typography.labelSmall, color = color)
     }
@@ -358,7 +352,5 @@ fun Badge(text: String, color: Color = Palette.Select, modifier: Modifier = Modi
 
 @Composable
 fun ProgressLine(fraction: Float, modifier: Modifier = Modifier, color: Color = Palette.Accent) {
-    Box(modifier.height(6.dp).clip(Pill).background(Palette.Line)) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(fraction.coerceIn(0f, 1f)).clip(Pill).background(color))
-    }
+    BlockProgress(fraction, modifier, color)
 }

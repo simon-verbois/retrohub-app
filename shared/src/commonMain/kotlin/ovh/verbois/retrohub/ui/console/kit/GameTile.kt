@@ -39,11 +39,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ovh.verbois.retrohub.ui.components.GameArt
 import ovh.verbois.retrohub.ui.components.LocalReducedMotion
+import ovh.verbois.retrohub.ui.components.PixelCard
 import ovh.verbois.retrohub.ui.components.ProgressLine
 import ovh.verbois.retrohub.ui.components.consoleFocus
+import ovh.verbois.retrohub.ui.components.pixelFrame
 import ovh.verbois.retrohub.ui.icons.Lucide
+import ovh.verbois.retrohub.ui.theme.Palette
 
-private val TileShape = RoundedCornerShape(14.dp)
+private val TileShape = PixelCard
 
 /**
  * A game tile of a console grid, cover only, like the PS5 library. With the focus the cover grows,
@@ -85,8 +88,7 @@ fun GameTile(
     ) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(1f)
-                .then(if (shown) Modifier.shadow(14.dp, TileShape, ambientColor = Color.Black, spotColor = Color.Black) else Modifier)
-                .clip(TileShape),
+                .pixelFrame(TileShape, Palette.Ink, shadow = if (shown) 5.dp else 3.dp),
         ) {
             GameArt(
                 coverUrl,

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,6 +61,9 @@ import ovh.verbois.retrohub.ui.components.ConsoleChoiceDialog
 import ovh.verbois.retrohub.ui.components.ConsoleTone
 import ovh.verbois.retrohub.ui.components.GameArt
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
+import ovh.verbois.retrohub.ui.components.OrbitLoader
+import ovh.verbois.retrohub.ui.components.PixelCard
+import ovh.verbois.retrohub.ui.components.pixelFrame
 import ovh.verbois.retrohub.ui.console.kit.ConsoleButton
 import ovh.verbois.retrohub.ui.console.kit.ConsoleSideSheet
 import ovh.verbois.retrohub.ui.console.kit.FocusMemory
@@ -83,6 +85,7 @@ import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.nav.SettingsPage
 import ovh.verbois.retrohub.ui.settings.CheatList
 import ovh.verbois.retrohub.ui.settings.SaveHistory
+import ovh.verbois.retrohub.ui.theme.Palette
 
 /** The main action of the page, whatever the game's state. */
 private data class MainAction(val label: String, val icon: ImageVector, val progress: Float? = null, val enabled: Boolean = true, val run: () -> Unit)
@@ -114,7 +117,7 @@ fun ConsoleGameScreen(controller: UiController, id: String) {
     if (title == null || console == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (online && state.error == null) CircularProgressIndicator(color = Color.White)
+                if (online && state.error == null) OrbitLoader(color = Color.White)
                 Text(
                     state.error ?: if (online) "Chargement…" else "Connectez le téléphone pour ouvrir cette fiche.",
                     style = MaterialTheme.typography.bodyLarge,
@@ -147,7 +150,7 @@ fun ConsoleGameScreen(controller: UiController, id: String) {
                     cover,
                     console,
                     title,
-                    Modifier.width(168.dp).aspectRatio(1f).shadow(18.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)),
+                    Modifier.width(168.dp).aspectRatio(1f).pixelFrame(PixelCard, Palette.Ink, shadow = 5.dp),
                     showTitleOnFallback = false,
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -484,8 +487,8 @@ private fun OptionTile(
 ) {
     FocusSurface(
         onClick,
-        Modifier.size(width = 150.dp, height = 96.dp).remembered(memory, key).testTag("game-option-$key"),
-        shape = RoundedCornerShape(16.dp),
+        Modifier.size(width = 172.dp, height = 96.dp).remembered(memory, key).testTag("game-option-$key"),
+        shape = PixelCard,
         tone = if (danger) Tone.DANGER else Tone.GLASS,
         label = label,
         onFocus = { if (it) onAction(if (key == "fresh" || key == "delete" || key == "update") label else "Ouvrir") },

@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.ui.UiController
+import ovh.verbois.retrohub.ui.components.EmptyState
 import ovh.verbois.retrohub.ui.components.LocalReducedMotion
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
 import ovh.verbois.retrohub.ui.components.gridNavigation
@@ -131,7 +132,7 @@ private fun SearchContent(controller: UiController) {
         )
         if (results.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("Aucun jeu ne correspond à « $query ».", style = MaterialTheme.typography.titleMedium, color = dim)
+                EmptyState("Aucun jeu ne correspond à « $query ».", color = dim)
             }
         } else {
             val grid = rememberLazyGridState()

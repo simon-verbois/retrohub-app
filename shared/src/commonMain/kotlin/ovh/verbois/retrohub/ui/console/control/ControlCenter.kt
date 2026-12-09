@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
@@ -152,7 +153,6 @@ private fun ControlBand(controller: UiController, account: Account) {
     val firstCard = remember { FocusRequester() }
     val mode = LocalInputModeManager.current.inputMode
     val close = { controller.menuOpen = false }
-    val hasCards = controlCards(controller).isNotEmpty()
     ProvideHints(
         Hint(Pad.A, "Choisir"),
         Hint(Pad.B, if (detail != null) "Retour" else "Fermer") { if (detail != null) detail = null else close() },
@@ -162,7 +162,14 @@ private fun ControlBand(controller: UiController, account: Account) {
     var bandLeft by remember { mutableStateOf(0f) }
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        if (mode == InputMode.Keyboard) runCatching { if (hasCards) firstCard.requestFocus() else iconFocus.getValue(lastIcon).requestFocus() }
+        if (mode == InputMode.Keyboard) {
+            // Always start on the first icon (Accueil), never on a card. The band slides in: ask again
+            // for a few frames until the icon is placed and takes the focus.
+            repeat(8) {
+                if (runCatching { iconFocus.getValue(ControlItem.HOME).requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+                withFrameNanos { }
+            }
+        }
     }
     Box(
         Modifier.fillMaxSize().testTag("profile-menu").onPreviewKeyEvent { event ->
@@ -291,6 +298,19 @@ private fun ControlIcon(
     val online by controller.container.platform.online.collectAsState()
     val gamepad by controller.container.platform.gamepadConnected.collectAsState()
     val settings by controller.container.settings.settings.collectAsState()
+    val badge: Pair<String?, Color>? = when (item) {
+        ControlItem.NOTICES -> controller.unreadNotices.takeIf { it > 0 }?.let { it.toString() to ConsoleColors.Selected }
+
+        ControlItem.DOWNLOADS -> downloads.count {
+            it.value is DownloadState.Running
+        }.takeIf { it > 0 }?.let { it.toString() to ConsoleColors.Selected }
+
+        ControlItem.SYNC -> null to profileStatus(sync, online).second
+
+        ControlItem.CONTROLLER -> if (gamepad) null to Palette.Success else null
+
+        else -> null
+    }
     // Icons only; the focused one turns into a white disc with its label above, as on a PS5.
     RoundIcon(
         item.label,
@@ -300,32 +320,31 @@ private fun ControlIcon(
         labelAbove = true,
         highlighted = open,
         onFocus = { if (it) onFocus() },
+        // On the rim of the disc, outside it: inside, its round clip would cut the badge.
+        overlay = {
+            if (badge != null) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).offset(x = (-4).dp, y = 4.dp).clip(CircleShape).background(Palette.Ink)
+                        .padding(2.dp).clip(CircleShape).background(badge.second)
+                        .then(
+                            if (badge.first ==
+                                null
+                            ) {
+                                Modifier.size(10.dp)
+                            } else {
+                                Modifier.heightIn(min = 16.dp).widthIn(min = 16.dp).padding(horizontal = 4.dp)
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    badge.first?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = ConsoleColors.OnSelected) }
+                }
+            }
+        },
     ) {
         when (item) {
             ControlItem.ACCOUNT -> ProfileAvatar(account.username, account.server, account.avatar, Modifier.size(28.dp), showBackground = false)
             else -> Icon(item.icon(settings.audio), null, Modifier.size(22.dp))
-        }
-        val badge: Pair<String?, Color>? = when (item) {
-            ControlItem.NOTICES -> controller.unreadNotices.takeIf { it > 0 }?.let { it.toString() to ConsoleColors.Selected }
-
-            ControlItem.DOWNLOADS -> downloads.count {
-                it.value is DownloadState.Running
-            }.takeIf { it > 0 }?.let { it.toString() to ConsoleColors.Selected }
-
-            ControlItem.SYNC -> null to profileStatus(sync, online).second
-
-            ControlItem.CONTROLLER -> if (gamepad) null to Palette.Success else null
-
-            else -> null
-        }
-        if (badge != null) {
-            Box(
-                Modifier.align(Alignment.TopEnd).padding(2.dp).clip(CircleShape).background(badge.second)
-                    .then(if (badge.first == null) Modifier.size(9.dp) else Modifier.padding(horizontal = 5.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                badge.first?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = ConsoleColors.OnSelected) }
-            }
         }
     }
 }

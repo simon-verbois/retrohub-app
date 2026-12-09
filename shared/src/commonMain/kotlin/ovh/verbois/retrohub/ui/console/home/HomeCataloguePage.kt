@@ -1,0 +1,300 @@
+package ovh.verbois.retrohub.ui.console.home
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
+import ovh.verbois.retrohub.emulation.Consoles
+import ovh.verbois.retrohub.library.DownloadState
+import ovh.verbois.retrohub.ui.UiController
+import ovh.verbois.retrohub.ui.catalogue.CatalogueFilters
+import ovh.verbois.retrohub.ui.catalogue.rememberCatalogueFeed
+import ovh.verbois.retrohub.ui.components.EmptyState
+import ovh.verbois.retrohub.ui.components.LocalScreenActive
+import ovh.verbois.retrohub.ui.components.OrbitLoader
+import ovh.verbois.retrohub.ui.components.PixelCard
+import ovh.verbois.retrohub.ui.components.artworkResource
+import ovh.verbois.retrohub.ui.components.consoleFocus
+import ovh.verbois.retrohub.ui.components.gridNavigation
+import ovh.verbois.retrohub.ui.components.pixelFrame
+import ovh.verbois.retrohub.ui.components.progressiveNavigation
+import ovh.verbois.retrohub.ui.console.kit.ConsoleButton
+import ovh.verbois.retrohub.ui.console.kit.GameTile
+import ovh.verbois.retrohub.ui.icons.Lucide
+import ovh.verbois.retrohub.ui.icons.XmbIcons
+import ovh.verbois.retrohub.ui.nav.Route
+import ovh.verbois.retrohub.ui.theme.Palette
+
+private const val COLUMNS = 6
+
+/** Grid items before the first game tile: the two section titles and the row of console cards. */
+private const val HEADER_ITEMS = 3
+
+/**
+ * The Catalogue page that opens under the categories, like a PS5 hub: « Parcourir par console » as a row of
+ * cards, then « Tous les jeux » as a grid. Closed it only previews the row of cards.
+ */
+@Composable
+internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, open: State<Float>, pageOpen: Boolean, entryFocus: FocusRequester) {
+    val container = controller.container
+    val online by container.platform.online.collectAsState()
+    val library by container.library.games.collectAsState()
+    val downloads by container.downloads.states.collectAsState()
+    val byId = remember(library) { library.associateBy { it.id } }
+    var reload by remember { mutableIntStateOf(0) }
+    val filters = remember { CatalogueFilters() }
+    // The grid is built from the first opening on, so the server is not asked before the player wants it.
+    var wanted by remember { mutableStateOf(false) }
+    if (pageOpen) wanted = true
+    // A screen opened over the home takes the focus: the page behind must not keep it.
+    val focusable = pageOpen && LocalScreenActive.current
+    val feed = rememberCatalogueFeed(container, filters, online && wanted, reload)
+    val gridShown by remember { derivedStateOf { open.value > 0.01f } }
+    var lastCard by remember { mutableIntStateOf(0) }
+    val cards = remember { listOf<String?>(null) + Consoles.all.map { it.id } }
+    val grid = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
+    val tiles = feed.items
+    val navigation = gridNavigation(grid, tiles.size, COLUMNS, HEADER_ITEMS)
+    LaunchedEffect(grid, tiles.size) {
+        snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect {
+            if (it - HEADER_ITEMS >= tiles.size - COLUMNS * 2) feed.more()
+        }
+    }
+    LaunchedEffect(pageOpen) {
+        if (!pageOpen) {
+            grid.scrollToItem(0)
+        }
+    }
+    Box(
+        Modifier.fillMaxSize().testTag("home-catalogue-page")
+            // It follows the header while it opens: read the progress in the layout phase only.
+            .layout { measurable, constraints ->
+                val top = geometry.pageTop(open.value).dp.roundToPx()
+                val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = (constraints.maxHeight - top).coerceAtLeast(0)))
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, top) }
+            }
+            .graphicsLayer { alpha = 0.55f + 0.45f * open.value },
+    ) {
+        LazyVerticalGrid(
+            GridCells.Fixed(COLUMNS),
+            Modifier.fillMaxSize().testTag("home-catalogue-grid").progressiveNavigation(),
+            state = grid,
+            userScrollEnabled = pageOpen,
+            contentPadding = PaddingValues(start = geometry.inset.dp, end = geometry.inset.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle("PARCOURIR PAR CONSOLE", null) }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                LazyRow(
+                    Modifier.fillMaxWidth().testTag("home-catalogue-cards").progressiveNavigation(),
+                    contentPadding = PaddingValues(vertical = 12.dp, horizontal = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    itemsIndexed(cards) { index, id ->
+                        ConsoleCard(
+                            id,
+                            Modifier.then(if (index == lastCard) Modifier.focusRequester(entryFocus) else Modifier)
+                                .then(if (index == 0) Modifier.testTag("home-catalogue-action") else Modifier.testTag("home-catalogue-console-$id"))
+                                .focusProperties { canFocus = focusable }
+                                .onPreviewKeyEvent { event ->
+                                    // Up from the row of cards goes back to the categories.
+                                    if (event.key == Key.DirectionUp && pageOpen) {
+                                        if (event.type == KeyEventType.KeyDown) controller.homeCataloguePage = false
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                },
+                            enabled = pageOpen,
+                            onFocus = { if (it) lastCard = index },
+                            deviceCount = id?.let { console -> library.count { it.console == console && it.downloaded } } ?: 0,
+                        ) {
+                            controller.catalogueConsole = id
+                            controller.nav.go(Route.Catalogue)
+                        }
+                    }
+                }
+            }
+            if (gridShown) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Box(Modifier.graphicsLayer { alpha = open.value }) {
+                        SectionTitle("TOUS LES JEUX", if (feed.loaded && feed.total > 0) groupThousands(feed.total) else null)
+                    }
+                }
+                itemsIndexed(tiles, key = { _, tile -> tile.id }) { index, tile ->
+                    val known = byId[tile.id]
+                    val running = downloads[known?.playGameId] as? DownloadState.Running
+                    GameTile(
+                        tile.title,
+                        tile.console,
+                        tile.coverUrl,
+                        { controller.nav.go(Route.CatalogueGame(tile.id)) },
+                        navigation(index)
+                            .graphicsLayer {
+                                alpha = open.value
+                                translationY = (1f - open.value) * 48.dp.toPx()
+                            }
+                            .testTag("home-catalogue-game-${tile.id}")
+                            .focusProperties { canFocus = focusable }
+                            .onPreviewKeyEvent { event ->
+                                // Up from the first row: the row of cards, as on a PS5 hub. It is scrolled out of the
+                                // grid, so bring it back before giving it the focus.
+                                if (index < COLUMNS && event.key == Key.DirectionUp) {
+                                    if (event.type == KeyEventType.KeyDown) {
+                                        scope.launch {
+                                            grid.scrollToItem(0)
+                                            runCatching { entryFocus.requestFocus() }
+                                        }
+                                    }
+                                    true
+                                } else {
+                                    false
+                                }
+                            },
+                        subtitle = Consoles.name(tile.console),
+                        onDevice = known?.downloaded == true,
+                        favorite = known?.favorite == true,
+                        progress = running?.fraction,
+                    )
+                }
+                when {
+                    !online -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                            EmptyState("Le catalogue s’affiche avec une connexion au serveur.", color = Palette.TextDim)
+                        }
+                    }
+
+                    feed.error != null && tiles.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(24.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(feed.error.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                            ConsoleButton("Réessayer", { reload++ }, icon = Lucide.RefreshCw)
+                        }
+                    }
+
+                    !feed.loaded -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                            OrbitLoader(color = Color.White)
+                        }
+                    }
+
+                    tiles.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                            EmptyState("Aucun jeu sur le serveur.", color = Palette.TextDim)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String, trailing: String?) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = Palette.Text, maxLines = 1)
+        if (trailing != null) Text("· $trailing", style = MaterialTheme.typography.labelLarge, color = Palette.TextDim, maxLines = 1)
+    }
+}
+
+/** A card of the row « Parcourir par console »; [console] null is the whole catalogue. */
+@Composable
+private fun ConsoleCard(console: String?, modifier: Modifier, enabled: Boolean, onFocus: (Boolean) -> Unit, deviceCount: Int, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val name = if (console == null) "Tout voir" else Consoles.name(console)
+    Box(
+        modifier.size(width = 170.dp, height = 104.dp).semantics { contentDescription = name }
+            .consoleFocus(
+                PixelCard,
+                onClick,
+                enabled = enabled,
+                focusScale = 1.1f,
+                highlightFocus = false,
+                bringIntoView = true,
+                onFocus = {
+                    focused = it
+                    onFocus(it)
+                },
+            )
+            .pixelFrame(PixelCard, if (focused) Color.White else Palette.Ink, width = if (focused) 4.dp else 3.dp, shadow = if (focused) 5.dp else 3.dp)
+            .background(Palette.Ink),
+    ) {
+        if (console != null) {
+            Image(painterResource(artworkResource(console)), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Box(Modifier.fillMaxSize().background(Palette.Ink.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+                Icon(XmbIcons.Catalogue, null, Modifier.size(44.dp), tint = Palette.Text)
+            }
+        }
+        Column(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Palette.Ink.copy(alpha = 0.92f))))
+                .padding(start = 10.dp, end = 10.dp, top = 18.dp, bottom = 7.dp),
+        ) {
+            Text(name, style = MaterialTheme.typography.labelMedium, color = Palette.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (deviceCount > 0) {
+                Text("$deviceCount sur l’appareil", style = MaterialTheme.typography.labelSmall, color = Palette.TextDim, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** 21690 → « 21 690 » (non-breaking spaces). */
+private fun groupThousands(value: Int): String = value.toString().reversed().chunked(3).joinToString("\u00A0").reversed()

@@ -58,6 +58,7 @@ import ovh.verbois.retrohub.emulation.PadKey
 import ovh.verbois.retrohub.emulation.Stick
 import ovh.verbois.retrohub.ui.components.consoleButtonSurface
 import ovh.verbois.retrohub.ui.theme.Palette
+import ovh.verbois.retrohub.ui.theme.pixelSp
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -484,7 +485,7 @@ private fun RoundKey(label: String, color: Color, down: Boolean, size: Dp, modif
         Text(
             label,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = if (small) 12.sp else 20.sp,
+                fontSize = pixelSp(if (small) 12f else 20f),
                 fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
             ),
             // White on the key, the button's color on its ring: readable on every game.
@@ -501,7 +502,7 @@ private fun PillKey(label: String, down: Boolean, modifier: Modifier, small: Boo
     ) {
         Text(
             label,
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = if (small) 11.sp else 14.sp),
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = pixelSp(if (small) 11f else 14f)),
             color = if (down) Palette.OnAccent else Color.White,
         )
     }

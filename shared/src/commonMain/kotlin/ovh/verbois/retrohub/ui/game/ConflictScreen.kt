@@ -44,6 +44,7 @@ import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.Badge
 import ovh.verbois.retrohub.ui.components.CenteredMessage
 import ovh.verbois.retrohub.ui.components.GlassButton
+import ovh.verbois.retrohub.ui.components.PixelCard
 import ovh.verbois.retrohub.ui.components.PrimaryButton
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
@@ -180,7 +181,7 @@ private fun VersionCard(
     onChoose: () -> Unit,
     modifier: Modifier,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = PixelCard
     Column(
         modifier.clip(
             shape,

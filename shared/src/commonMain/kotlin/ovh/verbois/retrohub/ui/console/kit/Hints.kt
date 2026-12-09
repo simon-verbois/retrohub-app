@@ -32,6 +32,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -42,8 +43,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
+import ovh.verbois.retrohub.ui.components.PixelChip
+import ovh.verbois.retrohub.ui.components.PixelControl
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
+import ovh.verbois.retrohub.ui.theme.pixelSp
 
 /** Controller buttons shown in the hint bar (Xbox layout, the most common on Android). */
 enum class Pad(val glyph: String, val spoken: String) {
@@ -104,25 +108,32 @@ fun PadGlyph(pad: Pad, modifier: Modifier = Modifier) {
     }
     if (face != null) {
         Box(modifier.size(22.dp).clip(CircleShape).background(face), contentAlignment = Alignment.Center) {
-            Text(pad.glyph, style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold), color = Color.White)
+            Text(pad.glyph, style = MaterialTheme.typography.labelSmall.copy(fontSize = pixelSp(12f), fontWeight = FontWeight.Bold), color = Color.White)
         }
         return
     }
     Box(
-        modifier.heightIn(min = 22.dp).widthIn(min = 22.dp).clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.2f))
+        modifier.heightIn(min = 22.dp).widthIn(min = 22.dp).clip(PixelChip).background(Color.White.copy(alpha = 0.2f))
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         when (pad) {
             Pad.START -> Icon(Lucide.Menu, null, Modifier.size(14.dp), tint = Color.White)
+
             Pad.GUIDE -> Icon(Lucide.House, null, Modifier.size(14.dp), tint = Color.White)
+
             Pad.DPAD -> Icon(Lucide.Move, null, Modifier.size(14.dp), tint = Color.White)
-            else -> Text(pad.glyph, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold), color = Color.White)
+
+            else -> Text(
+                pad.glyph,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = pixelSp(11f), fontWeight = FontWeight.Bold),
+                color = Color.White,
+            )
         }
     }
 }
 
-/** The bottom bar: what each button does here. Tapping a hint performs it. */
+/** What each button does here, as bubbles over the screen (no bar behind). Tapping a hint performs it. */
 @Composable
 fun HintBar(hints: List<Hint>, modifier: Modifier = Modifier) {
     Row(
@@ -132,7 +143,9 @@ fun HintBar(hints: List<Hint>, modifier: Modifier = Modifier) {
     ) {
         hints.forEach { hint ->
             Row(
-                Modifier.clip(RoundedCornerShape(12.dp))
+                Modifier.clip(PixelControl).background(Palette.Ink.copy(alpha = 0.6f))
+                    // Touch only: the controller does the same with the button itself, so a hint never takes the focus.
+                    .focusProperties { canFocus = false }
                     .then(if (hint.action != null) Modifier.clickable(role = Role.Button) { hint.action.invoke() } else Modifier)
                     .semantics(mergeDescendants = true) { contentDescription = "${hint.pad.spoken} : ${hint.label}" }
                     .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -159,7 +172,7 @@ fun StandaloneHints(enabled: Boolean, hints: List<Hint>, content: @Composable ()
         if (shown) {
             HintBar(
                 hints,
-                Modifier.align(Alignment.BottomEnd).fillMaxWidth().background(Palette.SkyLow)
+                Modifier.align(Alignment.BottomEnd).fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .height(HintBarHeight).padding(horizontal = 24.dp),
             )

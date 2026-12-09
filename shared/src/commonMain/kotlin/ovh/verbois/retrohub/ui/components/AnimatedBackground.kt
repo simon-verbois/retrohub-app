@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -48,12 +49,13 @@ import kotlin.math.sin
 private const val FRAME_MS = 1000L / 24
 
 /** Broad translucent wave sheets, rasterized once and moved as alpha masks. */
-private class Ribbon(val amplitude: Float, val seed: Float, val top: Float, val period: Float, val opacity: Float)
+private class Ribbon(val amplitude: Float, val seed: Float, val top: Float, val period: Float, val opacity: Float, val deep: Boolean)
 
+/** The far wave is a light cyan sheet, the near one is darker, so the sky reads as cobalt layers. */
 private val Ribbons =
     listOf(
-        Ribbon(amplitude = 38f, seed = 0.4f, top = 0.34f, period = 80f, opacity = 1f),
-        Ribbon(amplitude = 28f, seed = 2.1f, top = 0.56f, period = 120f, opacity = 0.65f),
+        Ribbon(amplitude = 38f, seed = 0.4f, top = 0.34f, period = 80f, opacity = 1f, deep = false),
+        Ribbon(amplitude = 28f, seed = 2.1f, top = 0.56f, period = 120f, opacity = 0.9f, deep = true),
     )
 
 /** Ruban déjà dessiné, deux écrans de large : une image n’en copie qu’une partie. */
@@ -69,6 +71,7 @@ fun AnimatedBackground(
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
     paused: Boolean = false,
+    orbit: Boolean = false,
 ) {
     val scheme = Palette.scheme
     val geometry = remember { SkyGeometry() }
@@ -105,7 +108,7 @@ fun AnimatedBackground(
             Box(
                 Modifier.fillMaxSize().graphicsLayer {
                     alpha = if (model != null) {
-                        (if (scheme.dark) 0.3f else 0.34f)
+                        (if (scheme.dark) 0.2f else 0.22f)
                     } else if (scheme.dark) {
                         0.16f
                     } else {
@@ -129,7 +132,10 @@ fun AnimatedBackground(
                 val glowB = Brush.radialGradient(listOf(scheme.glowB, Color.Transparent), Offset.Zero, radius * 0.9f)
                 val glowBottom = Brush.radialGradient(listOf(scheme.glowBottom, Color.Transparent), Offset.Zero, radius)
                 val glowAccent = Brush.radialGradient(listOf(accent.copy(alpha = 0.12f), Color.Transparent), Offset.Zero, radius * 0.7f)
-                val white = ColorFilter.tint(Color.White, BlendMode.SrcIn)
+                val light = ColorFilter.tint(scheme.wave, BlendMode.SrcIn)
+                val dark = ColorFilter.tint(scheme.ink, BlendMode.SrcIn)
+                val orbitColor = scheme.neonCyan.copy(alpha = 0.05f)
+                val orbitStroke = Stroke(2.dp.toPx())
                 onDrawBehind {
                     val t = time
                     // Halos : dégradés calculés une fois, seulement déplacés (aller-retour lent, comme rh-glow).
@@ -141,7 +147,20 @@ fun AnimatedBackground(
                         drawCircle(glowAccent, radius * 0.7f, Offset.Zero)
                     }
                     translate(size.width * 0.5f, size.height) { drawCircle(glowBottom, radius, Offset.Zero) }
-                    ribbons.forEach { drawRibbon(it, t, white) }
+                    ribbons.forEach { drawRibbon(it, t, if (it.ribbon.deep) dark else light) }
+                    if (orbit) {
+                        // One very faint ellipse crossing the sky, drifting slowly (5 % alpha: no effect on contrast).
+                        val sway = sin(t * 2 * PI.toFloat() / 90f)
+                        val ellipse = Size(size.width * 1.25f, size.height * 0.42f)
+                        rotate(-16f + sway * 3f, Offset(size.width * 0.5f, size.height * 0.5f)) {
+                            drawOval(
+                                orbitColor,
+                                Offset((size.width - ellipse.width) / 2, size.height * 0.3f + sway * size.height * 0.02f),
+                                ellipse,
+                                style = orbitStroke,
+                            )
+                        }
+                    }
                 }
             },
         )
@@ -171,12 +190,22 @@ private fun prerender(ribbon: Ribbon, size: Size, density: Density, direction: L
     val base = image.height / 2f
     val step = with(density) { 6.dp.toPx() }
     CanvasDrawScope().draw(density, direction, Canvas(image), Size(image.width.toFloat(), image.height.toFloat())) {
+        // The edge climbs in whole pixels (stairs of step x quant), like the pixel-rounded shapes.
+        val quant = with(density) { 3.dp.toPx() }
         val edge = Path()
         var x = 0f
+        var previous = 0f
         while (x <= image.width + step) {
             val u = x / width * 2 * PI.toFloat()
-            val y = base + (ribbon.amplitude * sin(u + ribbon.seed) + ribbon.amplitude * 0.35f * sin(2 * u + ribbon.seed * 2)) * scale
-            if (x == 0f) edge.moveTo(x, y) else edge.lineTo(x, y)
+            val wave = base + (ribbon.amplitude * sin(u + ribbon.seed) + ribbon.amplitude * 0.35f * sin(2 * u + ribbon.seed * 2)) * scale
+            val y = (wave / quant).roundToInt() * quant
+            if (x == 0f) {
+                edge.moveTo(x, y)
+            } else {
+                edge.lineTo(x, previous)
+                edge.lineTo(x, y)
+            }
+            previous = y
             x += step
         }
         val sheet = Path().apply {
@@ -194,9 +223,7 @@ private fun prerender(ribbon: Ribbon, size: Size, density: Density, direction: L
                 1f to Color.Transparent,
             ),
         )
-        for ((widthDp, alpha) in listOf(12f to 0.025f, 6f to 0.04f, 2f to 0.09f)) {
-            drawPath(edge, Color.White.copy(alpha = alpha * ribbon.opacity), style = Stroke(with(density) { widthDp.dp.toPx() }))
-        }
+        drawPath(edge, Color.White.copy(alpha = 0.2f * ribbon.opacity), style = Stroke(with(density) { 2.dp.toPx() }))
     }
     return RibbonImage(image, band, ribbon)
 }

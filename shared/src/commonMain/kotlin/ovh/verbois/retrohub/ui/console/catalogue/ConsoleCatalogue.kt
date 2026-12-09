@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,7 +51,9 @@ import ovh.verbois.retrohub.library.DownloadState
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.catalogue.CatalogueFilters
 import ovh.verbois.retrohub.ui.catalogue.rememberCatalogueFeed
+import ovh.verbois.retrohub.ui.components.EmptyState
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
+import ovh.verbois.retrohub.ui.components.OrbitLoader
 import ovh.verbois.retrohub.ui.components.gridNavigation
 import ovh.verbois.retrohub.ui.components.progressiveNavigation
 import ovh.verbois.retrohub.ui.console.kit.ConsoleButton
@@ -93,7 +94,9 @@ fun ConsoleCatalogue(controller: UiController) {
     val library by container.library.games.collectAsState()
     val downloads by container.downloads.states.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var filters by rememberSaveable(stateSaver = FiltersSaver) { mutableStateOf(CatalogueFilters()) }
+    var filters by rememberSaveable(stateSaver = FiltersSaver) {
+        mutableStateOf(CatalogueFilters(console = controller.catalogueConsole.orEmpty()).also { controller.catalogueConsole = null })
+    }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     var editSearch by remember { mutableIntStateOf(0) }
@@ -206,7 +209,7 @@ fun ConsoleCatalogue(controller: UiController) {
                 }
 
                 current != CatalogueTab.DEVICE && !feed.loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = androidx.compose.ui.graphics.Color.White)
+                    OrbitLoader(color = androidx.compose.ui.graphics.Color.White)
                 }
 
                 tiles.isEmpty() -> Message(
@@ -293,7 +296,7 @@ fun ConsoleCatalogue(controller: UiController) {
 @Composable
 private fun Message(text: String) {
     Box(Modifier.fillMaxSize().padding(horizontal = PageInset), contentAlignment = Alignment.Center) {
-        Text(text, style = MaterialTheme.typography.titleMedium, color = dim)
+        EmptyState(text, color = dim)
     }
 }
 

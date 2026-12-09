@@ -46,9 +46,21 @@ Two entry points know both interfaces and choose one from the orientation: `Retr
   real density (`LocalBaseDensity`). Prefer tiles and side panels over long lists; only open-ended
   lists (saves, notifications, a long settings section) may scroll.
 - **Focus** turns a control white (no outline); a chosen value keeps a cyan mark.
-- **Round icons** (`RoundIcon`) show their label only with the focus, under them (header) or above
-  them (control center).
+- **The landscape home has no header to navigate.** The strip at the top only shows the wordmark, the
+  offline mark, the clock and the battery. Up stops on the category row; search is Y and the control
+  center is the Guide button, both in the hint bar (a tap on a hint performs it).
+- **The landscape home has two horizontal rows** (`HomeLayout`): category chips, then a section title and four covers without text, on the header's left margin. A framed panel on the right holds the selected game's details, shares the selected cover's top and bottom, and has no button: the cover plays, downloads or (long press, Start) opens the options. Up and Down switch rows, Left and Right move inside one.
+- **Round icons** (`RoundIcon`) show their label only with the focus, under them or above them (control
+  center). A badge on a round icon goes in its `overlay` slot, which the round clip does not cut.
 - **Tabs** (`ConsolePage`) switch the content as soon as they get the focus; Up from the content
   returns to the current tab, and new content never takes the focus away from the tabs.
+- **Type** is Departure Mono only, one weight, drawn on an 11 pixel em. The theme builds the text
+  styles from `RetroHubTheme`, and `pixelSnapped` (`ui/theme/PixelType.kt`) puts every size, line
+  height and letter spacing on a whole number of screen pixels per font pixel; the console styles
+  snap again at the scaled density. A text that sets its own size uses `pixelSp(size)`. Never use
+  `FontFamily.Monospace` or a bold weight (nothing is synthesized).
+- **Details** are in `ui/components/PixelDetails.kt`: `OrbitLoader` (loading, never a circular
+  spinner), `BlockProgress` (`ProgressLine`: whole blocks), `EmptyState` and `EmptyCartridge` (every
+  empty list), and `Badge` (pixel chip). `Wordmark` draws the logo in the pixel font.
 - **Text fields** open the keyboard only with A or a tap; the keyboard's « Next » goes on typing in
   the next field.

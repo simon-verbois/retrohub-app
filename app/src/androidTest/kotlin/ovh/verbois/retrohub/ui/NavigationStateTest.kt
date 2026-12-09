@@ -89,7 +89,7 @@ class NavigationStateTest {
         assertEquals(before, rule.onNodeWithTag("home-game-nav-150").fetchSemanticsNode().boundsInRoot)
         assertEquals(Route.Home, controller.nav.current)
         for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
-            instrumentation.sendKeySync(KeyEvent(0, 0, action, KeyEvent.KEYCODE_DPAD_DOWN, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
+            instrumentation.sendKeySync(KeyEvent(0, 0, action, KeyEvent.KEYCODE_DPAD_RIGHT, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
         }
         waitFocused("home-game-nav-151")
         rule.onNodeWithTag("home-game-nav-151").assertIsDisplayed().assertIsFocused()

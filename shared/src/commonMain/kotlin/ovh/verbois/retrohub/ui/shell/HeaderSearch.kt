@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -71,6 +70,7 @@ import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.GameArt
 import ovh.verbois.retrohub.ui.components.GlassPanel
 import ovh.verbois.retrohub.ui.components.LocalNavigationFocus
+import ovh.verbois.retrohub.ui.components.OrbitLoader
 import ovh.verbois.retrohub.ui.components.consoleButtonSurface
 import ovh.verbois.retrohub.ui.components.consoleFocus
 import ovh.verbois.retrohub.ui.icons.Lucide
@@ -214,7 +214,7 @@ internal fun SearchDropdown(controller: UiController, state: HeaderSearchState, 
         Box(Modifier.background(Palette.Deep)) {
             when {
                 results == null -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.size(24.dp), color = Palette.Accent)
+                    OrbitLoader(Modifier.size(24.dp), color = Palette.Accent)
                 }
 
                 results.isEmpty() -> Text("Aucun jeu trouvé", Modifier.padding(16.dp), color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium)

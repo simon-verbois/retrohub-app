@@ -120,6 +120,7 @@ import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.nav.Section
 import ovh.verbois.retrohub.ui.theme.Palette
+import ovh.verbois.retrohub.ui.theme.pixelSp
 import kotlin.time.Clock
 
 internal val Pill = RoundedCornerShape(percent = 50)
@@ -142,8 +143,8 @@ internal fun statusBubbleSize() = with(LocalDensity.current) { 16.sp.toDp() }.pl
 @Composable
 fun StatusPill(platform: Platform, transparent: Boolean = false, compact: Boolean = false) {
     val textStyle = MaterialTheme.typography.labelLarge.copy(
-        fontSize = if (compact) 11.sp else 12.sp,
-        lineHeight = 16.sp,
+        fontSize = pixelSp(if (compact) 11f else 12f),
+        lineHeight = pixelSp(16f),
         fontFeatureSettings = "tnum",
         fontWeight = if (compact) FontWeight.Normal else FontWeight.Bold,
     )

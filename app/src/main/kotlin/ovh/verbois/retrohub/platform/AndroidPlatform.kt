@@ -37,6 +37,7 @@ import ovh.verbois.retrohub.core.DeviceClass
 import ovh.verbois.retrohub.core.Platform
 import ovh.verbois.retrohub.core.PowerStatus
 import ovh.verbois.retrohub.core.TokenVault
+import ovh.verbois.retrohub.core.UpdateInstall
 import ovh.verbois.retrohub.core.sha256
 import ovh.verbois.retrohub.game.GameActivity
 import ovh.verbois.retrohub.game.LaunchPlan
@@ -186,6 +187,16 @@ class AndroidPlatform(private val context: Context) : Platform {
     override fun meteredNetwork(): Boolean = context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
 
     override fun freeBytes(): Long = StatFs(context.filesDir.absolutePath).availableBytes
+
+    override val githubUpdates: Boolean = BuildConfig.GITHUB_UPDATES
+
+    override fun updateFolder(): Path? = AppUpdateInstaller.folder(context).takeIf { githubUpdates }?.toOkioPath()
+
+    override fun installUpdate(apk: Path): UpdateInstall = if (githubUpdates) {
+        AppUpdateInstaller.install(context, apk.toFile())
+    } else {
+        UpdateInstall.FAILED
+    }
 
     override fun openUrl(url: String) {
         context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

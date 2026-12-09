@@ -25,8 +25,9 @@ fun gridVerticalTarget(index: Int, count: Int, columns: Int, down: Boolean): Int
     return (targetRow * columns + index % columns).coerceAtMost(count - 1)
 }
 
+/** [offset] is the number of grid items before the first tile (headers, rows). */
 @Composable
-fun gridNavigation(state: LazyGridState, count: Int, columns: Int): (Int) -> Modifier {
+fun gridNavigation(state: LazyGridState, count: Int, columns: Int, offset: Int = 0): (Int) -> Modifier {
     val scope = rememberCoroutineScope()
     val requesters = remember(count, columns) { mutableMapOf<Int, FocusRequester>() }
     return { index ->
@@ -39,8 +40,8 @@ fun gridNavigation(state: LazyGridState, count: Int, columns: Int): (Int) -> Mod
             val next = gridVerticalTarget(index, count, columns, down) ?: return@onPreviewKeyEvent false
             if (event.type == KeyEventType.KeyDown) {
                 scope.launch {
-                    if (state.layoutInfo.visibleItemsInfo.none { it.index == next }) state.scrollToItem(next)
-                    snapshotFlow { state.layoutInfo.visibleItemsInfo.any { it.index == next } }.first { it }
+                    if (state.layoutInfo.visibleItemsInfo.none { it.index == next + offset }) state.scrollToItem(next + offset)
+                    snapshotFlow { state.layoutInfo.visibleItemsInfo.any { it.index == next + offset } }.first { it }
                     requesters[next]?.requestFocus()
                 }
             }

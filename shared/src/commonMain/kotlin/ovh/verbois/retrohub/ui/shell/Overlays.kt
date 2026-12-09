@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,6 +73,7 @@ import ovh.verbois.retrohub.library.Game
 import ovh.verbois.retrohub.sync.SyncPhase
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
+import ovh.verbois.retrohub.ui.components.OrbitLoader
 import ovh.verbois.retrohub.ui.components.ProfileAvatar
 import ovh.verbois.retrohub.ui.components.consoleButtonSurface
 import ovh.verbois.retrohub.ui.components.consoleFocus
@@ -257,7 +257,7 @@ fun AccountMenu(controller: UiController, account: Account, anchor: Rect? = null
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
                                     if (sync.phase == SyncPhase.SYNCING) {
-                                        CircularProgressIndicator(Modifier.size(20.dp), color = Palette.Text, strokeWidth = 2.dp)
+                                        OrbitLoader(Modifier.size(20.dp), color = Palette.Text)
                                     } else {
                                         Icon(Lucide.RefreshCw, null, Modifier.size(20.dp), tint = Palette.Text)
                                     }

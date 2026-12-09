@@ -238,7 +238,7 @@ class HomePerformanceTest {
                         KeyEvent.ACTION_DOWN,
                         KeyEvent.ACTION_UP,
                     )) {
-                        activity.dispatchKeyEvent(KeyEvent(now, now, action, KeyEvent.KEYCODE_DPAD_DOWN, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
+                        activity.dispatchKeyEvent(KeyEvent(now, now, action, KeyEvent.KEYCODE_DPAD_RIGHT, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
                     }
                 }
                 check(done.await(5, TimeUnit.SECONDS)) { "Focus did not follow selection ${ui.homeGame}" }
@@ -289,8 +289,8 @@ class HomePerformanceTest {
             val targetBefore = ui.homeGame
             instrumentation.runOnMainSync {
                 val now = SystemClock.uptimeMillis()
-                activity.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
-                activity.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_DOWN, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
+                activity.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
+                activity.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
                 activity.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
                 activity.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_A, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
             }
@@ -308,7 +308,7 @@ class HomePerformanceTest {
                     KeyEvent.ACTION_DOWN,
                     KeyEvent.ACTION_UP,
                 )) {
-                    activity.dispatchKeyEvent(KeyEvent(now, now, action, KeyEvent.KEYCODE_DPAD_DOWN, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
+                    activity.dispatchKeyEvent(KeyEvent(now, now, action, KeyEvent.KEYCODE_DPAD_RIGHT, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
                 }
             }
             Thread.sleep(100)

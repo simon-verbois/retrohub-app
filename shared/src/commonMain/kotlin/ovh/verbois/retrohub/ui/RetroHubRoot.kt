@@ -104,6 +104,7 @@ fun RetroHubRoot(container: AppContainer, onExit: () -> Unit = {}, onController:
                         animated = settings.animatedBackground && !settings.reduceMotion && !container.platform.reducedMotion,
                         reducedMotion = settings.reduceMotion || container.platform.reducedMotion,
                         paused = controller.homeMoving,
+                        orbit = controller.nav.current == ovh.verbois.retrohub.ui.nav.Route.Home,
                     )
                     InterfaceStyle(portrait) {
                         if (controller.exitRequested) {
@@ -137,7 +138,18 @@ fun RetroHubRoot(container: AppContainer, onExit: () -> Unit = {}, onController:
                                         container.library.games.first { it.isNotEmpty() }
                                         controller.autoStart()
                                     }
+                                    LaunchedEffect(Unit) { controller.updateOffer = container.updates.releaseToOffer() }
                                     AppShell(controller, state.account) { route -> AppScreen(controller, route) }
+                                    controller.updateOffer?.let { release ->
+                                        ovh.verbois.retrohub.ui.components.ConfirmDialog(
+                                            "Mise à jour disponible",
+                                            "La version ${release.version} est disponible.",
+                                            "Voir",
+                                            onConfirm = { controller.openUpdates() },
+                                            onDismiss = { controller.updateOffer = null },
+                                            dismiss = "Plus tard",
+                                        )
+                                    }
                                     controller.pinRequest?.let { (reason, action) ->
                                         PinDialog(settings.pinHash, reason, onUnlocked = {
                                             controller.pinRequest = null
