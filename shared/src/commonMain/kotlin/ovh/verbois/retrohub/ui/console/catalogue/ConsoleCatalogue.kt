@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +54,6 @@ import ovh.verbois.retrohub.ui.catalogue.CatalogueFilters
 import ovh.verbois.retrohub.ui.catalogue.rememberCatalogueFeed
 import ovh.verbois.retrohub.ui.components.EmptyState
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
-import ovh.verbois.retrohub.ui.components.OrbitLoader
 import ovh.verbois.retrohub.ui.components.gridNavigation
 import ovh.verbois.retrohub.ui.components.progressiveNavigation
 import ovh.verbois.retrohub.ui.console.kit.ConsoleButton
@@ -68,8 +68,10 @@ import ovh.verbois.retrohub.ui.console.kit.OptionRow
 import ovh.verbois.retrohub.ui.console.kit.Pad
 import ovh.verbois.retrohub.ui.console.kit.PadGlyph
 import ovh.verbois.retrohub.ui.console.kit.PageInset
+import ovh.verbois.retrohub.ui.console.kit.PlaceholderTile
 import ovh.verbois.retrohub.ui.console.kit.ProvideHints
 import ovh.verbois.retrohub.ui.console.kit.RestoreFocus
+import ovh.verbois.retrohub.ui.console.kit.appearOnce
 import ovh.verbois.retrohub.ui.console.kit.dim
 import ovh.verbois.retrohub.ui.console.kit.rememberFocusMemory
 import ovh.verbois.retrohub.ui.console.kit.remembered
@@ -208,8 +210,16 @@ fun ConsoleCatalogue(controller: UiController) {
                     ConsoleButton("Réessayer", { refresh++ }, icon = Lucide.RefreshCw)
                 }
 
-                current != CatalogueTab.DEVICE && !feed.loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    OrbitLoader(color = androidx.compose.ui.graphics.Color.White)
+                // Empty covers hold the grid's place while the first page comes, so the page never shows a hole.
+                current != CatalogueTab.DEVICE && !feed.loaded -> LazyVerticalGrid(
+                    GridCells.Fixed(6),
+                    Modifier.fillMaxSize().testTag("catalogue-loading"),
+                    contentPadding = PaddingValues(horizontal = PageInset, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    userScrollEnabled = false,
+                ) {
+                    items(18, key = { "loading-$it" }) { PlaceholderTile() }
                 }
 
                 tiles.isEmpty() -> Message(
@@ -224,10 +234,11 @@ fun ConsoleCatalogue(controller: UiController) {
                     val grid = rememberLazyGridState()
                     val currentTab = LocalCurrentTab.current
                     val columns = 6
-                    val navigation = gridNavigation(grid, tiles.size, columns)
+                    val navigation = gridNavigation(grid, tiles.size, columns, stickyRow = true)
+                    val seen = remember(current, filters.search, filters.console) { HashSet<String>() }
                     LaunchedEffect(grid, tiles.size) {
                         snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect {
-                            if (it >= tiles.size - columns * 2) feed.more()
+                            if (it >= tiles.size - columns * 4) feed.more()
                         }
                     }
                     LazyVerticalGrid(
@@ -245,14 +256,20 @@ fun ConsoleCatalogue(controller: UiController) {
                                 tile.console,
                                 tile.coverUrl,
                                 { openTile(tile.id) },
-                                navigation(index).remembered(memory, tile.id).testTag("catalogue-game-${tile.id}")
+                                navigation(index).appearOnce(seen, tile.id, delayMillis = (index % columns) * 30)
+                                    .remembered(memory, tile.id).testTag("catalogue-game-${tile.id}")
                                     // Up from the first row: the current tab, as on a PS5 hub.
                                     .focusProperties { if (index < columns) up = currentTab ?: searchFocus },
                                 subtitle = Consoles.name(tile.console),
                                 onDevice = tile.onDevice,
                                 favorite = tile.favorite,
                                 progress = running?.fraction,
+                                bringIntoView = false,
                             )
+                        }
+                        // The next page is already on its way: empty covers hold its place at the end.
+                        if (current != CatalogueTab.DEVICE && feed.error == null && tiles.size < feed.total) {
+                            items(columns, key = { "placeholder-$it" }) { PlaceholderTile() }
                         }
                     }
                     RestoreFocus(memory, tiles.first().id)

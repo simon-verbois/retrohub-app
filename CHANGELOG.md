@@ -10,6 +10,33 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.50.4] - 2026-12-10
+
+### Internal
+
+- Updated the Dolphin, Mupen64Plus-Next and PPSSPP cores (and their system assets) to the latest nightlies; the previous lock no longer matched the buildbot, which broke the release build.
+
+## [2026.50.3] - 2026-12-10
+
+### Changed
+
+- After a crash, the report dialog now offers sending the report to your server first, and that button has the focus. Sharing it as a text file stays available below. The server's capabilities are loaded when the dialog opens, so sending is offered even right after launch.
+- Settings (landscape): Right from a section always lands on its first setting and Left returns to the current section, instead of jumping to the nearest row. Each section opens scrolled to the top.
+- The visible consoles are chosen from the Consoles settings page, above the per-console list, as a grid of equal tiles that is easy to move through. They no longer sit in Appearance.
+- Catalogue page of the home: the category chips rise and fade out instead of staying in the header, and the console cards no longer show how many games are on the device.
+- Catalogue grids (landscape) work like a PlayStation library: the selection stays on the same row and the games scroll under it; it only moves down when the end is reached.
+- Opening a console from the Catalogue, or any page, is smoother: the page rises over a home that steps back.
+
+### Fixed
+
+- Settings (landscape): after a touch or a screenshot, the next button press no longer sends the focus back to the first section.
+- Catalogue: the games are fetched as soon as the Catalogue chip rests, and a console's first games are fetched while its card is selected, so pages open already filled. Empty covers hold the place of pages still loading, and new covers rise into place.
+- Catalogue: the next page is requested earlier while scrolling, so the end of the list rarely shows a gap.
+
+### Internal
+
+- Problem reports keep the uncaught exception of a game crash even if the report itself cannot be written, and add the Android exit description.
+
 ## [2026.50.2] - 2026-12-09
 
 ### Changed

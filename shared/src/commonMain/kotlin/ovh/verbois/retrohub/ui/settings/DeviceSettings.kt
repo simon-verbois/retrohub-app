@@ -1,8 +1,6 @@
 package ovh.verbois.retrohub.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,7 +76,6 @@ import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.ChoiceRow
 import ovh.verbois.retrohub.ui.components.ConfirmDialog
 import ovh.verbois.retrohub.ui.components.DialogField
-import ovh.verbois.retrohub.ui.components.FilterChip
 import ovh.verbois.retrohub.ui.components.FormDialog
 import ovh.verbois.retrohub.ui.components.GroupDivider
 import ovh.verbois.retrohub.ui.components.NavigationRow
@@ -93,7 +90,6 @@ import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.nav.Section
 import ovh.verbois.retrohub.ui.theme.Palette
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppearancePage(controller: UiController) {
     val repo = controller.container.settings
@@ -132,16 +128,6 @@ internal fun AppearancePage(controller: UiController) {
         SwitchRow("Relancer le dernier jeu", settings.startOnLastGame, { v ->
             repo.update { it.copy(startOnLastGame = v) }
         }, stringResource(Res.string.setting_start_last_description), Lucide.Play)
-    }
-    SectionLabel("Consoles affichées")
-    Text("Choisissez les consoles visibles à l’accueil.", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Consoles.all.forEach { spec ->
-            val shown = spec.id !in settings.hiddenConsoles
-            FilterChip(spec.shortName, shown, {
-                repo.update { it.copy(hiddenConsoles = if (shown) it.hiddenConsoles + spec.id else it.hiddenConsoles - spec.id) }
-            }, dot = Color(spec.color))
-        }
     }
 }
 

@@ -3,8 +3,14 @@ package ovh.verbois.retrohub.ui.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -17,9 +23,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.emulation.BootMode
@@ -42,9 +62,12 @@ import ovh.verbois.retrohub.resources.console_orientation_description
 import ovh.verbois.retrohub.resources.console_widescreen_description
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.ChoiceRow
+import ovh.verbois.retrohub.ui.components.ConsoleTone
 import ovh.verbois.retrohub.ui.components.FilterChip
+import ovh.verbois.retrohub.ui.components.FocusFill
 import ovh.verbois.retrohub.ui.components.GlassButton
 import ovh.verbois.retrohub.ui.components.GroupDivider
+import ovh.verbois.retrohub.ui.components.LocalConsoleStyle
 import ovh.verbois.retrohub.ui.components.NavigationRow
 import ovh.verbois.retrohub.ui.components.SectionLabel
 import ovh.verbois.retrohub.ui.components.SettingRow
@@ -60,6 +83,7 @@ import ovh.verbois.retrohub.ui.theme.Palette
 internal fun ConsolesPage(controller: UiController) {
     val settings by controller.container.settings.settings.collectAsState()
     val cores = remember { controller.container.platform.availableCores() }
+    VisibleConsoles(controller)
     Consoles.all.groupBy { it.generation }.toSortedMap().forEach { (generation, consoles) ->
         SectionLabel("Génération $generation")
         SettingsGroup {
@@ -95,6 +119,77 @@ internal fun ConsolesPage(controller: UiController) {
                 ) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(Color(spec.color)))
                 }
+            }
+        }
+    }
+}
+
+/** Which consoles the home shows: a grid of equal tiles in the console look, so every direction has a neighbour. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun VisibleConsoles(controller: UiController) {
+    val repo = controller.container.settings
+    val settings by repo.settings.collectAsState()
+    val toggle = { id: String, shown: Boolean ->
+        repo.update { it.copy(hiddenConsoles = if (shown) it.hiddenConsoles + id else it.hiddenConsoles - id) }
+    }
+    SectionLabel("Consoles affichées")
+    if (!LocalConsoleStyle.current) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Consoles.all.forEach { spec ->
+                val shown = spec.id !in settings.hiddenConsoles
+                FilterChip(spec.shortName, shown, { toggle(spec.id, shown) }, dot = Color(spec.color))
+            }
+        }
+        return
+    }
+    val columns = 4
+    val tiles = remember { List(Consoles.all.size) { FocusRequester() } }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Consoles.all.chunked(columns).forEachIndexed { rowIndex, row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEachIndexed { column, spec ->
+                    val index = rowIndex * columns + column
+                    val shown = spec.id !in settings.hiddenConsoles
+                    FocusFill(
+                        { toggle(spec.id, shown) },
+                        Modifier.weight(1f).heightIn(min = 42.dp).focusRequester(tiles[index]).onKeyEvent { event ->
+                            // Left and Right stay on the row; Left from the first tile goes back to the section list.
+                            val target = when (event.key) {
+                                Key.DirectionLeft -> if (column == 0) return@onKeyEvent false else index - 1
+                                Key.DirectionRight -> if (column == row.lastIndex) null else index + 1
+                                else -> return@onKeyEvent false
+                            }
+                            if (event.type == KeyEventType.KeyDown && target != null) runCatching { tiles[target].requestFocus() }
+                            true
+                        }.semantics {
+                            role = Role.Checkbox
+                            toggleableState = ToggleableState(shown)
+                        },
+                        rest = if (shown) ConsoleTone.Selected else ConsoleTone.Rest,
+                        restContent = if (shown) ConsoleTone.OnSelected else Color.White,
+                        role = Role.Checkbox,
+                        focusScale = 1.03f,
+                        frame = true,
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                spec.shortName,
+                                Modifier.weight(1f),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (shown) Icon(Lucide.Check, null, Modifier.size(16.dp))
+                        }
+                    }
+                }
+                // A short last row keeps the same tile width.
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

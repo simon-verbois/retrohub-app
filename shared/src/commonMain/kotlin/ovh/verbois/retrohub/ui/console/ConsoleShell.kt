@@ -1,6 +1,7 @@
 package ovh.verbois.retrohub.ui.console
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -100,8 +101,10 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
             controller.searching -> 0.15f
             else -> 1f
         },
-        tween(if (reduced) 0 else 160),
+        tween(if (reduced) 0 else 200),
     )
+    // The home steps back while a page rises over it.
+    val homeScale by animateFloatAsState(if (page) 0.96f else 1f, tween(if (reduced) 0 else 320, easing = FastOutSlowInEasing))
     var lastPage by remember { mutableStateOf<Route>(Route.Settings()) }
     SideEffect { if (page) lastPage = route }
     val shownPage = if (page) route else lastPage
@@ -182,7 +185,13 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
             },
         ) {
             CompositionLocalProvider(LocalScreenActive provides active) {
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = homeOpacity }) {
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        alpha = homeOpacity
+                        scaleX = homeScale
+                        scaleY = homeScale
+                    },
+                ) {
                     // Same side margins as the wordmark above, so everything on the home shares one left edge.
                     Box(Modifier.fillMaxSize().windowInsetsPadding(headerInsets).padding(bottom = if (showHints) HintBarHeight else 0.dp)) {
                         content(Route.Home)
@@ -207,8 +216,12 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
             AnimatedVisibility(
                 page,
                 Modifier.fillMaxSize(),
-                enter = fadeIn(tween(if (reduced) 0 else 180)) + scaleIn(tween(if (reduced) 0 else 200), initialScale = 0.97f),
-                exit = fadeOut(tween(if (reduced) 0 else 120)) + scaleOut(tween(if (reduced) 0 else 140), targetScale = 0.97f),
+                enter = fadeIn(tween(if (reduced) 0 else 240, delayMillis = if (reduced) 0 else 40)) +
+                    slideInVertically(tween(if (reduced) 0 else 340, easing = FastOutSlowInEasing)) { it / 12 } +
+                    scaleIn(tween(if (reduced) 0 else 340, easing = FastOutSlowInEasing), initialScale = 0.98f),
+                exit = fadeOut(tween(if (reduced) 0 else 140)) +
+                    slideOutVertically(tween(if (reduced) 0 else 220, easing = FastOutSlowInEasing)) { it / 16 } +
+                    scaleOut(tween(if (reduced) 0 else 220), targetScale = 0.98f),
             ) {
                 Box(
                     Modifier.fillMaxSize().testTag("home-overlay").pointerInput(Unit) { detectTapGestures { } }.windowInsetsPadding(WindowInsets.safeDrawing),

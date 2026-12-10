@@ -24,15 +24,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -40,12 +42,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.ConsoleTone
@@ -97,9 +100,25 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
     var visited by rememberSaveable { mutableStateOf(false) }
     var inDetail by remember { mutableStateOf(false) }
     val memory = rememberFocusMemory()
-    val focus = LocalFocusManager.current
     val backToList = {
         runCatching { memory.requester(section.name).requestFocus() }
+        Unit
+    }
+    // Entering a section always lands on its first setting, never on whichever row is nearest.
+    val detailFocus = remember { FocusRequester() }
+    val enterDetail = {
+        runCatching { detailFocus.requestFocus() }
+        Unit
+    }
+    // A touch (a screenshot gesture, a tap) clears the focus, and the next key then lands on the first section.
+    // That cold focus is not a choice: it sends the player back to where they were.
+    val cold = remember { ColdFocus() }
+    val scope = rememberCoroutineScope()
+    val restore = {
+        scope.launch {
+            withFrameNanos { }
+            if (cold.inDetail) enterDetail() else backToList()
+        }
         Unit
     }
     ProvideHints(
@@ -108,9 +127,37 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
         Hint(Pad.B, "Retour") { if (inDetail) backToList() else controller.back() },
     )
     ConsolePage("Paramètres", Modifier.testTag("console-settings")) {
-        Row(Modifier.fillMaxSize().padding(start = PageInset - 12.dp, end = PageInset), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        Row(
+            Modifier.fillMaxSize().padding(start = PageInset - 12.dp, end = PageInset).onFocusChanged {
+                cold.has = it.hasFocus
+                if (it.hasFocus) {
+                    cold.had = true
+                } else if (cold.had) {
+                    // Moving between the list and the settings briefly reports no focus: only a lasting loss counts.
+                    scope.launch {
+                        withFrameNanos { }
+                        withFrameNanos { }
+                        if (!cold.has) {
+                            cold.had = false
+                            cold.lost = true
+                        }
+                    }
+                }
+            },
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
+        ) {
             Column(
-                Modifier.width(270.dp).fillMaxHeight().verticalScroll(rememberScrollState()).focusGroup().padding(vertical = 2.dp),
+                Modifier.width(270.dp).fillMaxHeight().verticalScroll(rememberScrollState())
+                    .onKeyEvent { event ->
+                        // Stacked rows share their edges, so the geometric search cannot be trusted for Right.
+                        if (event.key == Key.DirectionRight) {
+                            if (event.type == KeyEventType.KeyDown) enterDetail()
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    .focusGroup().padding(vertical = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 ConsoleSettingsSections.forEach { (target, label, icon) ->
@@ -118,13 +165,23 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
                     FocusSurface(
                         {
                             section = target
-                            focus.moveFocus(FocusDirection.Right)
+                            enterDetail()
                         },
                         // Short rows: the twelve sections fit the screen, like the PS5 settings list.
                         Modifier.fillMaxWidth().heightIn(min = 29.dp).remembered(memory, target.name).testTag("settings-section-${target.name.lowercase()}"),
                         tone = Tone.QUIET,
                         focusScale = 1.02f,
-                        onFocus = { if (it) section = target },
+                        onFocus = {
+                            if (it) {
+                                if (cold.lost) {
+                                    cold.lost = false
+                                    restore()
+                                } else {
+                                    cold.inDetail = false
+                                    section = target
+                                }
+                            }
+                        },
                     ) { focused ->
                         Row(
                             Modifier.padding(horizontal = 12.dp, vertical = 3.dp),
@@ -141,9 +198,26 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
                     }
                 }
             }
-            Column(
+            Box(
                 Modifier.weight(1f).fillMaxHeight()
-                    .onFocusChanged { inDetail = it.hasFocus }
+                    .focusRequester(detailFocus)
+                    .onFocusChanged {
+                        inDetail = it.hasFocus
+                        if (it.hasFocus) {
+                            cold.inDetail = true
+                            cold.lost = false
+                        }
+                    }
+                    .focusGroup()
+                    .onKeyEvent { event ->
+                        // Left that no setting used (a slider, a tile row) goes back to the current section.
+                        if (event.key == Key.DirectionLeft) {
+                            if (event.type == KeyEventType.KeyDown) backToList()
+                            true
+                        } else {
+                            false
+                        }
+                    }
                     .onPreviewKeyEvent { event ->
                         if (inDetail && (event.key == Key.ButtonB || event.key == Key.Escape)) {
                             if (event.type == KeyEventType.KeyUp) backToList()
@@ -151,11 +225,17 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
                         } else {
                             false
                         }
-                    }
-                    .controllerVerticalScroll(rememberScrollState()).padding(bottom = 24.dp, top = 4.dp).widthIn(max = 860.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    },
             ) {
-                SettingsPageBody(controller, section, console)
+                // A fresh column per section: its scroll position never leaks into the next section.
+                key(section) {
+                    Column(
+                        Modifier.fillMaxSize().controllerVerticalScroll(rememberScrollState()).padding(bottom = 24.dp, top = 4.dp).widthIn(max = 860.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SettingsPageBody(controller, section, console)
+                    }
+                }
             }
         }
     }
@@ -171,6 +251,14 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
             visited = true
         }
     }
+}
+
+/** Where the focus was when a touch cleared it, so the next key can put it back. */
+private class ColdFocus {
+    var has = false
+    var had = false
+    var lost = false
+    var inDetail = false
 }
 
 /** A settings page reached from a section (one console, its buttons, the changelog…), full screen. */

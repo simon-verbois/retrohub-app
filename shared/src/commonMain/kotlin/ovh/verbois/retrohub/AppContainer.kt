@@ -133,20 +133,23 @@ class AppContainer(val platform: Platform, val database: AppDatabase, val clock:
         downloads.backgroundLauncher = { id, title -> platform.startBackgroundDownload(id, title) }
     }
 
+    /** Server version and capabilities, at most every 15 minutes; the last known status is kept offline. */
+    suspend fun refreshServerStatus(force: Boolean = false) {
+        val server = account.server ?: return
+        if (!force && statusServer == server && statusCheckedAt != null && (clock.now() - statusCheckedAt!!).inWholeMinutes < 15) return
+        try {
+            serverStatus.value = api.status(server)
+            statusServer = server
+            statusCheckedAt = clock.now()
+        } catch (error: ovh.verbois.retrohub.api.ApiException) { /* Keep the last known version. */ }
+    }
+
     /** Après chaque synchro : compte, version du serveur, favoris à télécharger, place à libérer. */
     private suspend fun afterSync() {
         try {
             preferences.pull()
         } catch (error: ovh.verbois.retrohub.api.ApiException) { /* Retry at the next sync. */ }
-        account.server?.let { server ->
-            if (statusServer != server || statusCheckedAt == null || (clock.now() - statusCheckedAt!!).inWholeMinutes >= 15) {
-                try {
-                    serverStatus.value = api.status(server)
-                    statusServer = server
-                    statusCheckedAt = clock.now()
-                } catch (error: ovh.verbois.retrohub.api.ApiException) { /* Keep the last known version. */ }
-            }
-        }
+        refreshServerStatus()
         try {
             account.refreshAvatar(serverStatus.value?.features?.contains(ovh.verbois.retrohub.api.FEATURE_ACCOUNT_AVATARS) == true)
         } catch (error: ovh.verbois.retrohub.api.ApiException) { /* Preserve the cached profile until the next sync. */ }

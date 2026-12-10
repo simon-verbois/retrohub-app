@@ -710,6 +710,11 @@ body limit, twenty reports per account and thirty-day retention. Account-scoped 
 and deletion are available. The technical diagnostic route is unchanged. The app already
 selects this route when the capability is advertised and keeps its sharing fallback.
 
+Central view (2026-12-10): administrators read every account's reports, with account and device,
+through `GET /admin/bug-reports` (web administration, Reports tab) and delete one through
+`DELETE /admin/bug-reports/{user_id}/{device_id}/{id}`. The app's contract is unchanged. After a
+crash the dialog offers sending to the server first; sharing a text file is the secondary choice.
+
 ## PSP integration (2026-11-22)
 
 19. [x] **PlayStation Portable through PPSSPP.** The server registers `psp` / `ppsspp`,

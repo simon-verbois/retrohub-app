@@ -15,7 +15,11 @@ import kotlinx.serialization.Serializable
 import ovh.verbois.retrohub.AppContainer
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.CatalogueGame
+import ovh.verbois.retrohub.api.CataloguePage
 import ovh.verbois.retrohub.api.CatalogueQuery
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /** Catalogue filters, independent of paging (saved with the screen). */
 @Serializable
@@ -32,6 +36,44 @@ data class CatalogueFilters(
     val active: Boolean get() = console.isNotBlank() || language.isNotBlank() || source.isNotBlank() || genre.isNotBlank() || year != null
 
     fun query(page: Int, preferFrench: Boolean) = CatalogueQuery(search, console, language, installed, source, genre, year, sort, page, preferFrench)
+}
+
+/**
+ * Pages already fetched, kept for a short while: the player resting on a console card warms its first page,
+ * so the catalogue of that console opens with its games already there.
+ */
+object CataloguePrefetch {
+    private class Entry(val page: CataloguePage, val at: TimeMark)
+
+    private val pages = LinkedHashMap<CatalogueQuery, Entry>()
+    private val lifetime = 45.seconds
+
+    internal fun take(query: CatalogueQuery): CataloguePage? {
+        val entry = pages[query] ?: return null
+        if (entry.at.elapsedNow() > lifetime) {
+            pages.remove(query)
+            return null
+        }
+        return entry.page
+    }
+
+    internal fun put(query: CatalogueQuery, page: CataloguePage) {
+        pages.remove(query)
+        pages[query] = Entry(page, TimeSource.Monotonic.markNow())
+        while (pages.size > 8) pages.remove(pages.keys.first())
+    }
+
+    fun clear() = pages.clear()
+
+    /** Fetches the first page of [filters] in the background; a failure is simply not kept. */
+    suspend fun warm(container: AppContainer, filters: CatalogueFilters) {
+        val query = filters.query(1, container.settings.settings.value.preferFrench)
+        if (take(query) != null) return
+        try {
+            put(query, container.api.catalogue(query))
+        } catch (_: ApiException) {
+        }
+    }
 }
 
 /** Server catalogue pages, appended as the player scrolls. */
@@ -70,7 +112,8 @@ class CatalogueFeed {
         loading = true
         error = null
         try {
-            val result = container.api.catalogue(filters.query(number, container.settings.settings.value.preferFrench))
+            val query = filters.query(number, container.settings.settings.value.preferFrench)
+            val result = CataloguePrefetch.take(query) ?: container.api.catalogue(query).also { CataloguePrefetch.put(query, it) }
             val known = items.mapTo(HashSet()) { it.id }
             items.addAll(result.items.filter { it.id !in known })
             total = result.total
@@ -90,10 +133,15 @@ class CatalogueFeed {
 @Composable
 fun rememberCatalogueFeed(container: AppContainer, filters: CatalogueFilters, online: Boolean, refresh: Int): CatalogueFeed {
     val feed = remember { CatalogueFeed() }
+    val lastSearch = remember { arrayOf<String?>(null) }
     LaunchedEffect(filters, online, refresh) {
         feed.reset()
         if (!online) return@LaunchedEffect
-        delay(250)
+        // Only typing is debounced: opening a page or choosing a filter asks the server at once.
+        val typing = lastSearch[0] != null && lastSearch[0] != filters.search
+        lastSearch[0] = filters.search
+        if (refresh > 0) CataloguePrefetch.clear()
+        if (typing) delay(250)
         snapshotFlow { feed.requested }.collect { feed.load(container, filters, it) }
     }
     return feed

@@ -1,5 +1,6 @@
 package ovh.verbois.retrohub.ui.console.kit
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -65,6 +66,8 @@ fun GameTile(
     progress: Float? = null,
     onLongClick: (() -> Unit)? = null,
     onFocus: (Boolean) -> Unit = {},
+    /** A grid that scrolls the selection itself (the PS5 way) turns this off. */
+    bringIntoView: Boolean = true,
 ) {
     var focused by remember { mutableStateOf(false) }
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
@@ -79,6 +82,7 @@ fun GameTile(
             onClick,
             focusScale = 1.07f,
             highlightFocus = false,
+            bringIntoView = bringIntoView,
             onLongClick = onLongClick,
             onFocus = {
                 focused = it
@@ -134,5 +138,40 @@ fun GameTile(
                 }
             }
         }
+    }
+}
+
+/** An empty cover that breathes while its games are being fetched, so a page never appears out of nothing. */
+@Composable
+fun PlaceholderTile(modifier: Modifier = Modifier) {
+    val reduced = LocalReducedMotion.current
+    val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "placeholder")
+    val alpha by pulse.animateFloat(
+        0.35f,
+        0.6f,
+        androidx.compose.animation.core.infiniteRepeatable(tween(900), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "placeholder-alpha",
+    )
+    Box(
+        modifier.fillMaxWidth().aspectRatio(1f).pixelFrame(TileShape, Palette.Ink.copy(alpha = 0.5f), shadow = 0.dp)
+            .background(Palette.Ink.copy(alpha = if (reduced) 0.45f else alpha)),
+    )
+}
+
+/**
+ * A tile rises and fades in the first time it appears; one that comes back into view after a scroll, or
+ * that was already seen, stays still. [seen] holds the ids already shown by the grid.
+ */
+@Composable
+fun Modifier.appearOnce(seen: MutableSet<String>, key: String, delayMillis: Int = 0): Modifier {
+    val reduced = LocalReducedMotion.current
+    val fresh = remember { !reduced && seen.add(key) }
+    val progress = remember { androidx.compose.animation.core.Animatable(if (fresh) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (fresh) progress.animateTo(1f, tween(260, delayMillis, androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    return graphicsLayer {
+        alpha = progress.value
+        translationY = (1f - progress.value) * 32.dp.toPx()
     }
 }

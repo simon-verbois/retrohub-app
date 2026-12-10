@@ -44,7 +44,7 @@ class ReportDialogTest {
         }
         container.reportRequest.value = reportId
         rule.setContent { RetroHubTheme { ReportDialogs(container) } }
-        rule.onNodeWithText("Partager le rapport complet").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Partager en fichier texte").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Envoyer le rapport").assertDoesNotExist()
         rule.onNodeWithText("Envoyer le diagnostic").assertDoesNotExist()
         rule.onNodeWithText("Voir le rapport").performScrollTo().performClick()

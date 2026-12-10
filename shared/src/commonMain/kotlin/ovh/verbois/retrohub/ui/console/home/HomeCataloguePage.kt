@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -54,16 +55,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.library.DownloadState
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.catalogue.CatalogueFilters
+import ovh.verbois.retrohub.ui.catalogue.CataloguePrefetch
 import ovh.verbois.retrohub.ui.catalogue.rememberCatalogueFeed
 import ovh.verbois.retrohub.ui.components.EmptyState
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
-import ovh.verbois.retrohub.ui.components.OrbitLoader
 import ovh.verbois.retrohub.ui.components.PixelCard
 import ovh.verbois.retrohub.ui.components.artworkResource
 import ovh.verbois.retrohub.ui.components.consoleFocus
@@ -72,12 +74,20 @@ import ovh.verbois.retrohub.ui.components.pixelFrame
 import ovh.verbois.retrohub.ui.components.progressiveNavigation
 import ovh.verbois.retrohub.ui.console.kit.ConsoleButton
 import ovh.verbois.retrohub.ui.console.kit.GameTile
+import ovh.verbois.retrohub.ui.console.kit.PlaceholderTile
+import ovh.verbois.retrohub.ui.console.kit.appearOnce
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.icons.XmbIcons
 import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.theme.Palette
 
 private const val COLUMNS = 6
+
+/** How long the Catalogue chip must rest before its games are fetched. */
+private const val PREFETCH_MS = 200L
+
+/** How long a console card must rest before its first page is fetched. */
+private const val CARD_REST_MS = 350L
 
 /** Grid items before the first game tile: the two section titles and the row of console cards. */
 private const val HEADER_ITEMS = 3
@@ -95,9 +105,14 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
     val byId = remember(library) { library.associateBy { it.id } }
     var reload by remember { mutableIntStateOf(0) }
     val filters = remember { CatalogueFilters() }
-    // The grid is built from the first opening on, so the server is not asked before the player wants it.
+    // The server is asked once the player rests on the Catalogue (not while passing over it), so the games are
+    // already there when the page opens.
     var wanted by remember { mutableStateOf(false) }
     if (pageOpen) wanted = true
+    LaunchedEffect(Unit) {
+        delay(PREFETCH_MS)
+        wanted = true
+    }
     // A screen opened over the home takes the focus: the page behind must not keep it.
     val focusable = pageOpen && LocalScreenActive.current
     val feed = rememberCatalogueFeed(container, filters, online && wanted, reload)
@@ -107,10 +122,18 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
     val grid = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val tiles = feed.items
-    val navigation = gridNavigation(grid, tiles.size, COLUMNS, HEADER_ITEMS)
+    val navigation = gridNavigation(grid, tiles.size, COLUMNS, HEADER_ITEMS, stickyRow = true)
+    val seen = remember { HashSet<String>() }
     LaunchedEffect(grid, tiles.size) {
         snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect {
-            if (it - HEADER_ITEMS >= tiles.size - COLUMNS * 2) feed.more()
+            if (it - HEADER_ITEMS >= tiles.size - COLUMNS * 4) feed.more()
+        }
+    }
+    // Resting on a console card fetches its games, so its catalogue opens already filled.
+    LaunchedEffect(lastCard, pageOpen) {
+        if (pageOpen && lastCard > 0) {
+            delay(CARD_REST_MS)
+            CataloguePrefetch.warm(container, CatalogueFilters(console = cards[lastCard].orEmpty()))
         }
     }
     LaunchedEffect(pageOpen) {
@@ -161,7 +184,6 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                                 },
                             enabled = pageOpen,
                             onFocus = { if (it) lastCard = index },
-                            deviceCount = id?.let { console -> library.count { it.console == console && it.downloaded } } ?: 0,
                         ) {
                             controller.catalogueConsole = id
                             controller.nav.go(Route.Catalogue)
@@ -184,6 +206,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                         tile.coverUrl,
                         { controller.nav.go(Route.CatalogueGame(tile.id)) },
                         navigation(index)
+                            .appearOnce(seen, tile.id, delayMillis = (index % COLUMNS) * 30)
                             .graphicsLayer {
                                 alpha = open.value
                                 translationY = (1f - open.value) * 48.dp.toPx()
@@ -209,7 +232,12 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                         onDevice = known?.downloaded == true,
                         favorite = known?.favorite == true,
                         progress = running?.fraction,
+                        bringIntoView = false,
                     )
+                }
+                // The next page is already on its way: empty covers hold its place, so nothing pops in at the end.
+                if (online && feed.error == null && tiles.isNotEmpty() && tiles.size < feed.total) {
+                    items(COLUMNS, key = { "placeholder-$it" }) { PlaceholderTile(Modifier.graphicsLayer { alpha = open.value }) }
                 }
                 when {
                     !online -> item(span = { GridItemSpan(maxLineSpan) }) {
@@ -229,11 +257,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                         }
                     }
 
-                    !feed.loaded -> item(span = { GridItemSpan(maxLineSpan) }) {
-                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                            OrbitLoader(color = Color.White)
-                        }
-                    }
+                    !feed.loaded -> items(COLUMNS * 2, key = { "loading-$it" }) { PlaceholderTile(Modifier.graphicsLayer { alpha = open.value }) }
 
                     tiles.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
                         Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -256,7 +280,7 @@ private fun SectionTitle(title: String, trailing: String?) {
 
 /** A card of the row « Parcourir par console »; [console] null is the whole catalogue. */
 @Composable
-private fun ConsoleCard(console: String?, modifier: Modifier, enabled: Boolean, onFocus: (Boolean) -> Unit, deviceCount: Int, onClick: () -> Unit) {
+private fun ConsoleCard(console: String?, modifier: Modifier, enabled: Boolean, onFocus: (Boolean) -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val name = if (console == null) "Tout voir" else Consoles.name(console)
     Box(
@@ -289,9 +313,6 @@ private fun ConsoleCard(console: String?, modifier: Modifier, enabled: Boolean, 
                 .padding(start = 10.dp, end = 10.dp, top = 18.dp, bottom = 7.dp),
         ) {
             Text(name, style = MaterialTheme.typography.labelMedium, color = Palette.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (deviceCount > 0) {
-                Text("$deviceCount sur l’appareil", style = MaterialTheme.typography.labelSmall, color = Palette.TextDim, maxLines = 1)
-            }
         }
     }
 }

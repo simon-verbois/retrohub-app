@@ -277,8 +277,8 @@ fun ConsoleHome(controller: UiController) {
         }
         Box(
             Modifier.fillMaxWidth().height(geometry.categoryHeight.dp).offset(y = (geometry.categoryCenter - geometry.categoryHeight / 2).dp)
-                .testTag("home-categories").pointerInput(model.columns, active, geometry.categoryPitch) {
-                    if (!active) return@pointerInput
+                .testTag("home-categories").pointerInput(model.columns, active, pageOpen, geometry.categoryPitch) {
+                    if (!active || pageOpen) return@pointerInput
                     var drag = 0f
                     detectHorizontalDragGestures(onDragStart = { drag = 0f }) { change, delta ->
                         change.consume()
@@ -314,7 +314,7 @@ fun ConsoleHome(controller: UiController) {
                             .consoleFocus(RoundedCornerShape(0.dp), {
                                 if (!chosen) controller.selectHomeColumn(item.key)
                                 if (item.key == "catalogue") controller.homeCataloguePage = true else controller.homeCategoryLane = false
-                            }, enabled = active, highlightFocus = false, focusScale = 1f, bringIntoView = false),
+                            }, enabled = active && !pageOpen, highlightFocus = false, focusScale = 1f, bringIntoView = false),
                         contentAlignment = Alignment.Center,
                     ) {
                         val icon = when {
@@ -329,7 +329,9 @@ fun ConsoleHome(controller: UiController) {
                                     val size = scale.value * geometry.chipScale(open.value)
                                     scaleX = size
                                     scaleY = size
-                                    alpha = geometry.chipAlpha(geometry.categoryCenterX(index, categoryPosition.value, open.value), open.value)
+                                    // The chips rise with the page and fade out on the way: the Catalogue page has no use for them.
+                                    alpha = geometry.chipAlpha(geometry.categoryCenterX(index, categoryPosition.value, open.value), open.value) *
+                                        (1f - open.value * 1.6f).coerceIn(0f, 1f)
                                 }
                                 .pixelFrame(
                                     PixelChip,
@@ -341,7 +343,12 @@ fun ConsoleHome(controller: UiController) {
                         ) {
                             Icon(icon, null, Modifier.size(geometry.categoryIconSize.dp), tint = if (chosen) Palette.Ink else Palette.TextDim)
                         }
-                        if (chosen) Box(Modifier.align(Alignment.TopEnd).size(8.dp).background(Palette.NeonCyan))
+                        if (chosen) {
+                            Box(
+                                Modifier.align(Alignment.TopEnd).size(8.dp).graphicsLayer { alpha = (1f - open.value * 1.6f).coerceIn(0f, 1f) }
+                                    .background(Palette.NeonCyan),
+                            )
+                        }
                     }
                 }
             }

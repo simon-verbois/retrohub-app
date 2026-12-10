@@ -225,7 +225,9 @@ class AndroidReports(private val context: Context) : ReportCapture {
                         previous.report.copy(
                             kind = "game_crash",
                             prompt = true,
-                            logs = sanitizeLog(readLog() + "\nAndroid exit reason=${exit?.reason}, signal=${exit?.status}"),
+                            logs = sanitizeLog(
+                                readLog() + "\nAndroid exit reason=${exit?.reason}, signal=${exit?.status}, description=${exit?.description.orEmpty()}",
+                            ),
                             diagnostic = previous.report.diagnostic?.copy(outcome = "process_death"),
                         ),
                     )
@@ -242,11 +244,13 @@ class AndroidReports(private val context: Context) : ReportCapture {
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
                 synchronized(this) {
-                    ensureInitialized()
                     // Exception messages may contain credentials. Only class and stack locations survive.
                     val trace = generateSequence(error) { it.cause }.take(5).joinToString("\n") { cause ->
                         cause.javaClass.name + "\n" + cause.stackTrace.take(40).joinToString("\n") { "at $it" }
                     }
+                    // Written first: if the report below fails, the next launch still finds the trace in the journal.
+                    if (active != null) appendLog(sanitizeLog("uncaught on ${thread.name}\n$trace"))
+                    ensureInitialized()
                     val game = active?.report
                     val report = game ?: LocalReport(
                         Uuid.random().toString(),
@@ -280,7 +284,7 @@ class AndroidReports(private val context: Context) : ReportCapture {
         val process = runCatching {
             ProcessBuilder(
                 "logcat", "-v", "brief", "-T", "1", "--pid=${Process.myPid()}",
-                "LibretroDroid:V", "libretrodroid:V", "Dolphin:V", "libc:F", "*:S",
+                "LibretroDroid:V", "libretrodroid:V", "Dolphin:V", "libc:F", "AndroidRuntime:E", "DEBUG:F", "*:S",
             ).redirectErrorStream(true).start()
         }.getOrNull() ?: return
         logger = process

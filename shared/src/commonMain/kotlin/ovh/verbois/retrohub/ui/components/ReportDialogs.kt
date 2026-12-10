@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,8 @@ fun ReportDialogs(container: AppContainer) {
     val visible = reports.filter { it.owner == null || it.owner == owner }
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
+    // A crash right after launch can open this dialog before the first sync: load the server's capabilities.
+    LaunchedEffect(status == null, auth) { if (status == null) container.refreshServerStatus() }
     if (request == "history") {
         val close = { container.reportRequest.value = null }
         ModalPanel(
@@ -146,6 +149,7 @@ private fun ReportDialog(
     var error by remember(report.id) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val first = remember { FocusRequester() }
+    val sendFocus = remember { FocusRequester() }
     val full = FEATURE_BUG_REPORTS in features
     val canSend = signedIn && (full || (FEATURE_DIAGNOSTICS in features && report.diagnostic != null))
     val send: () -> Unit = {
@@ -162,12 +166,19 @@ private fun ReportDialog(
     }
     val dismissLabel = if (report.prompt) "Ignorer" else "Fermer"
     val sendAction = !report.sent && report.approved == null && canSend
+    // The server's capabilities may arrive after the dialog opened: sending is then the default choice.
+    LaunchedEffect(sendAction) {
+        if (sendAction) {
+            kotlinx.coroutines.delay(150)
+            runCatching { sendFocus.requestFocus() }
+        }
+    }
     ModalPanel(
         reportLabel(report),
         onDismiss,
         Modifier.testTag("report-dialog"),
         maxWidth = 600.dp,
-        initialFocus = first,
+        initialFocus = if (sendAction) sendFocus else first,
         footer = {
             if (sendAction) {
                 ActionButtons(
@@ -176,6 +187,7 @@ private fun ReportDialog(
                     secondary = dismissLabel,
                     onSecondary = { if (!busy) onDismiss() },
                     loading = busy,
+                    primaryModifier = Modifier.focusRequester(sendFocus),
                 )
             } else {
                 GlassButton(dismissLabel, onDismiss, enabled = !busy)
@@ -184,7 +196,11 @@ private fun ReportDialog(
     ) {
         Text(
             if (report.prompt) {
-                "Un arrêt inattendu a été détecté. Envoyer un rapport ?"
+                if (sendAction) {
+                    "Un arrêt inattendu a été détecté. Envoyer le rapport à votre serveur ?"
+                } else {
+                    "Un arrêt inattendu a été détecté."
+                }
             } else {
                 "${reportStatus(report).replaceFirstChar {
                     it.uppercase()
@@ -195,7 +211,12 @@ private fun ReportDialog(
         if (!report.sent && report.approved == null) {
             Text(
                 when {
-                    !canSend -> "Ce serveur ne reçoit pas encore ce rapport. Vous pouvez le partager."
+                    !canSend ->
+                        if (signedIn) {
+                            "Ce serveur ne reçoit pas encore ce rapport. Vous pouvez le partager."
+                        } else {
+                            "Connectez-vous pour envoyer ce rapport. Vous pouvez aussi le partager."
+                        }
 
                     full -> "Envoi à votre serveur : informations techniques, journal filtré et description. Aucun envoi sans votre accord."
 
@@ -233,7 +254,7 @@ private fun ReportDialog(
                 color = Palette.TextDim,
             )
         }
-        ConsoleMenuItem("Partager le rapport complet", { if (!busy) onShare(description) }, icon = ovh.verbois.retrohub.ui.icons.Lucide.Share2, enabled = !busy)
+        ConsoleMenuItem("Partager en fichier texte", { if (!busy) onShare(description) }, icon = ovh.verbois.retrohub.ui.icons.Lucide.Share2, enabled = !busy)
         ConsoleMenuItem("Supprimer de l’appareil", {
             if (!busy) onDelete()
         }, icon = ovh.verbois.retrohub.ui.icons.Lucide.Trash2, tint = Palette.Danger, enabled = !busy)
