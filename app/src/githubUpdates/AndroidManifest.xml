@@ -6,6 +6,11 @@
             android:name="ovh.verbois.retrohub.platform.UpdateFileProvider"
             android:authorities="${applicationId}.updates"
             android:exported="false"
-            android:grantUriPermissions="true" />
+            android:grantUriPermissions="true">
+            <!-- getUriForFile reads the shared folders from here; the constructor argument alone is not enough. -->
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_file_paths" />
+        </provider>
     </application>
 </manifest>

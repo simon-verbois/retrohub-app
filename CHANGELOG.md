@@ -10,6 +10,13 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.50.8] - 2026-12-11
+
+### Fixed
+
+- Updating from GitHub: the Install button opens the system installer again instead of failing with "L’installation n’a pas pu démarrer".
+- The release notes of an available update are shown as a readable list, and the update button goes under the message on narrow screens.
+
 ## [2026.50.7] - 2026-12-11
 
 ### Changed

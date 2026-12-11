@@ -345,16 +345,26 @@ fun MessageBanner(text: String, kind: MessageKind = MessageKind.INFO, modifier: 
             MessageKind.WARNING -> Lucide.TriangleAlert
             MessageKind.ERROR -> Lucide.CircleAlert
         }
-    Row(
-        modifier.clip(
-            RoundedCornerShape(16.dp),
-        ).background(color.copy(alpha = 0.12f)).border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(16.dp)).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(icon, null, Modifier.size(20.dp), tint = color)
-        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        action?.invoke()
+    val frame = modifier.clip(
+        RoundedCornerShape(16.dp),
+    ).background(color.copy(alpha = 0.12f)).border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(16.dp)).padding(14.dp)
+    BoxWithConstraints(frame) {
+        // A wide button next to a short column squeezes the text to a few letters per line: stack it below.
+        if (action != null && maxWidth < 560.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(icon, null, Modifier.size(20.dp), tint = color)
+                    Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                }
+                Box(Modifier.align(Alignment.End)) { action() }
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(icon, null, Modifier.size(20.dp), tint = color)
+                Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                action?.invoke()
+            }
+        }
     }
 }
 

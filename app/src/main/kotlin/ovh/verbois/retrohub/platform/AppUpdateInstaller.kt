@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.util.Log
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import ovh.verbois.retrohub.core.UpdateInstall
@@ -15,13 +16,17 @@ import java.io.File
  * reachable in any other build.
  */
 internal object AppUpdateInstaller {
+    private const val TAG = "RetroHubUpdate"
+
     /** The folder the file provider shares (res/xml/update_file_paths.xml). */
     fun folder(context: Context): File = File(context.cacheDir, "updates")
 
     /** Never throws: a missing installer, a refused URI or a SecurityException is a [UpdateInstall.FAILED] the player can retry. */
     fun install(context: Context, apk: File): UpdateInstall = try {
         start(context, apk)
-    } catch (_: Exception) {
+    } catch (error: Exception) {
+        // Only the exception type and message: the cause is otherwise invisible to the player and to us.
+        Log.w(TAG, "The update installer could not start", error)
         UpdateInstall.FAILED
     }
 

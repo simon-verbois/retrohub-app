@@ -141,7 +141,9 @@ private fun UpdatesGroup(controller: UiController) {
                     }
                 }
                 state.progress?.takeIf { state.stage == UpdateStage.DOWNLOADING }?.let { ProgressLine(it, Modifier.fillMaxWidth()) }
-                if (release.notes.isNotBlank()) Text(release.notes, style = MaterialTheme.typography.bodySmall, color = Palette.TextDim, maxLines = 14)
+                // The release notes are Markdown sections ("### Changed", "- item"), shown like the Nouveautés page.
+                val notes = remember(release) { if (release.notes.isBlank()) emptyList() else parseChangelog("## [${release.version}]\n${release.notes}") }
+                if (notes.isNotEmpty()) ChangelogContent(notes)
             }
 
         else -> Unit
