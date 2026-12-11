@@ -63,7 +63,8 @@ class ControllerStatusTest {
             Gamepad(bus).use { gamepad ->
                 rule.waitUntil(5_000) { input.inputDeviceIds.any { input.getInputDevice(it)?.name == "RetroHub test controller" } }
                 rule.waitUntil(2_000) { platform.gamepadConnected.value }
-                rule.onNodeWithContentDescription("Manette connectée").assertIsDisplayed()
+                // The test controller reports no battery: nothing shows in the header.
+                rule.onNodeWithTag("header-controller", useUnmergedTree = true).assertDoesNotExist()
                 assertEquals(status, rule.onNodeWithTag("header-status").fetchSemanticsNode().id)
                 rule.waitUntil(2_000) {
                     runCatching { rule.onNodeWithText("Commencer").fetchSemanticsNode().config[SemanticsProperties.Focused] }.getOrDefault(false)
@@ -100,7 +101,7 @@ class ControllerStatusTest {
         rule.setContent { RetroHubTheme { StatusPill(source, transparent = true, compact = true) } }
         rule.onNodeWithTag("header-controller", useUnmergedTree = true).assertDoesNotExist()
         connected.value = true
-        rule.onNodeWithContentDescription("Manette connectée").assertIsDisplayed()
+        rule.onNodeWithTag("header-controller", useUnmergedTree = true).assertDoesNotExist()
         fun battery(percent: Int, charging: Boolean = false) {
             snapshot.set(PowerStatus(BatteryLevel(81), listOf(ControllerBattery("Manette test", BatteryLevel(percent, charging)))))
         }

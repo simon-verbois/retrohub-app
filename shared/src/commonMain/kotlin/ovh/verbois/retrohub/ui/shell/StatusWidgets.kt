@@ -207,16 +207,14 @@ fun StatusPill(platform: Platform, transparent: Boolean = false, compact: Boolea
                 maxLines = 1,
             )
         }
-        if (gamepad) {
-            val controller = power.controllers.firstOrNull()
+        // The controller shows only with its level: Android does not report one for every controller, and an icon alone says nothing.
+        val controller = power.controllers.firstOrNull()
+        if (gamepad && controller != null) {
             Box(Modifier.width(1.dp).height(14.dp).background(Palette.Line))
             Row(
                 Modifier.testTag("header-controller").semantics(mergeDescendants = true) {
-                    contentDescription = if (controller == null) {
-                        "Manette connectée"
-                    } else {
+                    contentDescription =
                         "Batterie de ${controller.name} : ${controller.level.percent} %" + if (controller.level.charging) ", en charge" else ""
-                    }
                 },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -225,17 +223,9 @@ fun StatusPill(platform: Platform, transparent: Boolean = false, compact: Boolea
                     Lucide.Gamepad2,
                     null,
                     Modifier.size(14.dp),
-                    tint = if (controller != null &&
-                        controller.level.percent <= 20
-                    ) {
-                        Palette.Warning
-                    } else {
-                        Palette.Text
-                    },
+                    tint = if (controller.level.percent <= 20) Palette.Warning else Palette.Text,
                 )
-                if (controller != null) {
-                    Text("${controller.level.percent} %", style = if (compact) textStyle else MaterialTheme.typography.labelMedium, maxLines = 1)
-                }
+                Text("${controller.level.percent} %", style = if (compact) textStyle else MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
     }

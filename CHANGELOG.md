@@ -10,6 +10,20 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.50.9] - 2026-12-11
+
+### Changed
+
+- Catalogue of the home: below the first row the selection keeps its place on the screen and the games scroll under it, as in the Catalogue.
+
+- The moon of the sky no longer has a checkered halo around it.
+- The header shows the controller only when Android reports its battery level; without one, the icon alone is gone.
+
+### Fixed
+
+- GameCube: Dolphin no longer closes with an out-of-memory error when it resumes or saves its automatic state. Large saved states are now read and written without being copied several times in memory, and the app may use more memory.
+- Catalogue: with a controller, the selected row no longer creeps up under the header a little more at each press of Down and ends up cut off. It stays on the same row of the screen, including with fast presses and when going back up.
+
 ## [2026.50.8] - 2026-12-11
 
 ### Fixed

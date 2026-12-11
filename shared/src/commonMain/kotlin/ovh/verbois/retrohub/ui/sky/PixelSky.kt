@@ -128,10 +128,9 @@ private class Grid(val cell: Float, val cols: Int, val rows: Int, val originY: I
         val shade = Color(0xFFD5E2F6).copy(alpha = visible)
         val crater = Color(0xFFB3C6E6).copy(alpha = visible)
         val glint = Color.White.copy(alpha = visible)
-        val halo = Color(0xFFBFD9FF).copy(alpha = 0.11f * visible)
         val radius = MOON_RADIUS
         fun inside(dx: Int, dy: Int) = dx * dx + dy * dy <= radius * radius + radius
-        val reach = radius + 4
+        val reach = radius + 1
         for (dy in -reach..reach) {
             for (dx in -reach..reach) {
                 val x = cx + dx
@@ -146,8 +145,6 @@ private class Grid(val cell: Float, val cols: Int, val rows: Int, val originY: I
                         else -> body
                     }
                     fill(x, y, 1, 1, color)
-                } else if (dx * dx + dy * dy <= (radius + 3) * (radius + 3) && (x + y) % 2 == 0) {
-                    fill(x, y, 1, 1, halo)
                 }
             }
         }

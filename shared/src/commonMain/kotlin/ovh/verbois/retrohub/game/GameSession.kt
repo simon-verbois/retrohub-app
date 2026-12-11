@@ -20,7 +20,9 @@ import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import ovh.verbois.retrohub.core.AppClock
+import ovh.verbois.retrohub.core.readBytes
 import ovh.verbois.retrohub.core.sha256
+import ovh.verbois.retrohub.core.writeBytes
 import ovh.verbois.retrohub.data.LocalSave
 import ovh.verbois.retrohub.data.PlaySessionEntity
 import ovh.verbois.retrohub.emulation.DUALSHOCK
@@ -93,7 +95,7 @@ class GameSession(
         applyCheats(plan.cheats)
         plan.statePath?.let { path ->
             val file = path.toPath()
-            val data = withContext(io) { if (fs.exists(file)) fs.read(file) { readByteArray() } else null }
+            val data = withContext(io) { if (fs.exists(file)) fs.readBytes(file) else null }
             if (data != null) {
                 val loaded = engine.loadState(data)
                 if (loaded && plan.notice == null) flash("Reprise de votre dernière partie")
@@ -207,7 +209,7 @@ class GameSession(
                 flash("Cette sauvegarde vient d’une autre version du jeu. Mettez le jeu à jour pour la retrouver.")
                 return@withLock false
             }
-            val ok = engine.loadState(fs.read(file) { readByteArray() })
+            val ok = engine.loadState(fs.readBytes(file))
             flash(if (ok) "Emplacement $slot chargé" else "Cette sauvegarde ne se charge pas avec cette version du jeu.")
             ok
         }
@@ -269,7 +271,7 @@ class GameSession(
         }
         preservePrevious(kind, slot)
         val temporary = target.parent!! / (target.name + ".tmp")
-        fs.write(temporary) { write(data) }
+        fs.writeBytes(temporary, data)
         if (state.value.failed) {
             fs.delete(temporary)
             return false

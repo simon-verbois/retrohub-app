@@ -128,7 +128,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
     val grid = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val tiles = feed.items
-    val navigation = gridNavigation(grid, tiles.size, COLUMNS, HEADER_ITEMS, keepView = true)
+    val navigation = gridNavigation(grid, tiles.size, COLUMNS, HEADER_ITEMS, stickyRow = true)
     val seen = remember { HashSet<String>() }
     LaunchedEffect(grid, tiles.size) {
         snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect {
@@ -250,7 +250,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                         subtitle = Consoles.name(tile.console),
                         // Coming down from the console cards, or back up to the first row, the grid locks on its title:
                         // « Tous les jeux » at the top, the covers rows aligned under it, like a finger swipe would leave it.
-                        // It then stays still while the selection moves between the rows in view.
+                        // Below the first row the selection keeps its screen row and the games scroll under it, as in the Catalogue.
                         onFocus = { gained ->
                             if (gained && controller.nav.contentRoute == Route.Home) {
                                 lastTile = tile.id
