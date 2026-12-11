@@ -30,7 +30,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,14 +38,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -130,10 +126,8 @@ fun SetupWizard(container: AppContainer, username: String) {
     val advance: () -> Unit = {
         if (step == 0) {
             repo.update {
-                it.copy(
-                    hideTouchWithGamepad = style != PlayStyle.TOUCH,
-                    hints = if (style == PlayStyle.GAMEPAD) HintsMode.ALWAYS else HintsMode.AUTO,
-                )
+                // The button hints are always shown by default, whatever the play style.
+                it.copy(hideTouchWithGamepad = style != PlayStyle.TOUCH, hints = HintsMode.ALWAYS)
             }
         }
         if (step < steps - 1) {
@@ -144,7 +138,7 @@ fun SetupWizard(container: AppContainer, username: String) {
     }
     run {
         BoxWithConstraints(
-            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Palette.SkyTop, Palette.SkyLow)))
+            Modifier.fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing).onKeyEvent { event ->
                     when {
                         step > 0 && event.key in listOf(Key.ButtonB, Key.Escape) -> {

@@ -66,6 +66,14 @@ enum class ThemeMode(val label: String) {
     DARK("Sombre"),
 }
 
+/** What the background sky shows: the real sun and moon of the device's place and time, or a fixed day or night. */
+@Serializable
+enum class SkyMode(val label: String) {
+    AUTO("Automatique"),
+    DAY("Jour"),
+    NIGHT("Nuit"),
+}
+
 @Serializable
 enum class TouchPreset(val label: String) {
     COMFORT("Confort"),
@@ -216,13 +224,14 @@ data class AppSettings(
     val performance: PerformanceProfile = PerformanceProfile.BALANCED,
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val animatedBackground: Boolean = true,
+    val skyMode: SkyMode = SkyMode.AUTO,
     val reduceMotion: Boolean = false,
     val haptics: Boolean = true,
     val touchOpacity: Float = 0.6f,
     val touchScale: Float = 1f,
     val touchPreset: TouchPreset = TouchPreset.COMFORT,
     val hideTouchWithGamepad: Boolean = true,
-    val hints: HintsMode = HintsMode.AUTO,
+    val hints: HintsMode = HintsMode.ALWAYS,
     /** Partagé avec le compte (préférence auto_save_seconds du web). */
     val autoSaveSeconds: Int = 60,
     val resumeLastState: Boolean = true,

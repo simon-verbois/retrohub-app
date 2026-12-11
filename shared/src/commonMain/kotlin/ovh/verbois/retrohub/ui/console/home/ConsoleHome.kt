@@ -12,6 +12,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -33,20 +35,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import ovh.verbois.retrohub.library.DownloadState
-import ovh.verbois.retrohub.ui.Backdrop
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.*
 import ovh.verbois.retrohub.ui.console.kit.Hint
 import ovh.verbois.retrohub.ui.console.kit.Pad
 import ovh.verbois.retrohub.ui.console.kit.ProvideHints
-import ovh.verbois.retrohub.ui.console.xmbHalo
 import ovh.verbois.retrohub.ui.home.*
 import ovh.verbois.retrohub.ui.icons.ConsoleIcons
 import ovh.verbois.retrohub.ui.icons.Lucide
@@ -55,7 +52,6 @@ import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.theme.Palette
 import kotlin.math.abs
 
-private const val PREVIEW_DELAY_MS = 420L
 internal const val HOME_MOVE_MS = 80
 private const val PAGE_MOVE_MS = 260
 internal data class HomeScene(val column: HomeColumn, val selectedIndex: Int)
@@ -120,16 +116,6 @@ fun ConsoleHome(controller: UiController) {
             Hint(Pad.GUIDE, "Menu") { controller.menuOpen = true },
         ).toTypedArray(),
     )
-    // PS5: the background takes the focused game's art only once the focus rests (never during a fast
-    // scroll); while moving, the previous background stays.
-    LaunchedEffect(column.key, game?.id, game?.remote?.coverUrl) {
-        if (game == null) {
-            controller.backdrop = Backdrop(null, column.console)
-        } else {
-            delay(PREVIEW_DELAY_MS)
-            controller.backdrop = Backdrop(game.remote.coverUrl, game.console)
-        }
-    }
     LaunchedEffect(column.key, game?.id, categoryLane, pageOpen, active, inputMode, windowFocused) {
         if ((ownsFocus || inputMode == InputMode.Keyboard) && active && windowFocused && !controller.searching && !controller.menuOpen &&
             controller.nav.contentRoute == Route.Home
@@ -295,6 +281,8 @@ fun ConsoleHome(controller: UiController) {
             for ((index, item) in model.columns.withIndex()) {
                 key(item.key) {
                     val chosen = item.key == column.key
+                    // White means focus. Once the focus is down in the covers, the chosen console keeps a cyan frame instead.
+                    val focusedChip = chosen && (catalogue || categoryLane || game == null)
                     val scale = animateFloatAsState(if (chosen) HomeLayout.SELECTED_BOX_RATIO else 1f, tween(if (reduced) 0 else HOME_MOVE_MS))
                     Box(
                         Modifier.offset {
@@ -335,13 +323,28 @@ fun ConsoleHome(controller: UiController) {
                                 }
                                 .pixelFrame(
                                     PixelChip,
-                                    if (chosen) Color.White else Color.White.copy(alpha = 0.18f),
+                                    when {
+                                        focusedChip -> Color.White
+                                        chosen -> Palette.NeonCyan
+                                        else -> Color.White.copy(alpha = 0.18f)
+                                    },
                                     shadow = if (chosen && categoryLane) 3.dp else 0.dp,
                                 )
-                                .background(if (chosen) Color.White else Palette.Ink.copy(alpha = 0.35f)),
+                                .background(if (focusedChip) Color.White else Palette.Ink.copy(alpha = if (chosen) 0.55f else 0.35f)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(icon, null, Modifier.size(geometry.categoryIconSize.dp), tint = if (chosen) Palette.Ink else Palette.TextDim)
+                            Icon(
+                                icon,
+                                null,
+                                Modifier.size(geometry.categoryIconSize.dp),
+                                tint = if (focusedChip) {
+                                    Palette.Ink
+                                } else if (chosen) {
+                                    Color.White
+                                } else {
+                                    Palette.TextDim
+                                },
+                            )
                         }
                         if (chosen) {
                             Box(

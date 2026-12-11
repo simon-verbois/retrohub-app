@@ -61,12 +61,6 @@ internal fun AboutPage(controller: UiController) {
     }
     if (container.updates.enabled) UpdatesGroup(controller)
     SettingsGroup {
-        SettingRow(
-            "RetroHub",
-            subtitle = "Version ${platform.appVersion}" + if (level == UpdateLevel.NONE && android?.latestVersion != null) " · à jour" else "",
-            icon = Lucide.Gamepad2,
-        )
-        GroupDivider()
         NavigationRow("Nouveautés", Lucide.Sparkles, { controller.nav.go(Route.Settings(SettingsPage.CHANGELOG)) }, "Consulte les changements par version.")
         GroupDivider()
         SettingRow(
@@ -85,6 +79,14 @@ internal fun AboutPage(controller: UiController) {
             GroupDivider()
             NavigationRow("Rapports enregistrés", Lucide.FileText, { container.reportRequest.value = "history" }, "Retrouve vos rapports sur cet appareil.")
         }
+    }
+    // What is only read, away from the options the controller moves through.
+    SettingsGroup {
+        SettingRow(
+            "RetroHub",
+            subtitle = "Version ${platform.appVersion}" + if (level == UpdateLevel.NONE && android?.latestVersion != null) " · à jour" else "",
+            icon = Lucide.Gamepad2,
+        )
         GroupDivider()
         SettingRow(
             "Licences",
@@ -118,6 +120,7 @@ private fun UpdatesGroup(controller: UiController) {
                         state.problem == UpdateProblem.INSTALL -> "L’installation n’a pas pu démarrer. Réessayez."
                         state.problem == UpdateProblem.NETWORK -> "Le téléchargement a échoué. Vérifiez la connexion."
                         state.stage == UpdateStage.NEEDS_PERMISSION -> "Autorisez RetroHub à installer des applications, puis revenez ici."
+                        state.downloaded -> "La version ${release.version} est téléchargée."
                         else -> "La version ${release.version} est disponible."
                     },
                     if (state.problem != null) MessageKind.ERROR else MessageKind.INFO,
@@ -126,7 +129,11 @@ private fun UpdatesGroup(controller: UiController) {
                         PrimaryButton("Annuler", { updates.cancel() }, icon = Lucide.X, height = 44.dp)
                     } else {
                         PrimaryButton(
-                            if (state.stage == UpdateStage.NEEDS_PERMISSION) "Réessayer" else "Télécharger et installer",
+                            when {
+                                state.stage == UpdateStage.NEEDS_PERMISSION -> "Réessayer"
+                                state.downloaded -> "Installer"
+                                else -> "Télécharger et installer"
+                            },
                             { updates.install() },
                             icon = Lucide.Download,
                             height = 44.dp,

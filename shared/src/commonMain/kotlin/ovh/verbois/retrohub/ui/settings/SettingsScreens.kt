@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import ovh.verbois.retrohub.core.UpdateLevel
 import ovh.verbois.retrohub.core.updateLevel
 import ovh.verbois.retrohub.emulation.Consoles
-import ovh.verbois.retrohub.ui.Backdrop
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.GameArt
@@ -71,7 +69,6 @@ fun coreLabel(core: String): String = when (core) {
 @Composable
 fun SettingsScreen(controller: UiController, page: SettingsPage, console: String?) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(page) { if (controller.portrait) controller.backdrop = Backdrop(null, console?.takeIf { Consoles[it] != null }) }
     val title =
         when {
             page == SettingsPage.CONSOLE && console != null -> Consoles.name(console)

@@ -10,11 +10,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import ovh.verbois.retrohub.emulation.ThemeMode
 
@@ -25,10 +22,6 @@ data class SkyScheme(
     val skyTop: Color,
     val skyMid: Color,
     val skyLow: Color,
-    val glowTop: Color,
-    val glowA: Color,
-    val glowB: Color,
-    val glowBottom: Color,
     val text: Color,
     val textDim: Color,
     val textFaint: Color,
@@ -68,10 +61,6 @@ val LightSky =
         skyTop = Color(0xFF0862E4),
         skyMid = Color(0xFF055CE9),
         skyLow = Color(0xFF1036DF),
-        glowTop = Color(0xFF055CE9),
-        glowA = Color(0x0C00F9FF),
-        glowB = Color(0x0C009FFD),
-        glowBottom = Color(0x60041653),
         text = Color(0xFFFFFFFF),
         textDim = Color(0xFFF6F8FF),
         textFaint = Color(0xFFEEF2FF),
@@ -109,10 +98,6 @@ val DarkSky =
         skyTop = Color(0xFF1036DF),
         skyMid = Color(0xFF0A2080),
         skyLow = Color(0xFF041653),
-        glowTop = Color(0xFF0B2E85),
-        glowA = Color(0x1400D6FC),
-        glowB = Color(0x10009FFD),
-        glowBottom = Color(0x8C020B2E),
         text = Color(0xFFFFFFFF),
         textDim = Color(0xFFE6ECFF),
         textFaint = Color(0xFFC9D4FA),
@@ -151,7 +136,6 @@ val DarkSky =
 object Palette {
     var scheme by mutableStateOf(LightSky)
 
-    val SkyTop get() = scheme.skyTop
     val SkyMid get() = scheme.skyMid
     val SkyLow get() = scheme.skyLow
     val Background get() = scheme.skyMid

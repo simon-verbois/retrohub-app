@@ -12,8 +12,7 @@ class ThemeContrastTest {
     @Test
     fun normalAndSecondaryTextStayReadableOnBothColoredSkiesAndPanels() {
         for (scheme in listOf(LightSky, DarkSky)) {
-            val peakGlow = scheme.glowB.compositeOver(scheme.glowA.compositeOver(scheme.glowTop))
-            val backgrounds = listOf(scheme.skyTop, scheme.skyMid, scheme.skyLow, peakGlow, scheme.deep, scheme.field.compositeOver(peakGlow))
+            val backgrounds = listOf(scheme.skyTop, scheme.skyMid, scheme.skyLow, scheme.deep, scheme.field.compositeOver(scheme.skyMid))
             for (text in listOf(scheme.text, scheme.textDim, scheme.textFaint)) {
                 assertTrue(text.alpha == 1f, "Secondary text must remain opaque")
                 backgrounds.forEach { assertContrast(text, it, 4.5f) }

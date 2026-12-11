@@ -69,6 +69,7 @@ import ovh.verbois.retrohub.ui.components.LocalScreenActive
 import ovh.verbois.retrohub.ui.components.PixelCard
 import ovh.verbois.retrohub.ui.components.artworkResource
 import ovh.verbois.retrohub.ui.components.consoleFocus
+import ovh.verbois.retrohub.ui.components.focusRoom
 import ovh.verbois.retrohub.ui.components.gridNavigation
 import ovh.verbois.retrohub.ui.components.pixelFrame
 import ovh.verbois.retrohub.ui.components.progressiveNavigation
@@ -163,8 +164,9 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
             item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle("PARCOURIR PAR CONSOLE", null) }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 LazyRow(
-                    Modifier.fillMaxWidth().testTag("home-catalogue-cards").progressiveNavigation(),
-                    contentPadding = PaddingValues(vertical = 12.dp, horizontal = 6.dp),
+                    // The focused card grows by 10%: the row reaches past the page margin so the frame is never cut.
+                    Modifier.fillMaxWidth().focusRoom(10.dp).testTag("home-catalogue-cards").progressiveNavigation(),
+                    contentPadding = PaddingValues(vertical = 12.dp, horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     itemsIndexed(cards) { index, id ->
@@ -229,6 +231,13 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                                 }
                             },
                         subtitle = Consoles.name(tile.console),
+                        // Coming down from the console cards, the grid locks on its title: « Tous les jeux » at the top,
+                        // the covers rows aligned under it, like a finger swipe would leave it.
+                        onFocus = { gained ->
+                            if (gained && index < COLUMNS && grid.firstVisibleItemIndex < HEADER_ITEMS - 1) {
+                                scope.launch { grid.animateScrollToItem(HEADER_ITEMS - 1) }
+                            }
+                        },
                         onDevice = known?.downloaded == true,
                         favorite = known?.favorite == true,
                         progress = running?.fraction,

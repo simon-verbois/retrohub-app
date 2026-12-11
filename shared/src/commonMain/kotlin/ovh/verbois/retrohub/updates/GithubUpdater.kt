@@ -116,8 +116,12 @@ class GithubUpdater(
         )
     }
 
+    /** Hashes read from the checksums file, kept so an offline retry can still verify a downloaded file. */
+    private val knownHashes = mutableMapOf<String, String>()
+
     private suspend fun expectedHash(release: AppRelease): String {
         release.sha256?.let { return it }
+        knownHashes[release.apkUrl]?.let { return it }
         val url = release.checksumsUrl ?: throw UpdateException(UpdateException.Kind.VERIFY)
         val text = try {
             val response = http.get(url) { header(HttpHeaders.UserAgent, "RetroHub") }
@@ -133,10 +137,25 @@ class GithubUpdater(
         for (line in text.lines()) {
             val parts = line.trim().split(Regex("\\s+"))
             // `sha256sum ./file` lists the name with a leading `./`.
-            if (parts.size == 2 && parts[1].removePrefix("*").removePrefix("./") == release.apkName) return parts[0].lowercase()
+            if (parts.size == 2 && parts[1].removePrefix("*").removePrefix("./") == release.apkName) {
+                return parts[0].lowercase().also { knownHashes[release.apkUrl] = it }
+            }
         }
         // Without a published hash the download could not be checked.
         throw UpdateException(UpdateException.Kind.VERIFY)
+    }
+
+    /** The APK of [release] already in [folder], when it is complete and its SHA-256 matches; null otherwise. Never downloads it. */
+    suspend fun downloaded(release: AppRelease, folder: Path): Path? {
+        val target = folder / release.apkName
+        return try {
+            if (!fs.exists(target) || (release.size > 0 && fs.metadata(target).size != release.size)) return null
+            target.takeIf { fs.sha256(target) == expectedHash(release) }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** Downloads the APK (or reuses a complete earlier download) into [folder] and returns it once its SHA-256 matches. */

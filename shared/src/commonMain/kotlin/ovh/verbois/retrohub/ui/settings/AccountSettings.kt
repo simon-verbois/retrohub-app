@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,7 +57,6 @@ import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.nav.SettingsPage
 import ovh.verbois.retrohub.ui.theme.Palette
-import ovh.verbois.retrohub.ui.theme.pixelSp
 
 /** Fonction du serveur qui accepte de renommer un appareil (docs/server-requests.md). */
 const val FEATURE_DEVICE_RENAME = "device_rename"
@@ -99,7 +97,8 @@ internal fun AccountPage(controller: UiController) {
         )
         GroupDivider()
         SettingRow("Compte", subtitle = account?.username, icon = Lucide.User)
-        GroupDivider()
+    }
+    SettingsGroup {
         if (canChooseAvatar && account != null) {
             SettingRow("Photo de profil", subtitle = "Choisit l’image de votre compte.", icon = Lucide.Image, onClick = { choosingAvatar = true }) {
                 ProfileAvatar(account.username, account.server, account.avatar, Modifier.size(40.dp))
@@ -389,7 +388,8 @@ internal fun SyncPage(controller: UiController) {
             GroupDivider()
             SettingRow("Dernière synchronisation", subtitle = formatRelative(it), icon = Lucide.Clock)
         }
-        GroupDivider()
+    }
+    SettingsGroup {
         SettingRow("Synchroniser maintenant", subtitle = "Échange les sauvegardes avec le serveur.", icon = Lucide.RefreshCw, onClick = {
             controller.syncNow()
         })

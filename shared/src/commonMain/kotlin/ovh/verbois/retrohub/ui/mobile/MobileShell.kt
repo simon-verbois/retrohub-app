@@ -43,7 +43,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -79,24 +78,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.number
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.account.Account
-import ovh.verbois.retrohub.core.Platform
-import ovh.verbois.retrohub.core.PowerStatus
 import ovh.verbois.retrohub.core.formatBytes
 import ovh.verbois.retrohub.emulation.HintsMode
 import ovh.verbois.retrohub.resources.Res
@@ -104,7 +87,6 @@ import ovh.verbois.retrohub.resources.action_cancel
 import ovh.verbois.retrohub.resources.download_confirm_action
 import ovh.verbois.retrohub.resources.download_confirm_description
 import ovh.verbois.retrohub.resources.download_confirm_title
-import ovh.verbois.retrohub.sync.SyncPhase
 import ovh.verbois.retrohub.sync.SyncStatus
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
@@ -112,9 +94,9 @@ import ovh.verbois.retrohub.ui.components.ConfirmDialog
 import ovh.verbois.retrohub.ui.components.ConsoleMenuItem
 import ovh.verbois.retrohub.ui.components.GlassPanel
 import ovh.verbois.retrohub.ui.components.ProfileAvatar
-import ovh.verbois.retrohub.ui.components.consoleButtonSurface
 import ovh.verbois.retrohub.ui.components.consoleFocus
 import ovh.verbois.retrohub.ui.components.controllerDialog
+import ovh.verbois.retrohub.ui.components.focusRoom
 import ovh.verbois.retrohub.ui.game.LaunchChoiceDialog
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.nav.Route
@@ -127,7 +109,6 @@ import ovh.verbois.retrohub.ui.shell.StatusPill
 import ovh.verbois.retrohub.ui.shell.profileStatus
 import ovh.verbois.retrohub.ui.shell.statusBubbleSize
 import ovh.verbois.retrohub.ui.theme.Palette
-import kotlin.time.Clock
 
 private val Pill = RoundedCornerShape(percent = 50)
 
@@ -380,7 +361,7 @@ private fun TopBar(
 fun SectionTabs(controller: UiController, section: Section?, modifier: Modifier = Modifier) {
     val tree = ovh.verbois.retrohub.ui.components.LocalNavigationFocus.current
     Row(
-        modifier.horizontalScroll(rememberScrollState()).focusGroup()
+        modifier.focusRoom(6.dp, 4.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp).focusGroup()
             .focusProperties {
                 up = FocusRequester.Cancel
                 down = tree.content

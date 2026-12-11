@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,7 +35,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -73,7 +70,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.TimeZone
@@ -88,6 +84,7 @@ import ovh.verbois.retrohub.ui.components.LocalReducedMotion
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
 import ovh.verbois.retrohub.ui.components.ProfileAvatar
 import ovh.verbois.retrohub.ui.components.ProgressLine
+import ovh.verbois.retrohub.ui.components.focusRoom
 import ovh.verbois.retrohub.ui.console.kit.ConsoleButton
 import ovh.verbois.retrohub.ui.console.kit.ConsoleColors
 import ovh.verbois.retrohub.ui.console.kit.FocusSurface
@@ -387,7 +384,10 @@ private fun controlCards(controller: UiController): List<ControlCard> {
 @Composable
 private fun ControlCards(controller: UiController, firstCard: FocusRequester, close: () -> Unit, modifier: Modifier) {
     val cards = controlCards(controller)
-    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(
+        modifier.focusRoom(10.dp, 8.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         cards.forEachIndexed { index, card ->
             val modifier = Modifier.width(300.dp).height(108.dp).then(if (index == 0) Modifier.focusRequester(firstCard) else Modifier)
             when (card) {
@@ -507,7 +507,10 @@ private fun ControlDetail(controller: UiController, account: Account, item: Cont
                     Text("Aucune notification", style = MaterialTheme.typography.bodyMedium, color = dim)
                     Spacer(Modifier.height(0.dp).focusRequester(focus))
                 } else {
-                    Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(
+                        Modifier.heightIn(max = 220.dp).focusRoom(8.dp, 6.dp).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         controller.notices.take(12).forEachIndexed { index, notice ->
                             val time = notice.at.toLocalDateTime(TimeZone.currentSystemDefault())
                             FocusSurface(

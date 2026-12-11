@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -63,10 +62,10 @@ import ovh.verbois.retrohub.ui.console.kit.ConsoleTextField
 import ovh.verbois.retrohub.ui.console.kit.GameTile
 import ovh.verbois.retrohub.ui.console.kit.Hint
 import ovh.verbois.retrohub.ui.console.kit.LocalCurrentTab
+import ovh.verbois.retrohub.ui.console.kit.LocalHintInset
 import ovh.verbois.retrohub.ui.console.kit.OptionHeading
 import ovh.verbois.retrohub.ui.console.kit.OptionRow
 import ovh.verbois.retrohub.ui.console.kit.Pad
-import ovh.verbois.retrohub.ui.console.kit.PadGlyph
 import ovh.verbois.retrohub.ui.console.kit.PageInset
 import ovh.verbois.retrohub.ui.console.kit.PlaceholderTile
 import ovh.verbois.retrohub.ui.console.kit.ProvideHints
@@ -101,7 +100,8 @@ fun ConsoleCatalogue(controller: UiController) {
     }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
-    var editSearch by remember { mutableIntStateOf(0) }
+    // Y opens the panel on its search field, Start on its filters.
+    var searchFirst by remember { mutableStateOf(false) }
     var jobs by remember { mutableStateOf<List<ServerJob>>(emptyList()) }
     var sources by remember { mutableStateOf<List<CatalogueSource>>(emptyList()) }
     var consoles by remember { mutableStateOf(Consoles.all.map { it.id to it.name }) }
@@ -149,8 +149,15 @@ fun ConsoleCatalogue(controller: UiController) {
     if (!sheet) {
         ProvideHints(
             Hint(Pad.A, "Ouvrir"),
-            Hint(Pad.Y, "Rechercher") { editSearch++ },
-            Hint(Pad.START, "Filtres") { sheet = true },
+            Hint(Pad.LB_RB, "Onglets"),
+            Hint(Pad.Y, "Rechercher") {
+                searchFirst = true
+                sheet = true
+            },
+            Hint(Pad.START, "Filtres") {
+                searchFirst = false
+                sheet = true
+            },
             Hint(Pad.B, "Retour") { controller.back() },
         )
     }
@@ -161,42 +168,27 @@ fun ConsoleCatalogue(controller: UiController) {
                 when (event.key) {
                     Key.ButtonY -> {
                         if (event.type == KeyEventType.KeyUp) {
-                            runCatching { searchFocus.requestFocus() }
-                            editSearch++
+                            searchFirst = true
+                            sheet = true
                         }
                         true
                     }
 
                     Key.ButtonStart -> {
-                        if (event.type == KeyEventType.KeyUp) sheet = true
+                        if (event.type == KeyEventType.KeyUp) {
+                            searchFirst = false
+                            sheet = true
+                        }
                         true
                     }
 
                     else -> false
                 }
             },
-            subtitle = subtitle(current, feed.total, tiles.size, online, jobs),
+            subtitle = subtitle(current, feed.total, tiles.size, online, jobs, filters.active || filters.search.isNotBlank()),
             tabs = CatalogueTab.entries.map { it.label },
             tab = tab,
             onTab = { tab = it },
-            trailing = {
-                ConsoleTextField(
-                    filters.search,
-                    { filters = filters.copy(search = it.take(250)) },
-                    "Rechercher",
-                    Modifier.width(260.dp).focusRequester(searchFocus),
-                    icon = Lucide.Search,
-                    imeAction = ImeAction.Search,
-                    editRequest = editSearch,
-                    tag = "catalogue-search",
-                )
-                ConsoleButton(
-                    if (filters.active) "Filtres •" else "Filtres",
-                    { sheet = true },
-                    Modifier.testTag("catalogue-filters"),
-                    icon = Lucide.SlidersHorizontal,
-                ) { PadGlyph(Pad.START) }
-            },
         ) {
             when {
                 current != CatalogueTab.DEVICE && !online -> Message("Le catalogue s’affiche avec une connexion au serveur.")
@@ -214,7 +206,7 @@ fun ConsoleCatalogue(controller: UiController) {
                 current != CatalogueTab.DEVICE && !feed.loaded -> LazyVerticalGrid(
                     GridCells.Fixed(6),
                     Modifier.fillMaxSize().testTag("catalogue-loading"),
-                    contentPadding = PaddingValues(horizontal = PageInset, vertical = 16.dp),
+                    contentPadding = PaddingValues(start = PageInset, end = PageInset, top = 16.dp, bottom = 16.dp + LocalHintInset.current),
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     userScrollEnabled = false,
@@ -245,7 +237,7 @@ fun ConsoleCatalogue(controller: UiController) {
                         GridCells.Fixed(columns),
                         Modifier.fillMaxSize().testTag("catalogue-grid").progressiveNavigation(),
                         state = grid,
-                        contentPadding = PaddingValues(horizontal = PageInset, vertical = 16.dp),
+                        contentPadding = PaddingValues(start = PageInset, end = PageInset, top = 16.dp, bottom = 16.dp + LocalHintInset.current),
                         horizontalArrangement = Arrangement.spacedBy(20.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
@@ -277,8 +269,24 @@ fun ConsoleCatalogue(controller: UiController) {
             }
         }
     }
-    ConsoleSideSheet(sheet, "Filtres et tri", { sheet = false }, initialFocus = sheetFocus, tag = "catalogue-filter-sheet") {
+    ConsoleSideSheet(
+        sheet,
+        "Recherche et filtres",
+        { sheet = false },
+        initialFocus = if (searchFirst) searchFocus else sheetFocus,
+        tag = "catalogue-filter-sheet",
+    ) {
         val choose = { next: CatalogueFilters -> filters = next }
+        ConsoleTextField(
+            filters.search,
+            { choose(filters.copy(search = it.take(250))) },
+            "Rechercher",
+            Modifier.focusRequester(searchFocus),
+            icon = Lucide.Search,
+            imeAction = ImeAction.Search,
+            editRequest = if (sheet && searchFirst) 1 else 0,
+            tag = "catalogue-search",
+        )
         OptionHeading("Trier par")
         OptionRow("Derniers ajouts", { choose(filters.copy(sort = "recent")) }, Modifier.focusRequester(sheetFocus), selected = filters.sort == "recent")
         OptionRow("Titre", { choose(filters.copy(sort = "title")) }, selected = filters.sort == "title")
@@ -317,7 +325,7 @@ private fun Message(text: String) {
     }
 }
 
-private fun subtitle(tab: CatalogueTab, total: Int, shown: Int, online: Boolean, jobs: List<ServerJob>): String? {
+private fun subtitle(tab: CatalogueTab, total: Int, shown: Int, online: Boolean, jobs: List<ServerJob>, filtered: Boolean): String? {
     val count = if (tab == CatalogueTab.DEVICE) shown else total
     val games = when {
         tab != CatalogueTab.DEVICE && !online -> null
@@ -326,5 +334,5 @@ private fun subtitle(tab: CatalogueTab, total: Int, shown: Int, online: Boolean,
         else -> "$count jeux"
     }
     val job = jobs.firstOrNull()?.let { "Sur le serveur : ${it.label.ifBlank { "téléchargement" }} ${it.progress.toInt()} %" }
-    return listOfNotNull(games, job).joinToString(" · ").ifBlank { null }
+    return listOfNotNull(games, "filtré".takeIf { filtered && games != null }, job).joinToString(" · ").ifBlank { null }
 }

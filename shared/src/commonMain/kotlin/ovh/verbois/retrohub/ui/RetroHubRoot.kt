@@ -42,7 +42,6 @@ import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.onboarding.Onboarding
 import ovh.verbois.retrohub.ui.onboarding.SetupWizard
 import ovh.verbois.retrohub.ui.theme.RetroHubTheme
-import ovh.verbois.retrohub.ui.theme.consoleColor
 
 /** Point d’entrée de l’interface partagée (Android aujourd’hui, iOS demain). */
 @Composable
@@ -98,13 +97,9 @@ fun RetroHubRoot(container: AppContainer, onExit: () -> Unit = {}, onController:
                     val portrait = maxHeight > maxWidth
                     LaunchedEffect(portrait) { controller.portrait = portrait }
                     AnimatedBackground(
-                        controller.backdrop.url,
-                        controller.backdrop.console,
-                        controller.backdrop.console?.let { consoleColor(it) } ?: ovh.verbois.retrohub.ui.theme.Palette.SkyTop,
                         animated = settings.animatedBackground && !settings.reduceMotion && !container.platform.reducedMotion,
-                        reducedMotion = settings.reduceMotion || container.platform.reducedMotion,
+                        skyMode = settings.skyMode,
                         paused = controller.homeMoving,
-                        orbit = controller.nav.current == ovh.verbois.retrohub.ui.nav.Route.Home,
                     )
                     InterfaceStyle(portrait) {
                         if (controller.exitRequested) {

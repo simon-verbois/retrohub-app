@@ -34,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -98,13 +97,19 @@ fun ConsoleSideSheet(
                             else -> false
                         }
                     }
-                    .focusGroup().padding(top = 20.dp, bottom = HintBarHeight),
+                    .focusGroup().padding(top = 20.dp),
             ) {
                 Text(title, Modifier.padding(horizontal = 28.dp, vertical = 8.dp), style = MaterialTheme.typography.headlineSmall)
                 CompositionLocalProvider(LocalScreenActive provides visible) {
                     ProvideHints(Hint(Pad.A, "Choisir"), Hint(Pad.B, "Fermer") { dismiss() })
                     Column(
-                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
+                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(
+                            start = 20.dp,
+                            end = 20.dp,
+                            top = 8.dp,
+                            bottom =
+                            8.dp + HintBarHeight,
+                        ),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         content = content,
                     )

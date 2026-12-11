@@ -15,13 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
@@ -52,7 +49,6 @@ import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.emulation.GameRotation
 import ovh.verbois.retrohub.library.DownloadState
 import ovh.verbois.retrohub.library.Game
-import ovh.verbois.retrohub.ui.Backdrop
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.catalogue.CatalogueGameState
 import ovh.verbois.retrohub.ui.catalogue.rememberCatalogueGameState
@@ -110,10 +106,6 @@ fun ConsoleGameScreen(controller: UiController, id: String) {
     val title = detail?.title ?: known?.title
     val console = detail?.console ?: known?.console
     val cover = detail?.coverUrl ?: known?.remote?.coverUrl
-    LaunchedEffect(cover, console) { controller.backdrop = Backdrop(cover, console) }
-    // Back on the home, its own background comes back.
-    val previous = remember { controller.backdrop }
-    DisposableEffect(Unit) { onDispose { controller.backdrop = previous } }
     if (title == null || console == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -47,7 +47,6 @@ import ovh.verbois.retrohub.ui.components.AnimatedBackground
 import ovh.verbois.retrohub.ui.home.homeColumns
 import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.theme.RetroHubTheme
-import ovh.verbois.retrohub.ui.theme.consoleColor
 import java.io.File
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
@@ -158,11 +157,7 @@ class HomePerformanceTest {
                     RetroHubTheme {
                         Box(Modifier.fillMaxSize()) {
                             AnimatedBackground(
-                                controller.backdrop.url,
-                                controller.backdrop.console,
-                                controller.backdrop.console?.let { consoleColor(it) } ?: ovh.verbois.retrohub.ui.theme.Palette.SkyTop,
                                 animated = background && !reduced,
-                                reducedMotion = reduced,
                                 paused = controller.homeMoving,
                             )
                             AppShell(

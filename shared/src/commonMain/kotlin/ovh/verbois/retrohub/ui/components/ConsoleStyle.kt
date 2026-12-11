@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -239,9 +240,49 @@ internal fun ConsoleSettingRow(
     }
     val restContent = if (tint == Palette.Text) Color.White else tint
     if (onClick == null) {
-        Box(modifier.fillMaxWidth()) { CompositionLocalProvider(LocalContentColor provides restContent) { body() } }
+        // Not an option: the controller never lands here, so it must not look like a row that can be chosen.
+        Box(modifier.fillMaxWidth()) {
+            CompositionLocalProvider(LocalContentColor provides restContent) { ConsoleInfoLine(title, subtitle, value, trailing) }
+        }
     } else {
         FocusFill(onClick, modifier.fillMaxWidth(), restContent = restContent, role = role, focusScale = 1.015f) { body() }
+    }
+}
+
+/**
+ * A line of information (version, status, empty list): dimmed, without icon or row height, so it never passes for
+ * an option. A short text sits on the right of its label; a long one goes under it.
+ */
+@Composable
+private fun ConsoleInfoLine(title: String, subtitle: String?, value: String?, trailing: @Composable (() -> Unit)?) {
+    val content = LocalContentColor.current
+    val detail = value ?: subtitle
+    val stacked = value == null && detail != null && detail.length > 44
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp),
+        verticalAlignment = if (stacked) Alignment.Top else Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        if (stacked) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyMedium, color = content.copy(alpha = 0.62f))
+                Text(detail.orEmpty(), style = MaterialTheme.typography.bodySmall, color = content.copy(alpha = 0.78f))
+            }
+        } else {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = content.copy(alpha = 0.62f))
+            if (detail != null) {
+                Text(
+                    detail,
+                    Modifier.widthIn(max = 460.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = content.copy(alpha = 0.9f),
+                    textAlign = TextAlign.End,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        trailing?.invoke()
     }
 }
 

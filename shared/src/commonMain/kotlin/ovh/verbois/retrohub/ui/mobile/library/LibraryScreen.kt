@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,13 +52,11 @@ import ovh.verbois.retrohub.core.formatBytes
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.library.Game
 import ovh.verbois.retrohub.library.StorageUsage
-import ovh.verbois.retrohub.ui.Backdrop
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.CenteredMessage
 import ovh.verbois.retrohub.ui.components.ConfirmDialog
 import ovh.verbois.retrohub.ui.components.ConsoleMenuItem
-import ovh.verbois.retrohub.ui.components.GlassPanel
 import ovh.verbois.retrohub.ui.components.LocalNavigationFocus
 import ovh.verbois.retrohub.ui.components.ProgressLine
 import ovh.verbois.retrohub.ui.components.RoundButton
@@ -147,7 +144,6 @@ fun LibraryScreen(controller: UiController, console: String?, favoritesOnly: Boo
             selectedFocus.requestFocus()
         }
     }
-    LaunchedEffect(filter) { controller.backdrop = Backdrop(null, filter ?: base.firstOrNull()?.console) }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val portrait = controller.portrait
         val toolbar: @Composable () -> Unit = {
@@ -233,7 +229,6 @@ fun DownloadsScreen(controller: UiController) {
     SideEffect { tree.content = first }
     ovh.verbois.retrohub.ui.components.AutoFocus(first)
     LaunchedEffect(local) { usage = container.downloads.usage() }
-    LaunchedEffect(Unit) { controller.backdrop = Backdrop(null, local.firstOrNull()?.console) }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         val minimum = if (controller.portrait) 116.dp else 128.dp
         val columns = (maxWidth / (minimum + 12.dp)).toInt().coerceAtLeast(1)

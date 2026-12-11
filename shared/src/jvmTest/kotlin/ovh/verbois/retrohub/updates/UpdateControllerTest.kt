@@ -46,7 +46,7 @@ class UpdateControllerTest {
     @AfterTest
     fun close() = t.close()
 
-    private fun platform(github: Boolean = true, version: String = "2026.49.1", install: UpdateInstall = UpdateInstall.STARTED) =
+    private fun platform(github: Boolean = true, version: String = "2026.49.1", install: UpdateInstall? = UpdateInstall.STARTED) =
         UpdatePlatform(fs, github, version, install)
 
     private fun controller(platform: UpdatePlatform, settings: SettingsRepository = SettingsRepository(KeyValueStore(values), scope)) = UpdateController(
@@ -116,6 +116,49 @@ class UpdateControllerTest {
         assertEquals(listOf("/cache/updates/retrohub_2026500001.apk".toPath()), host.installed)
     }
 
+    private fun saveApk(content: ByteArray = apk) {
+        fs.createDirectories("/cache/updates".toPath())
+        fs.write("/cache/updates/retrohub_2026500001.apk".toPath()) { write(content) }
+    }
+
+    @Test
+    fun anApkAlreadyOnTheDeviceIsInstalledWithoutDownloadingItAgain() = runTest {
+        saveApk()
+        val host = platform()
+        val updates = controller(host)
+        t.enqueue(latest())
+        updates.check()
+        assertTrue(updates.state.value.downloaded)
+        updates.install()
+        withContext(Dispatchers.Default) { withTimeout(5_000) { updates.state.first { it.stage != UpdateStage.DOWNLOADING } } }
+        assertEquals(listOf("/cache/updates/retrohub_2026500001.apk".toPath()), host.installed)
+        // Only the release lookup went out: no download.
+        assertEquals(1, t.server.requestCount)
+    }
+
+    @Test
+    fun aDamagedEarlierDownloadIsNotOffered() = runTest {
+        saveApk(ByteArray(5_000))
+        val updates = controller(platform())
+        t.enqueue(latest())
+        updates.check()
+        assertEquals(false, updates.state.value.downloaded)
+    }
+
+    @Test
+    fun anInstallerThatThrowsIsAMessageNotACrash() = runTest {
+        val updates = controller(platform(install = null))
+        t.enqueue(latest())
+        updates.check()
+        t.enqueue(bytes(apk))
+        updates.install()
+        withContext(Dispatchers.Default) { withTimeout(5_000) { updates.state.first { it.stage != UpdateStage.DOWNLOADING } } }
+        assertEquals(UpdateStage.FAILED, updates.state.value.stage)
+        assertEquals(UpdateProblem.INSTALL, updates.state.value.problem)
+        // The file is kept: the retry offers to install it.
+        assertTrue(updates.state.value.downloaded)
+    }
+
     @Test
     fun missingInstallPermissionIsReported() = runTest {
         val updates = controller(platform(install = UpdateInstall.NEEDS_PERMISSION))
@@ -145,7 +188,7 @@ private class UpdatePlatform(
     override val fs: FakeFileSystem,
     override val githubUpdates: Boolean,
     override val appVersion: String,
-    private val result: UpdateInstall,
+    private val result: UpdateInstall?,
 ) : Platform {
     val installed = mutableListOf<Path>()
     override val name = "test"
@@ -163,7 +206,7 @@ private class UpdatePlatform(
     override fun updateFolder(): Path = "/cache/updates".toPath()
     override fun installUpdate(apk: Path): UpdateInstall {
         installed += apk
-        return result
+        return result ?: error("installer unavailable")
     }
     override fun scheduleSync(delaySeconds: Long) = Unit
     override fun availableCores(): Set<String> = emptySet()

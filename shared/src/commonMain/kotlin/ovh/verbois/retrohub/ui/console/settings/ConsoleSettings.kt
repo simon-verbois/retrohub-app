@@ -34,7 +34,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -53,9 +55,11 @@ import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.ConsoleTone
 import ovh.verbois.retrohub.ui.components.controllerVerticalScroll
+import ovh.verbois.retrohub.ui.components.focusRoom
 import ovh.verbois.retrohub.ui.console.kit.ConsolePage
 import ovh.verbois.retrohub.ui.console.kit.FocusSurface
 import ovh.verbois.retrohub.ui.console.kit.Hint
+import ovh.verbois.retrohub.ui.console.kit.LocalHintInset
 import ovh.verbois.retrohub.ui.console.kit.Pad
 import ovh.verbois.retrohub.ui.console.kit.PageInset
 import ovh.verbois.retrohub.ui.console.kit.ProvideHints
@@ -147,7 +151,7 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
             horizontalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             Column(
-                Modifier.width(270.dp).fillMaxHeight().verticalScroll(rememberScrollState())
+                Modifier.width(270.dp).fillMaxHeight().focusRoom(6.dp).verticalScroll(rememberScrollState()).padding(horizontal = 6.dp)
                     .onKeyEvent { event ->
                         // Stacked rows share their edges, so the geometric search cannot be trusted for Right.
                         if (event.key == Key.DirectionRight) {
@@ -157,6 +161,7 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
                             false
                         }
                     }
+                    .then(StayInColumn)
                     .focusGroup().padding(vertical = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
@@ -208,6 +213,7 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
                             cold.lost = false
                         }
                     }
+                    .then(StayInColumn)
                     .focusGroup()
                     .onKeyEvent { event ->
                         // Left that no setting used (a slider, a tile row) goes back to the current section.
@@ -230,7 +236,11 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
                 // A fresh column per section: its scroll position never leaks into the next section.
                 key(section) {
                     Column(
-                        Modifier.fillMaxSize().controllerVerticalScroll(rememberScrollState()).padding(bottom = 24.dp, top = 4.dp).widthIn(max = 860.dp),
+                        Modifier.fillMaxSize().focusRoom(
+                            10.dp,
+                        ).controllerVerticalScroll(
+                            rememberScrollState(),
+                        ).padding(start = 10.dp, end = 10.dp, bottom = 24.dp + LocalHintInset.current, top = 4.dp).widthIn(max = 860.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         SettingsPageBody(controller, section, console)
@@ -250,6 +260,16 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
             section = requested
             visited = true
         }
+    }
+}
+
+/**
+ * The list and the settings are two separate columns: Up and Down at the end of one never jump to the other.
+ * Only Left and Right (handled above) cross from one column to the other.
+ */
+private val StayInColumn = Modifier.focusProperties {
+    onExit = {
+        if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange()
     }
 }
 
@@ -278,7 +298,7 @@ private fun ConsoleSettingsSubPage(controller: UiController, page: SettingsPage,
         Column(
             // Entering the group focuses its first control.
             Modifier.fillMaxSize().focusRequester(first).controllerVerticalScroll(rememberScrollState())
-                .padding(horizontal = PageInset).padding(bottom = 24.dp).widthIn(max = 1000.dp),
+                .padding(horizontal = PageInset).padding(bottom = 24.dp + LocalHintInset.current).widthIn(max = 1000.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SettingsPageBody(controller, page, console)

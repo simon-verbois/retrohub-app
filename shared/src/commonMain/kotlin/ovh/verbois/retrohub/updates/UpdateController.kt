@@ -20,6 +20,8 @@ data class UpdateState(
     val release: AppRelease? = null,
     /** 0..1 while downloading, null when the size is not known. */
     val progress: Float? = null,
+    /** The verified APK of [release] is already on the device: installing it needs no download. */
+    val downloaded: Boolean = false,
 )
 
 /**
@@ -49,7 +51,7 @@ class UpdateController(
             val latest = updater.latest()
             val current = versionCode(platform.appVersion)
             if (latest != null && current != null && latest.code > current) {
-                mutable.value = UpdateState(UpdateStage.AVAILABLE, release = latest)
+                mutable.value = UpdateState(UpdateStage.AVAILABLE, release = latest, downloaded = isDownloaded(latest))
                 return latest
             }
             mutable.value = UpdateState(UpdateStage.UP_TO_DATE)
@@ -59,11 +61,17 @@ class UpdateController(
         return null
     }
 
-    /** Downloads the release, then opens the system installer. */
+    private suspend fun isDownloaded(release: AppRelease): Boolean {
+        val folder = platform.updateFolder() ?: return false
+        return updater.downloaded(release, folder) != null
+    }
+
+    /** Downloads the release (unless it is already on the device), then opens the system installer. */
     fun install() {
         val target = mutable.value.release ?: return
         if (mutable.value.stage == UpdateStage.DOWNLOADING) return
-        fun stopped(stage: UpdateStage, problem: UpdateProblem? = null) = UpdateState(stage, problem, target)
+        var downloaded = mutable.value.downloaded
+        fun stopped(stage: UpdateStage, problem: UpdateProblem? = null) = UpdateState(stage, problem, target, downloaded = downloaded)
         mutable.value = UpdateState(UpdateStage.DOWNLOADING, release = target, progress = 0f)
         job = scope.launch {
             try {
@@ -71,7 +79,16 @@ class UpdateController(
                 val file = updater.download(target, folder) { received, total ->
                     mutable.value = UpdateState(UpdateStage.DOWNLOADING, release = target, progress = if (total > 0) received.toFloat() / total else null)
                 }
-                mutable.value = when (platform.installUpdate(file)) {
+                downloaded = true
+                // Whatever the installer does (even throwing), the file stays for the next try.
+                val result = try {
+                    platform.installUpdate(file)
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    UpdateInstall.FAILED
+                }
+                mutable.value = when (result) {
                     UpdateInstall.STARTED -> stopped(UpdateStage.AVAILABLE)
                     UpdateInstall.NEEDS_PERMISSION -> stopped(UpdateStage.NEEDS_PERMISSION)
                     UpdateInstall.FAILED -> stopped(UpdateStage.FAILED, UpdateProblem.INSTALL)
@@ -84,6 +101,9 @@ class UpdateController(
                     UpdateException.Kind.VERIFY -> stopped(UpdateStage.FAILED, UpdateProblem.VERIFY)
                     UpdateException.Kind.NETWORK -> stopped(UpdateStage.FAILED, UpdateProblem.NETWORK)
                 }
+            } catch (_: Exception) {
+                // Disk full, folder not writable: a message for the player, never a crash.
+                mutable.value = stopped(UpdateStage.FAILED, UpdateProblem.INSTALL)
             }
         }
     }

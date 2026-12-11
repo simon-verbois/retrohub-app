@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -48,7 +47,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -60,8 +58,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -97,7 +93,6 @@ import ovh.verbois.retrohub.ui.components.MessageKind
 import ovh.verbois.retrohub.ui.components.PrimaryButton
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
-import ovh.verbois.retrohub.ui.theme.pixelSp
 
 private enum class Step { WELCOME, SERVER, LOGIN }
 
@@ -143,9 +138,7 @@ fun Onboarding(container: AppContainer, state: AuthState.SignedOut) {
             } else {
                 false
             }
-        }.background(
-            Brush.verticalGradient(listOf(Palette.SkyTop, Palette.SkyLow)),
-        ).windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),
+        }.windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             if (step == Step.WELCOME) {
@@ -246,7 +239,7 @@ private fun FormCard(content: @Composable () -> Unit) {
 fun WelcomeScreen(onStart: () -> Unit) {
     val focus = remember { FocusRequester() }
     Column(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Palette.SkyTop, Palette.SkyLow)))
+        Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),

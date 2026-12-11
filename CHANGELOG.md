@@ -10,6 +10,34 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.50.5] - 2026-12-11
+
+### Added
+
+- New pixel-art sky as the animated background: a real sun and moon (with its phase) follow your time zone and the season, so winter evenings turn to night around 17:00 and summer ones much later, over a city skyline whose windows light up at night. Daytime is a true azure blue.
+- « Ciel » in Appearance: Automatique follows the time of day, or force Jour or Nuit.
+
+### Changed
+
+- The button hints (A, B, Y…) are now shown by default, with or without a controller; « Aides de boutons » in the settings can still hide them.
+- Landscape Catalogue: the search field and the Filtres button are gone from the header and the LB RB label from the tabs. Y opens a panel on its search field, Start on its filters, and the hint bar names LB RB.
+- Landscape: games show their name over the cover with the controller too, not only with touch.
+- When the update is already downloaded, the About page offers to install it without downloading it again (after a failed install, a missing permission or a restart).
+
+### Removed
+
+- The blurred game-art layer behind the animated background, and the opaque blue gradient behind the first-launch screens.
+
+### Fixed
+
+- Landscape pages (Catalogue, settings, search, panels) no longer end in a hard line above the hint bar: the content runs under it to the screen edge and only keeps room at its end.
+- Catalogue of the home: going down from the console cards with the controller now scrolls the grid up to « Tous les jeux », aligned like a swipe leaves it.
+- The white focus frame is no longer cut at the edge of scrolling rows and lists (Catalogue console cards, settings, control center, portrait tabs).
+- On the home screen, the chosen console keeps a cyan frame instead of staying white once the focus moves down to the games, so white always means focus.
+- In the landscape settings, lines that are not options (version, licences, account, sync status, empty lists) are now dimmed and grouped away from the options, so they no longer look like rows the controller skips.
+- In the landscape settings, Up and Down no longer jump from one column to the other: the list and the settings stay separate, and only Left and Right switch between them.
+- The in-app update button no longer crashes the app: an installer that cannot start now shows a message to retry, and the downloaded file is kept.
+
 ## [2026.50.4] - 2026-12-10
 
 ### Internal

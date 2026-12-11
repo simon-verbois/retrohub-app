@@ -21,9 +21,6 @@ import ovh.verbois.retrohub.ui.nav.Route
 /** A message kept for the notification list of the control center. */
 data class Notice(val id: Long, val text: String, val at: kotlin.time.Instant, val route: Route? = null)
 
-/** Artwork and console palette behind the current screen. */
-data class Backdrop(val url: String?, val console: String?)
-
 /** État partagé de l’interface : navigation, fond, messages et lancement des jeux. */
 private const val MAX_NOTICES = 30
 
@@ -71,7 +68,6 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
     fun activateHomeGame() {
         homeSelection().game?.let { gameAction(this, it, container.downloads.states.value[it.playGameId]).run() }
     }
-    var backdrop by mutableStateOf(Backdrop(null, null))
     var toast by mutableStateOf<String?>(null)
         private set
     var launching by mutableStateOf<String?>(null)

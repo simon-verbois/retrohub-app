@@ -18,7 +18,14 @@ internal object AppUpdateInstaller {
     /** The folder the file provider shares (res/xml/update_file_paths.xml). */
     fun folder(context: Context): File = File(context.cacheDir, "updates")
 
-    fun install(context: Context, apk: File): UpdateInstall {
+    /** Never throws: a missing installer, a refused URI or a SecurityException is a [UpdateInstall.FAILED] the player can retry. */
+    fun install(context: Context, apk: File): UpdateInstall = try {
+        start(context, apk)
+    } catch (_: Exception) {
+        UpdateInstall.FAILED
+    }
+
+    private fun start(context: Context, apk: File): UpdateInstall {
         val file = apk.canonicalFile
         if (file.parentFile != folder(context).canonicalFile || !file.name.endsWith(".apk") || !file.isFile) return UpdateInstall.FAILED
         // A development build (another package) must never replace the installed app.
@@ -26,7 +33,8 @@ internal object AppUpdateInstaller {
         val archive = context.packageManager.getPackageArchiveInfo(file.path, 0)
         if (archive?.packageName != context.packageName) return UpdateInstall.FAILED
         if (!context.packageManager.canRequestPackageInstalls()) {
-            // The system screen comes back to the app once the player has chosen.
+            // The system screen comes back to the app once the player has chosen. Android may restart
+            // the app when the permission changes; the downloaded file is then offered again.
             context.startActivity(
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )

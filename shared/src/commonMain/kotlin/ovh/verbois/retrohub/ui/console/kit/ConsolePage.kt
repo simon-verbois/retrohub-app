@@ -41,14 +41,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
 
-/** Height reserved at the bottom of every console screen for the hint bar. */
+/** Height of the hint bar, which floats over the bottom of every console screen. */
 val HintBarHeight = 44.dp
+
+/**
+ * Bottom room a scrolling page keeps at its end so its last row can rise above the hint bar. The content itself
+ * runs under the bar to the screen edge, so nothing is ever cut off in a hard line above it.
+ */
+val LocalHintInset = androidx.compose.runtime.staticCompositionLocalOf { 0.dp }
 
 /** Horizontal margin of console pages. */
 val PageInset = 40.dp
 
 /**
- * A full-screen console page: a title, optional LB/RB tabs, the content and room for the hint bar.
+ * A full-screen console page: a title, optional LB/RB tabs and the content, which runs under the hint bar.
  * Back is the B button (and the « Retour » hint), so there is no back arrow.
  */
 @Composable
@@ -98,7 +104,7 @@ fun ConsolePage(
             Tabs(tabs, tab, onTab, Modifier.padding(horizontal = PageInset - 12.dp).onFocusChanged { tabsFocused.value = it.hasFocus }, tabFocus)
         }
         Box(
-            Modifier.weight(1f).fillMaxWidth().padding(bottom = HintBarHeight).then(
+            Modifier.weight(1f).fillMaxWidth().then(
                 if (tabs.size > 1) {
                     // Up from the content returns to the current tab, never to a neighbour (which would switch).
                     Modifier.focusProperties {
@@ -114,20 +120,23 @@ fun ConsolePage(
                 },
             ),
         ) {
-            CompositionLocalProvider(LocalTabsFocused provides tabsFocused, LocalCurrentTab provides tabFocus.getOrNull(tab)) { content() }
+            CompositionLocalProvider(
+                LocalTabsFocused provides tabsFocused,
+                LocalCurrentTab provides tabFocus.getOrNull(tab),
+                LocalHintInset provides HintBarHeight,
+            ) { content() }
         }
     }
 }
 
 /**
- * LB/RB tabs, PS5 style: the current tab is bold white; a focused tab turns white like any control and
+ * LB/RB tabs (the buttons are named in the hint bar), PS5 style: the current tab is bold white; a focused tab turns white like any control and
  * switches the content at once, without a press.
  */
 @Composable
 fun Tabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, focus: List<FocusRequester> = emptyList()) {
     val select by rememberUpdatedState(onSelect)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        PadGlyph(Pad.LB_RB, Modifier.padding(end = 6.dp))
         tabs.forEachIndexed { index, label ->
             val chosen = index == selected
             FocusSurface(

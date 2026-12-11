@@ -3,6 +3,7 @@ package ovh.verbois.retrohub.e2e
 import android.graphics.Bitmap
 import android.view.InputDevice
 import android.view.KeyEvent
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -16,7 +17,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -28,7 +28,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
@@ -125,10 +124,13 @@ class EndToEndTest {
         waitFocused("Derniers ajouts")
         pad(KeyEvent.KEYCODE_BUTTON_B)
         waitGoneTag("catalogue-filter-sheet")
-        // Y types in the catalogue search.
+        // Y opens the panel on its search field and starts typing; B closes the panel.
         pad(KeyEvent.KEYCODE_BUTTON_Y)
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("catalogue-search").fetchSemanticsNodes().isNotEmpty() }
         typeInto("catalogue-search", title, open = false)
         rule.onNodeWithTag("catalogue-search").performImeAction()
+        pad(KeyEvent.KEYCODE_BUTTON_B)
+        waitGoneTag("catalogue-filter-sheet")
         rule.waitUntil(15_000) { rule.onAllNodesWithTag("catalogue-game-$gameId").fetchSemanticsNodes().isNotEmpty() }
         screenshot("catalogue-landscape")
         rule.onNodeWithTag("catalogue-game-$gameId").performClick()

@@ -1,6 +1,5 @@
 package ovh.verbois.retrohub.ui.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,8 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +19,6 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.core.Pin
 import ovh.verbois.retrohub.core.formatBytes
-import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.emulation.GameLanguage
 import ovh.verbois.retrohub.emulation.HintsMode
 import ovh.verbois.retrohub.emulation.HomeOrder
@@ -32,6 +28,7 @@ import ovh.verbois.retrohub.emulation.Orientation
 import ovh.verbois.retrohub.emulation.PerformanceProfile
 import ovh.verbois.retrohub.emulation.PortraitPosition
 import ovh.verbois.retrohub.emulation.Region
+import ovh.verbois.retrohub.emulation.SkyMode
 import ovh.verbois.retrohub.emulation.StorageLocation
 import ovh.verbois.retrohub.emulation.TextSize
 import ovh.verbois.retrohub.emulation.ThemeMode
@@ -98,6 +95,10 @@ internal fun AppearancePage(controller: UiController) {
         ChoiceRow("Thème", ThemeMode.entries, settings.theme, {
             it.label
         }, { v -> repo.update { it.copy(theme = v) } }, stringResource(Res.string.setting_theme_description), Lucide.Palette, recommended = ThemeMode.SYSTEM)
+        GroupDivider()
+        ChoiceRow("Ciel", SkyMode.entries, settings.skyMode, { it.label }, { v ->
+            repo.update { it.copy(skyMode = v) }
+        }, null, Lucide.Moon, recommended = SkyMode.AUTO)
         GroupDivider()
         SwitchRow("Fond animé", settings.animatedBackground, { v ->
             repo.update { it.copy(animatedBackground = v) }
@@ -175,7 +176,8 @@ internal fun ControlsPage(controller: UiController) {
             },
             icon = Lucide.Gamepad2,
         )
-        GroupDivider()
+    }
+    SettingsGroup {
         ChoiceRow("Ouvrir le menu en jeu", MenuShortcut.entries, settings.menuShortcut, { it.label }, { v ->
             repo.update { it.copy(menuShortcut = v) }
         }, stringResource(Res.string.setting_menu_shortcut_description), Lucide.Menu, recommended = MenuShortcut.SELECT_START)

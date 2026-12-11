@@ -5,16 +5,13 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,8 +47,8 @@ import ovh.verbois.retrohub.ui.theme.Palette
 private val TileShape = PixelCard
 
 /**
- * A game tile of a console grid, cover only, like the PS5 library. With the focus the cover grows,
- * brightens and casts a shadow, and the name appears over its bottom; at rest the cover is slightly dimmed.
+ * A game tile of a console grid, like the PS5 library, with its name over the bottom of the cover. With the focus
+ * the cover grows, brightens and casts a shadow; at rest the cover is slightly dimmed.
  */
 @Composable
 fun GameTile(
@@ -117,24 +114,22 @@ fun GameTile(
                 }
             }
             if (progress != null) ProgressLine(progress, Modifier.align(Alignment.TopStart).fillMaxWidth().padding(8.dp))
-            // Only the focused game shows its name, over the bottom of its cover; with touch, all do.
-            if (shown || !keyboard) {
-                Column(
-                    Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f))))
-                        .padding(start = 10.dp, end = 10.dp, top = 22.dp, bottom = 8.dp),
-                ) {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = Color.White,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Start,
-                    )
-                    if (subtitle != null) {
-                        Text(subtitle, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f), maxLines = 1)
-                    }
+            // Every game shows its name over the bottom of its cover, with the controller as with touch.
+            Column(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.82f))))
+                    .padding(start = 10.dp, end = 10.dp, top = 22.dp, bottom = 8.dp),
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Start,
+                )
+                if (subtitle != null) {
+                    Text(subtitle, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f), maxLines = 1)
                 }
             }
         }

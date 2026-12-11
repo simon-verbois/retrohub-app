@@ -102,7 +102,7 @@ private fun SearchContent(controller: UiController) {
                     else -> false
                 }
             }
-            .windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 20.dp, bottom = HintBarHeight),
+            .windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -142,7 +142,7 @@ private fun SearchContent(controller: UiController) {
                 GridCells.Fixed(columns),
                 Modifier.weight(1f).fillMaxWidth().progressiveNavigation(),
                 state = grid,
-                contentPadding = PaddingValues(horizontal = PageInset, vertical = 8.dp),
+                contentPadding = PaddingValues(start = PageInset, end = PageInset, top = 8.dp, bottom = 8.dp + HintBarHeight),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
