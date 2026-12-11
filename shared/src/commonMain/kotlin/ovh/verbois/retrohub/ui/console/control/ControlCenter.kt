@@ -1,24 +1,18 @@
 package ovh.verbois.retrohub.ui.console.control
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,11 +20,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,7 +35,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
@@ -64,10 +54,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,11 +71,12 @@ import ovh.verbois.retrohub.ui.components.LocalScreenActive
 import ovh.verbois.retrohub.ui.components.ProfileAvatar
 import ovh.verbois.retrohub.ui.components.ProgressLine
 import ovh.verbois.retrohub.ui.components.focusRoom
+import ovh.verbois.retrohub.ui.console.kit.BandMenu
+import ovh.verbois.retrohub.ui.console.kit.BandScrim
 import ovh.verbois.retrohub.ui.console.kit.ConsoleButton
 import ovh.verbois.retrohub.ui.console.kit.ConsoleColors
 import ovh.verbois.retrohub.ui.console.kit.FocusSurface
 import ovh.verbois.retrohub.ui.console.kit.Hint
-import ovh.verbois.retrohub.ui.console.kit.HintBarHeight
 import ovh.verbois.retrohub.ui.console.kit.Pad
 import ovh.verbois.retrohub.ui.console.kit.ProvideHints
 import ovh.verbois.retrohub.ui.console.kit.RoundIcon
@@ -101,7 +88,6 @@ import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.nav.SettingsPage
 import ovh.verbois.retrohub.ui.shell.profileStatus
 import ovh.verbois.retrohub.ui.theme.Palette
-import kotlin.math.roundToInt
 
 /** Icons of the control center, left to right. */
 internal enum class ControlItem(val label: String) {
@@ -124,12 +110,7 @@ internal enum class ControlItem(val label: String) {
 fun ControlCenter(controller: UiController, account: Account) {
     val open = controller.menuOpen
     val reduced = LocalReducedMotion.current
-    AnimatedVisibility(open, enter = fadeIn(tween(if (reduced) 0 else 140)), exit = fadeOut(tween(if (reduced) 0 else 120))) {
-        Box(
-            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.55f))))
-                .pointerInput(Unit) { detectTapGestures { controller.menuOpen = false } },
-        )
-    }
+    BandScrim(open) { controller.menuOpen = false }
     AnimatedVisibility(
         open,
         Modifier.fillMaxSize(),
@@ -154,9 +135,6 @@ private fun ControlBand(controller: UiController, account: Account) {
         Hint(Pad.A, "Choisir"),
         Hint(Pad.B, if (detail != null) "Retour" else "Fermer") { if (detail != null) detail = null else close() },
     )
-    // Where each icon sits, so its panel opens right above it.
-    val centers = remember { mutableStateMapOf<ControlItem, Float>() }
-    var bandLeft by remember { mutableStateOf(0f) }
     LaunchedEffect(Unit) {
         withFrameNanos { }
         if (mode == InputMode.Keyboard) {
@@ -193,90 +171,50 @@ private fun ControlBand(controller: UiController, account: Account) {
         },
         contentAlignment = Alignment.BottomCenter,
     ) {
-        Column(
-            Modifier.fillMaxWidth().focusGroup().pointerInput(Unit) { detectTapGestures { } },
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            AnimatedContent(
-                detail,
-                transitionSpec = { fadeIn(tween(120)) togetherWith fadeOut(tween(90)) },
-                label = "control-detail",
-            ) { shown ->
-                Box(
-                    Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = 40.dp)
-                        .onGloballyPositioned { bandLeft = it.positionInWindow().x },
-                ) {
-                    if (shown == null) {
-                        ControlCards(
-                            controller,
-                            firstCard,
-                            close,
-                            // Down from the cards always starts the icon row on « Accueil », as on a PS5.
-                            Modifier.focusProperties { down = iconFocus.getValue(ControlItem.HOME) },
-                        )
-                    } else {
-                        ControlDetail(
-                            controller,
-                            account,
-                            shown,
-                            close,
-                            Modifier.layout { measurable, constraints ->
-                                val panel = measurable.measure(constraints.copy(minWidth = 0))
-                                val center = (centers[shown] ?: 0f) - bandLeft
-                                val x = (center - panel.width / 2f).roundToInt().coerceIn(0, (constraints.maxWidth - panel.width).coerceAtLeast(0))
-                                layout(constraints.maxWidth, panel.height) { panel.place(x, 0) }
-                            },
-                        )
-                    }
-                }
-            }
-            // The function bar: a compact row of round icons, centred, straight over the home.
-            Row(
-                Modifier.fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                    .padding(start = 40.dp, end = 40.dp, top = 18.dp, bottom = HintBarHeight + 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ControlItem.entries.forEach { item ->
-                    ControlIcon(
+        BandMenu(
+            ControlItem.entries,
+            detail,
+            iconFocus,
+            top = { shown, anchor ->
+                if (shown == null) {
+                    ControlCards(
                         controller,
-                        account,
-                        item,
-                        Modifier.focusRequester(iconFocus.getValue(item)).focusProperties {
-                            if (item == ControlItem.entries.first()) left = FocusRequester.Cancel
-                            if (item == ControlItem.entries.last()) right = FocusRequester.Cancel
-                            down = FocusRequester.Cancel
-                        }.onGloballyPositioned { centers[item] = it.positionInWindow().x + it.size.width / 2f },
-                        open = detail == item,
-                        onFocus = { lastIcon = item },
-                    ) {
-                        lastIcon = item
-                        when (item) {
-                            ControlItem.HOME -> {
-                                close()
-                                controller.returnHome()
-                            }
+                        firstCard,
+                        close,
+                        // Down from the cards always starts the icon row on « Accueil », as on a PS5.
+                        Modifier.focusProperties { down = iconFocus.getValue(ControlItem.HOME) },
+                    )
+                } else {
+                    ControlDetail(controller, account, shown, close, anchor)
+                }
+            },
+            icon = { item, modifier ->
+                ControlIcon(controller, account, item, modifier, open = detail == item, onFocus = { lastIcon = item }) {
+                    lastIcon = item
+                    when (item) {
+                        ControlItem.HOME -> {
+                            close()
+                            controller.returnHome()
+                        }
 
-                            ControlItem.SETTINGS -> {
-                                close()
-                                controller.nav.go(Route.Settings())
-                            }
+                        ControlItem.SETTINGS -> {
+                            close()
+                            controller.nav.go(Route.Settings())
+                        }
 
-                            ControlItem.QUIT -> {
-                                close()
-                                controller.exitRequested = true
-                            }
+                        ControlItem.QUIT -> {
+                            close()
+                            controller.exitRequested = true
+                        }
 
-                            else -> {
-                                detail = item
-                                if (item == ControlItem.NOTICES) controller.markNoticesRead()
-                            }
+                        else -> {
+                            detail = item
+                            if (item == ControlItem.NOTICES) controller.markNoticesRead()
                         }
                     }
                 }
-            }
-        }
+            },
+        )
     }
 }
 

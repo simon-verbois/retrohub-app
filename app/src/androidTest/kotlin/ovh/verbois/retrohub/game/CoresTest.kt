@@ -54,7 +54,7 @@ class CoresTest {
         ActivityScenario.launch<GameActivity>(intent).use {
             assertTrue(device.wait(Until.hasObject(By.desc("Menu du jeu")), 15_000))
             device.pressKeyCode(KeyEvent.KEYCODE_MENU)
-            checkNotNull(device.wait(Until.findObject(By.text("Image et écrans")), 5_000)).click()
+            checkNotNull(device.wait(Until.findObject(By.desc("Image et écrans")), 5_000) ?: device.findObject(By.text("Image et écrans"))).click()
             checkNotNull(device.wait(Until.findObject(By.text("Palette de couleurs")), 5_000)).click()
             assertTrue(device.wait(Until.hasObject(By.text("Couleurs douces")), 5_000))
             assertTrue(device.hasObject(By.text("Par défaut")))

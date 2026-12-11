@@ -1,5 +1,6 @@
 package ovh.verbois.retrohub.ui.components
 
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -35,9 +36,13 @@ fun gridVerticalTarget(index: Int, count: Int, columns: Int, down: Boolean): Int
  * With [stickyRow], Up and Down keep the selection on the same screen row, like a PS5 library: the games scroll under it. Near
  * the end of the grid, where it cannot scroll any further, the selection travels down (or up) instead.
  * Tiles of such a grid must not scroll themselves into view (`bringIntoView = false`).
+ *
+ * With [keepView] (and no [stickyRow]) the page stays where it is while the selection moves between the rows in
+ * view; it only scrolls, by the least amount, when the target row is cut by the end of the viewport (or by its start
+ * on the way back). Tiles of such a grid must not scroll themselves into view either.
  */
 @Composable
-fun gridNavigation(state: LazyGridState, count: Int, columns: Int, offset: Int = 0, stickyRow: Boolean = false): (Int) -> Modifier {
+fun gridNavigation(state: LazyGridState, count: Int, columns: Int, offset: Int = 0, stickyRow: Boolean = false, keepView: Boolean = false): (Int) -> Modifier {
     val scope = rememberCoroutineScope()
     val requesters = remember(count, columns) { mutableMapOf<Int, FocusRequester>() }
     val sticky = remember { StickyRow() }
@@ -54,6 +59,7 @@ fun gridNavigation(state: LazyGridState, count: Int, columns: Int, offset: Int =
                     if (state.layoutInfo.visibleItemsInfo.none { it.index == next + offset }) state.scrollToItem(next + offset)
                     snapshotFlow { state.layoutInfo.visibleItemsInfo.any { it.index == next + offset } }.first { it }
                     requesters[next]?.requestFocus()
+                    if (keepView) state.revealRow(next + offset)
                 }
             } else if (event.type == KeyEventType.KeyDown) {
                 // Holding a direction keeps the row chosen at the first press, whatever the scroll has reached.
@@ -80,4 +86,18 @@ private class StickyRow {
     var at: TimeMark? = null
     var offset = 0
     var scroll: Job? = null
+}
+
+/** Scrolls by the least amount that shows the whole row of the item at [index] inside the padded viewport. */
+private suspend fun LazyGridState.revealRow(index: Int) {
+    val info = layoutInfo
+    val item = info.visibleItemsInfo.firstOrNull { it.index == index } ?: return
+    val top = info.beforeContentPadding
+    val bottom = info.viewportSize.height - info.afterContentPadding
+    val delta = when {
+        item.offset.y + item.size.height > bottom -> item.offset.y + item.size.height - bottom
+        item.offset.y < top -> item.offset.y - top
+        else -> 0
+    }
+    if (delta != 0) animateScrollBy(delta.toFloat())
 }

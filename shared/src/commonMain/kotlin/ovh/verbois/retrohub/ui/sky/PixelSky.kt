@@ -80,7 +80,7 @@ private class Grid(val cell: Float, val cols: Int, val rows: Int, val originY: I
         stars(scene, night, time)
         if (night > 0.6f) shootingStar(time, night)
         frame.sun?.let { sun(it, look) }
-        frame.moon?.let { moon(it, frame, night) }
+        frame.moon?.let { moon(it, night) }
         clouds(scene, look, dim, time)
         skyline(scene, look, dim, time)
     }
@@ -119,37 +119,34 @@ private class Grid(val cell: Float, val cols: Int, val rows: Int, val originY: I
         }
     }
 
-    /** The moon with its real phase: a dim disc, and the lit part cut by the terminator, with a few craters. */
-    private fun DrawScope.moon(position: SkyPosition, frame: SkyFrame, night: Float) {
+    /** The moon: a full pixel-art disc (outline, light body, shaded lower right, craters), whatever the date. */
+    private fun DrawScope.moon(position: SkyPosition, night: Float) {
         val (cx, cy) = cellOf(position)
-        val radius = 5
         val visible = (night * 1.4f).coerceIn(0f, 1f)
-        val cosine = 1f - 2f * frame.moonLit
-        val unlit = Color(0xFF223A86).copy(alpha = 0.85f * visible)
-        val lit = Color(0xFFF2F6FF).copy(alpha = visible)
-        val limb = Color(0xFFD3E1F5).copy(alpha = visible)
-        val crater = Color(0xFFBCCDE6).copy(alpha = visible)
+        val outline = Color(0xFF8FA8DC).copy(alpha = visible)
+        val body = Color(0xFFF4F7FF).copy(alpha = visible)
+        val shade = Color(0xFFD5E2F6).copy(alpha = visible)
+        val crater = Color(0xFFB3C6E6).copy(alpha = visible)
+        val glint = Color.White.copy(alpha = visible)
         val halo = Color(0xFFBFD9FF).copy(alpha = 0.11f * visible)
-        val craters = setOf(-2 to -2, 1 to 1, -1 to 3, 3 to -1, -3 to 1)
+        val radius = MOON_RADIUS
+        fun inside(dx: Int, dy: Int) = dx * dx + dy * dy <= radius * radius + radius
         val reach = radius + 4
         for (dy in -reach..reach) {
             for (dx in -reach..reach) {
-                val d2 = dx * dx + dy * dy
                 val x = cx + dx
                 val y = cy + dy
-                if (d2 <= radius * radius + radius) {
-                    val nx = dx / (radius + 0.5f)
-                    val ny = dy / (radius + 0.5f)
-                    val width = sqrt(max(0f, 1f - ny * ny))
-                    val isLit = if (frame.moonWaxing) nx > width * cosine else nx < -width * cosine
+                if (inside(dx, dy)) {
+                    val edge = !inside(dx - 1, dy) || !inside(dx + 1, dy) || !inside(dx, dy - 1) || !inside(dx, dy + 1)
                     val color = when {
-                        !isLit -> unlit
-                        (dx to dy) in craters -> crater
-                        d2 > (radius - 1.2f) * (radius - 1.2f) -> limb
-                        else -> lit
+                        edge -> outline
+                        (dx to dy) in MoonGlints -> glint
+                        MoonCraters.any { (cxr, cyr) -> dx - cxr in 0..1 && dy - cyr in 0..1 } -> crater
+                        dx + dy >= 4 -> shade
+                        else -> body
                     }
                     fill(x, y, 1, 1, color)
-                } else if (d2 <= (radius + 3) * (radius + 3) && (x + y) % 2 == 0) {
+                } else if (dx * dx + dy * dy <= (radius + 3) * (radius + 3) && (x + y) % 2 == 0) {
                     fill(x, y, 1, 1, halo)
                 }
             }
@@ -357,3 +354,10 @@ private class SkyBitmapCache {
         return sky
     }
 }
+
+private const val MOON_RADIUS = 6
+
+/** Top-left cells (relative to the centre) of the 2×2 craters. */
+private val MoonCraters = listOf(2 to -3, -3 to 1, 1 to 3)
+
+private val MoonGlints = setOf(-3 to -3, -2 to -4, -4 to -2)

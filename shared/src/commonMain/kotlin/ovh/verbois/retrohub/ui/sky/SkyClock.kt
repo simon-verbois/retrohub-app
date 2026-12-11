@@ -32,5 +32,5 @@ fun skyFrameAt(mode: SkyMode, instant: Instant, zone: TimeZone): SkyFrame {
     val local = instant.toLocalDateTime(zone)
     val offset = zone.offsetAt(instant).totalSeconds / 3600.0
     val hour = local.hour + local.minute / 60.0 + local.second / 3600.0
-    return SkyFrame.at(mode, SkyPlaces.forZone(zone.id, offset), offset, local.dayOfYear, hour, instant.toEpochMilliseconds())
+    return SkyFrame.at(mode, SkyPlaces.forZone(zone.id, offset), offset, local.dayOfYear, hour)
 }

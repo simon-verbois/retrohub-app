@@ -281,15 +281,15 @@ class EndToEndTest {
         screenshot("game-portrait")
         device.setOrientationLandscape()
         pad(KeyEvent.KEYCODE_MENU)
-        waitFocused("Reprendre")
+        waitFocusedTag("pause-resume")
         waitPauseLayout(portrait = false)
         screenshot("pause-landscape")
         device.setOrientationNatural()
         waitPauseLayout(portrait = true)
         screenshot("pause-portrait")
         device.setOrientationLandscape()
-        waitFocused("Reprendre")
-        focusDownTo("Touches de la console")
+        waitFocusedTag("pause-resume")
+        focusPauseIcon("pause-controls")
         pad(KeyEvent.KEYCODE_BUTTON_A)
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("controller-inspector").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("controller-inspector").assertIsDisplayed()
@@ -299,13 +299,13 @@ class EndToEndTest {
         instrumentation.sendKeySync(KeyEvent(0, 0, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_A, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
         rule.onNodeWithTag("touch-key-b").assertIsNotSelected()
         pad(KeyEvent.KEYCODE_BUTTON_MODE)
-        waitFocused("Touches de la console")
-        focusDownTo("Image et écrans")
+        waitFocusedTag("pause-controls")
+        focusPauseIcon("pause-screens")
         pad(KeyEvent.KEYCODE_BUTTON_A)
         waitFocused("Disposition tactile")
         waitText("Palette de couleurs")
         pad(KeyEvent.KEYCODE_BUTTON_B)
-        waitFocused("Image et écrans")
+        waitFocusedTag("pause-screens")
         pad(KeyEvent.KEYCODE_BUTTON_B)
         waitFrames((GameActivity.current?.get()?.frames?.value ?: 0) + 10)
         val gameIntent = android.content.Intent(GameActivity.current!!.get()!!.intent)
@@ -550,21 +550,28 @@ class EndToEndTest {
     private fun waitPauseLayout(portrait: Boolean) {
         rule.waitUntil(5000) {
             runCatching {
+                if (!portrait) {
+                    // The band: one row of round icons, from Reprendre to Quitter, all on screen.
+                    val resume = rule.onNodeWithTag("pause-resume", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                    val save = rule.onNodeWithTag("pause-save", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                    val quit = rule.onNodeWithTag("pause-quit", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                    return@runCatching resume.left >= 0f && quit.right <= device.displayWidth && quit.bottom <= device.displayHeight &&
+                        save.left > resume.right && quit.left > save.right && kotlin.math.abs(quit.top - resume.top) < 6f
+                }
                 val resume = rule.onNodeWithText("Reprendre").fetchSemanticsNode().boundsInRoot
                 val save = rule.onNodeWithText("Sauvegarder la partie").fetchSemanticsNode().boundsInRoot
                 val load = rule.onNodeWithText("Charger une partie").fetchSemanticsNode().boundsInRoot
                 val quit = rule.onNodeWithText("Quitter").fetchSemanticsNode().boundsInRoot
                 val panel = rule.onNodeWithTag("pause-menu").fetchSemanticsNode().boundsInRoot
-                val fits = quit.bottom <= panel.bottom && save.left > resume.right && kotlin.math.abs(save.top - resume.top) < 6f
-                fits && if (portrait) load.top > resume.bottom else load.left > save.right
+                quit.bottom <= panel.bottom && save.left > resume.right && kotlin.math.abs(save.top - resume.top) < 6f && load.top > resume.bottom
             }.getOrDefault(false)
         }
     }
 
     private fun saveStateInSlot(slot: Int) {
         pad(KeyEvent.KEYCODE_MENU)
-        waitFocused("Reprendre")
-        focusDownTo("Sauvegarder la partie")
+        waitFocusedTag("pause-resume")
+        focusPauseIcon("pause-save")
         pad(KeyEvent.KEYCODE_BUTTON_A)
         waitText("Emplacement $slot")
         waitFocused("Emplacement 1")
@@ -579,8 +586,8 @@ class EndToEndTest {
         for (preset in listOf(TouchPreset.OVERLAY, TouchPreset.COMPACT, TouchPreset.COMFORT)) {
             val current = container.settings.settings.value.console("nes").touchPreset ?: container.settings.settings.value.touchPreset
             pad(KeyEvent.KEYCODE_MENU)
-            waitFocused("Reprendre")
-            focusDownTo("Image et écrans")
+            waitFocusedTag("pause-resume")
+            focusPauseIcon("pause-screens")
             pad(KeyEvent.KEYCODE_BUTTON_A)
             waitFocused("Disposition tactile")
             pad(KeyEvent.KEYCODE_BUTTON_A)
@@ -590,7 +597,7 @@ class EndToEndTest {
             rule.waitUntil(5_000) { container.settings.settings.value.console("nes").touchPreset == preset }
             waitUntil(5_000, "fermeture du choix de disposition tactile") { GameActivity.current?.get()?.hasWindowFocus() == true }
             pad(KeyEvent.KEYCODE_BUTTON_B)
-            waitFocused("Image et écrans")
+            waitFocusedTag("pause-screens")
             pad(KeyEvent.KEYCODE_BUTTON_B)
             waitFrames((GameActivity.current?.get()?.frames?.value ?: 0) + 10)
             val dock = rule.onNodeWithTag("game-utility-dock", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -611,14 +618,14 @@ class EndToEndTest {
 
     private fun quitGame() {
         pad(KeyEvent.KEYCODE_MENU)
-        waitFocused("Reprendre")
-        focusDownTo("Quitter")
+        waitFocusedTag("pause-resume")
+        focusPauseIcon("pause-quit")
         pad(KeyEvent.KEYCODE_BUTTON_A)
         // Confirmation : le bouton de la fenêtre est le dernier « Quitter » affiché.
         waitText("Quitter la partie ?")
         pad(KeyEvent.KEYCODE_BUTTON_B)
         waitGone("Quitter la partie ?")
-        waitFocused("Quitter")
+        waitFocusedTag("pause-quit")
         pad(KeyEvent.KEYCODE_BUTTON_A)
         waitText("Quitter la partie ?")
         rule.waitUntil(5_000) {
@@ -763,6 +770,20 @@ class EndToEndTest {
             pad(KeyEvent.KEYCODE_DPAD_RIGHT)
         }
         rule.onNodeWithText(text).assertIsFocused()
+    }
+
+    /** Moves right along the landscape pause band until the icon with this tag has the focus. */
+    private fun focusPauseIcon(tag: String) {
+        repeat(12) {
+            if (runCatching {
+                    rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsProperties.Focused]
+                }.getOrDefault(false)
+            ) {
+                return
+            }
+            pad(KeyEvent.KEYCODE_DPAD_RIGHT)
+        }
+        waitFocusedTag(tag)
     }
 
     private fun waitUntil(timeout: Long, what: String, condition: () -> Boolean) {

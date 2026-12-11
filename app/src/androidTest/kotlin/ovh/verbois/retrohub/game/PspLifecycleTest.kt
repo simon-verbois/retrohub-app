@@ -69,7 +69,7 @@ class PspLifecycleTest {
                 val pictures = File(context.getExternalFilesDir(null), "test-screens").apply { mkdirs() }
                 File(pictures, "psp-cube-landscape.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
                 device.pressBack()
-                assertTrue(device.wait(Until.hasObject(By.text("Reprendre")), 5000))
+                assertTrue(device.wait(Until.hasObject(By.desc("Reprendre")), 5000) || device.hasObject(By.text("Reprendre")))
                 val frame = GameActivity.current?.get()?.frames?.value ?: 0L
                 device.pressBack()
                 waitForFrames(frame + 30)

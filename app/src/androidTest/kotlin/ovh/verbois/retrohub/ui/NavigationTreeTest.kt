@@ -57,6 +57,7 @@ import ovh.verbois.retrohub.account.Account
 import ovh.verbois.retrohub.api.ApiJson
 import ovh.verbois.retrohub.api.LibraryGame
 import ovh.verbois.retrohub.data.GameEntity
+import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.ui.AppShell
 import ovh.verbois.retrohub.ui.HomeScreen
 import ovh.verbois.retrohub.ui.components.ConfirmDialog
@@ -760,6 +761,34 @@ class NavigationTreeTest {
         rule.onNodeWithTag("home-category-recent").assertIsFocused()
         pad(KeyEvent.KEYCODE_DPAD_RIGHT)
         rule.onNodeWithTag("home-game-tree-0").assertIsFocused()
+    }
+
+    @Test
+    fun consoleCardOfTheCataloguePageGetsTheFocusBackFromItsCatalogue() {
+        show(browseConsole = false)
+        pad(KeyEvent.KEYCODE_BUTTON_L1)
+        pad(KeyEvent.KEYCODE_DPAD_DOWN)
+        rule.waitUntil(5_000) { controller.homeCataloguePage }
+        waitFocused("home-catalogue-action")
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
+        val card = "home-catalogue-console-${Consoles.all[1].id}"
+        waitFocused(card)
+        pad(KeyEvent.KEYCODE_BUTTON_A)
+        rule.waitUntil(5_000) { controller.nav.current == Route.Catalogue }
+        UiDevice.getInstance(instrumentation).waitForIdle()
+        rule.runOnIdle { controller.back() }
+        rule.waitUntil(5_000) { controller.nav.current == Route.Home }
+        // The focus comes back once the window is focused again, in real time.
+        var focused = emptyList<String>()
+        repeat(20) {
+            if (focused.none { it.contains("TestTag : $card") }) {
+                Thread.sleep(250)
+                rule.waitForIdle()
+                focused = rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Focused, true)).fetchSemanticsNodes().map { it.config.toString() }
+            }
+        }
+        assertTrue("focused: $focused", focused.any { it.contains("TestTag : $card") })
     }
 
     @Test

@@ -107,12 +107,35 @@ import ovh.verbois.retrohub.ui.components.PixelControl
 import ovh.verbois.retrohub.ui.components.RoundButton
 import ovh.verbois.retrohub.ui.components.consoleButtonSurface
 import ovh.verbois.retrohub.ui.components.consoleFocus
-import ovh.verbois.retrohub.ui.components.controllerDialog
 import ovh.verbois.retrohub.ui.components.pixelFrame
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
-private enum class MenuPage { MAIN, SAVE, LOAD, SCREENS, CONTROLS, CHEATS }
+enum class MenuPage(val title: String) {
+    MAIN(""),
+    SAVE("Sauvegarder la partie"),
+    LOAD("Charger une partie"),
+    SCREENS("Image et écrans"),
+    CONTROLS("Touches de la console"),
+    CHEATS("Codes de triche"),
+}
+
+/**
+ * What a landscape pause menu draws: the actions to run, the open [page] and [pageBody], which draws the
+ * content of a page. The console interface supplies its own layout (see `ui/console/game`).
+ */
+class PauseMenuModel(
+    val visible: Boolean,
+    val session: GameSession,
+    val fastForward: Boolean,
+    val page: MenuPage,
+    val onPage: (MenuPage) -> Unit,
+    val onEditControls: (() -> Unit)?,
+    val onReset: () -> Unit,
+    val onReport: (() -> Unit)?,
+    val onQuit: () -> Unit,
+    val pageBody: @Composable (MenuPage) -> Unit,
+)
 
 /**
  * L’écran de jeu partagé : image du cœur placée selon l’orientation, commandes tactiles de la
@@ -139,6 +162,8 @@ fun GameScreen(
     onCheats: (List<Cheat>) -> Unit = {},
     onRumble: (Float) -> Unit = {},
     onRotation: (GameRotation) -> Unit = {},
+    /** Landscape pause menu supplied by the console interface; without it, landscape uses the portrait card. */
+    pauseBand: (@Composable (PauseMenuModel) -> Unit)? = null,
     surface: @Composable () -> Unit,
 ) {
     val plan = session.plan
@@ -457,59 +482,54 @@ fun GameScreen(
         // Landscape: the menu and its confirmations take the compact console look.
         ovh.verbois.retrohub.ui.components.ConsoleDensity(!portrait) {
             CompositionLocalProvider(ovh.verbois.retrohub.ui.components.LocalConsoleStyle provides !portrait) {
-                AnimatedVisibility(
+                PauseMenu(
+                    portrait,
                     ui.paused && !editing && !ui.failed,
-                    enter = fadeIn() + slideInHorizontally { -it / 6 },
-                    exit =
-                    fadeOut() + slideOutHorizontally { -it / 6 },
-                ) {
-                    PauseMenu(
-                        portrait,
-                        session,
-                        physicalInput,
-                        ui.fastForward,
-                        ui.slots,
-                        page,
-                        { page = it },
-                        dualScreen = spec.dualScreen,
-                        dsLayout = dsLayout,
-                        onDsLayout = { if (portrait) dsPortrait = it else dsLandscape = it },
-                        rotation = rotation,
-                        touchPreset = touchPreset,
-                        onTouchPreset = { value ->
-                            touchPreset = value
-                            onConsoleSettings { it.copy(touchPreset = value) }
-                        },
-                        onRotation = { value ->
-                            rotation = value
-                            onRotation(value)
-                        },
-                        onReset = { confirmReset = true },
-                        onSaveSlot = { slot ->
-                            if (plan.confirmOverwrite && !slot.empty) {
-                                overwrite = slot.slot
-                            } else {
-                                scope.launch { if (session.saveState(slot.slot)) session.resume() }
-                            }
-                        },
-                        onEditControls = if (showTouch) ({ editing = true }) else null,
-                        cheats = cheats,
-                        onCheats = { updated ->
-                            cheats = updated
-                            session.applyCheats(updated)
-                            onCheats(updated)
-                        },
-                        engine = engine,
-                        onOption = { key, value ->
-                            engine.setOptions(mapOf(key to value))
-                            onConsoleSettings {
-                                it.copy(optionsByCore = it.optionsByCore + (plan.core to (it.optionsByCore[plan.core].orEmpty() + (key to value))))
-                            }
-                        },
-                        onQuit = { confirmQuit = true },
-                        onReport = onReport,
-                    )
-                }
+                    pauseBand,
+                    session,
+                    physicalInput,
+                    ui.fastForward,
+                    ui.slots,
+                    page,
+                    { page = it },
+                    dualScreen = spec.dualScreen,
+                    dsLayout = dsLayout,
+                    onDsLayout = { if (portrait) dsPortrait = it else dsLandscape = it },
+                    rotation = rotation,
+                    touchPreset = touchPreset,
+                    onTouchPreset = { value ->
+                        touchPreset = value
+                        onConsoleSettings { it.copy(touchPreset = value) }
+                    },
+                    onRotation = { value ->
+                        rotation = value
+                        onRotation(value)
+                    },
+                    onReset = { confirmReset = true },
+                    onSaveSlot = { slot ->
+                        if (plan.confirmOverwrite && !slot.empty) {
+                            overwrite = slot.slot
+                        } else {
+                            scope.launch { if (session.saveState(slot.slot)) session.resume() }
+                        }
+                    },
+                    onEditControls = if (showTouch) ({ editing = true }) else null,
+                    cheats = cheats,
+                    onCheats = { updated ->
+                        cheats = updated
+                        session.applyCheats(updated)
+                        onCheats(updated)
+                    },
+                    engine = engine,
+                    onOption = { key, value ->
+                        engine.setOptions(mapOf(key to value))
+                        onConsoleSettings {
+                            it.copy(optionsByCore = it.optionsByCore + (plan.core to (it.optionsByCore[plan.core].orEmpty() + (key to value))))
+                        }
+                    },
+                    onQuit = { confirmQuit = true },
+                    onReport = onReport,
+                )
                 if (ui.failed) GameFailurePanel(ui.message, onQuit, onReport)
                 overwrite?.takeIf { !ui.failed }?.let { slot ->
                     ConfirmDialog(
@@ -632,10 +652,11 @@ private fun FpsText(frames: StateFlow<Long>, modifier: Modifier) {
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PauseMenu(
     portrait: Boolean,
+    visible: Boolean,
+    pauseBand: (@Composable (PauseMenuModel) -> Unit)?,
     session: GameSession,
     physicalInput: ovh.verbois.retrohub.game.ControllerInput,
     fastForward: Boolean,
@@ -659,184 +680,235 @@ private fun PauseMenu(
     onQuit: () -> Unit,
     onReport: (() -> Unit)?,
 ) {
-    val scope = rememberCoroutineScope()
-    val first = remember { FocusRequester() }
-    var lastAction by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    val pageBody: @Composable (MenuPage) -> Unit = { shown ->
+        PausePageBody(
+            shown, session, physicalInput, slots, dualScreen, dsLayout, onDsLayout, rotation, touchPreset, onTouchPreset, onRotation,
+            onSaveSlot, cheats, onCheats, engine, onOption,
+        )
+    }
     CompositionLocalProvider(
         ovh.verbois.retrohub.ui.components.LocalOverlayControls provides true,
         ovh.verbois.retrohub.ui.components.LocalConsoleStyle provides !portrait,
     ) {
-        BoxWithConstraints(
-            Modifier.fillMaxSize().background(Palette.Scrim.copy(alpha = 0.8f))
-                .pointerInput(Unit) { detectTapGestures { session.resume() } }
-                .windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
-        ) {
-            val columns = when {
-                maxWidth >= 660.dp && LocalDensity.current.fontScale <= 1.3f -> 3
-                maxWidth >= 320.dp -> 2
-                else -> 1
-            }
-            Column(
-                Modifier.align(Alignment.Center).widthIn(max = 900.dp).fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp)).background(Palette.Deep)
-                    .border(1.dp, Palette.Line, RoundedCornerShape(20.dp))
-                    .pointerInput(Unit) { detectTapGestures { } }.testTag("pause-menu"),
+        if (!portrait && pauseBand != null) {
+            pauseBand(PauseMenuModel(visible, session, fastForward, page, onPage, onEditControls, onReset, onReport, onQuit, pageBody))
+        } else {
+            AnimatedVisibility(
+                visible,
+                enter = fadeIn() + slideInHorizontally { -it / 6 },
+                exit = fadeOut() + slideOutHorizontally { -it / 6 },
             ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (page != MenuPage.MAIN) {
-                        BackEntry(Modifier) {
-                            onPage(MenuPage.MAIN)
-                        }
+                PauseCard(session, fastForward, page, onPage, onEditControls, onReset, onReport, onQuit, pageBody)
+            }
+        }
+    }
+}
+
+/** Portrait: a card over the dimmed game, a list of actions or the open page. */
+@Composable
+private fun PauseCard(
+    session: GameSession,
+    fastForward: Boolean,
+    page: MenuPage,
+    onPage: (MenuPage) -> Unit,
+    onEditControls: (() -> Unit)?,
+    onReset: () -> Unit,
+    onReport: (() -> Unit)?,
+    onQuit: () -> Unit,
+    pageBody: @Composable (MenuPage) -> Unit,
+) {
+    val first = remember { FocusRequester() }
+    var lastAction by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Palette.Scrim.copy(alpha = 0.8f))
+            .pointerInput(Unit) { detectTapGestures { session.resume() } }
+            .windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
+    ) {
+        val columns = when {
+            maxWidth >= 660.dp && LocalDensity.current.fontScale <= 1.3f -> 3
+            maxWidth >= 320.dp -> 2
+            else -> 1
+        }
+        Column(
+            Modifier.align(Alignment.Center).widthIn(max = 900.dp).fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp)).background(Palette.Deep)
+                .border(1.dp, Palette.Line, RoundedCornerShape(20.dp))
+                .pointerInput(Unit) { detectTapGestures { } }.testTag("pause-menu"),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (page != MenuPage.MAIN) {
+                    BackEntry(Modifier) {
+                        onPage(MenuPage.MAIN)
                     }
-                    Column(Modifier.weight(1f)) {
-                        Text(Consoles.name(session.plan.console), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
-                        Text(
-                            when (page) {
-                                MenuPage.MAIN -> session.plan.title
-                                MenuPage.SAVE -> "Sauvegarder la partie"
-                                MenuPage.LOAD -> "Charger une partie"
-                                MenuPage.CHEATS -> "Codes de triche"
-                                MenuPage.SCREENS -> "Image et écrans"
-                                MenuPage.CONTROLS -> "Touches de la console"
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    RoundButton(Lucide.X, "Fermer le menu", { session.resume() }, size = 48.dp)
                 }
-                androidx.compose.material3.HorizontalDivider(color = Palette.Line)
-                key(page) {
-                    Column(
-                        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                            // A sub-page opens on its first choice, never on the back button.
-                            .then(if (page != MenuPage.MAIN) Modifier.focusRequester(first).focusGroup() else Modifier)
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        when (page) {
-                            MenuPage.MAIN -> PauseActions(
-                                columns, session, fastForward, first, lastAction, { lastAction = it }, onPage, onEditControls, onReset, onReport, onQuit,
-                            )
-
-                            MenuPage.SAVE, MenuPage.LOAD -> {
-                                Text(
-                                    if (page ==
-                                        MenuPage.SAVE
-                                    ) {
-                                        "Choisissez un emplacement"
-                                    } else {
-                                        "Choisissez la partie à charger"
-                                    },
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                val shownSlots = if (page == MenuPage.LOAD) slots.filter { !it.empty } else slots.filter { it.slot > 0 }
-                                if (shownSlots.isEmpty()) {
-                                    Text("Aucune partie sauvegardée.", style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
-                                }
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    shownSlots.forEach { slot ->
-                                        SlotCard(slot, enabled = true) {
-                                            if (page == MenuPage.SAVE) {
-                                                onSaveSlot(slot)
-                                            } else {
-                                                scope.launch { if (session.loadState(slot.slot)) session.resume() }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            MenuPage.CHEATS -> {
-                                var adding by remember { mutableStateOf(false) }
-                                MenuEntry(Lucide.Plus, "Ajouter un code") { adding = true }
-                                if (adding) {
-                                    ovh.verbois.retrohub.ui.components.FormDialog(
-                                        "Nouveau code",
-                                        null,
-                                        listOf(
-                                            ovh.verbois.retrohub.ui.components.DialogField("Nom (facultatif)"),
-                                            ovh.verbois.retrohub.ui.components.DialogField("Code", singleLine = false),
-                                        ),
-                                        "Ajouter",
-                                        onConfirm = { (name, code) ->
-                                            if (code.isBlank()) {
-                                                "Saisissez le code."
-                                            } else {
-                                                onCheats(cheats + Cheat(name.trim(), code.trim(), true))
-                                                adding = false
-                                                null
-                                            }
-                                        },
-                                        onDismiss = { adding = false },
-                                    )
-                                }
-                                cheats.forEachIndexed { index, cheat ->
-                                    MenuEntry(
-                                        if (cheat.enabled) Lucide.CircleCheck else Lucide.Circle,
-                                        cheat.name.ifBlank { "Code ${index + 1}" },
-                                        subtitle = if (cheat.enabled) "Actif" else "Inactif",
-                                    ) {
-                                        onCheats(cheats.mapIndexed { i, c -> if (i == index) c.copy(enabled = !c.enabled) else c })
-                                    }
-                                }
-                            }
-
-                            MenuPage.CONTROLS -> {
-                                ControllerInspector(session, physicalInput)
-                                Text(
-                                    "Les boutons s’allument quand vous les pressez. Bouton Guide : retour.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Palette.TextDim,
-                                )
-                            }
-
-                            MenuPage.SCREENS -> {
-                                ChoiceRow("Disposition tactile", TouchPreset.entries, touchPreset, {
-                                    it.label
-                                }, onTouchPreset, "Règle la place des boutons à l’écran.")
-                                Text("Rotation de l’image", style = MaterialTheme.typography.titleMedium)
-                                Text("Tourne l’image de ce jeu.", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    GameRotation.entries.forEach { option ->
-                                        ovh.verbois.retrohub.ui.components.FilterChip(option.label, option == rotation, { onRotation(option) })
-                                    }
-                                }
-                                if (dualScreen) {
-                                    DsLayout.entries.forEach { option ->
-                                        MenuEntry(
-                                            if (option ==
-                                                dsLayout
-                                            ) {
-                                                Lucide.CircleCheck
-                                            } else {
-                                                Lucide.Columns2
-                                            },
-                                            option.label,
-                                            subtitle = option.description,
-                                        ) {
-                                            onDsLayout(option)
-                                            session.resume()
-                                        }
-                                    }
-                                }
-                                PlayerPictureOptions(engine, session.plan.console, session.plan.core, onOption)
-                            }
-                        }
+                Column(Modifier.weight(1f)) {
+                    Text(Consoles.name(session.plan.console), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
+                    Text(
+                        if (page == MenuPage.MAIN) session.plan.title else page.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                RoundButton(Lucide.X, "Fermer le menu", { session.resume() }, size = 48.dp)
+            }
+            androidx.compose.material3.HorizontalDivider(color = Palette.Line)
+            key(page) {
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                        // A sub-page opens on its first choice, never on the back button.
+                        .then(if (page != MenuPage.MAIN) Modifier.focusRequester(first).focusGroup() else Modifier)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (page == MenuPage.MAIN) {
+                        PauseActions(columns, session, fastForward, first, lastAction, { lastAction = it }, onPage, onEditControls, onReset, onReport, onQuit)
+                    } else {
+                        pageBody(page)
                     }
                 }
             }
         }
     }
     // Rotating swaps the entries' look (phone or console): give the focus back to the current action.
-    LaunchedEffect(page, portrait) {
+    LaunchedEffect(page) {
         delay(80)
         runCatching { first.requestFocus() }
+    }
+}
+
+/** The content of a pause page: save slots, cheats, controller, picture options. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PausePageBody(
+    page: MenuPage,
+    session: GameSession,
+    physicalInput: ovh.verbois.retrohub.game.ControllerInput,
+    slots: List<SlotInfo>,
+    dualScreen: Boolean,
+    dsLayout: DsLayout,
+    onDsLayout: (DsLayout) -> Unit,
+    rotation: GameRotation,
+    touchPreset: TouchPreset,
+    onTouchPreset: (TouchPreset) -> Unit,
+    onRotation: (GameRotation) -> Unit,
+    onSaveSlot: (SlotInfo) -> Unit,
+    cheats: List<Cheat>,
+    onCheats: (List<Cheat>) -> Unit,
+    engine: EmulatorEngine,
+    onOption: (String, String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    when (page) {
+        MenuPage.MAIN -> Unit
+
+        MenuPage.SAVE, MenuPage.LOAD -> {
+            Text(
+                if (page ==
+                    MenuPage.SAVE
+                ) {
+                    "Choisissez un emplacement"
+                } else {
+                    "Choisissez la partie à charger"
+                },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            val shownSlots = if (page == MenuPage.LOAD) slots.filter { !it.empty } else slots.filter { it.slot > 0 }
+            if (shownSlots.isEmpty()) {
+                Text("Aucune partie sauvegardée.", style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                shownSlots.forEach { slot ->
+                    SlotCard(slot, enabled = true) {
+                        if (page == MenuPage.SAVE) {
+                            onSaveSlot(slot)
+                        } else {
+                            scope.launch { if (session.loadState(slot.slot)) session.resume() }
+                        }
+                    }
+                }
+            }
+        }
+
+        MenuPage.CHEATS -> {
+            var adding by remember { mutableStateOf(false) }
+            MenuEntry(Lucide.Plus, "Ajouter un code") { adding = true }
+            if (adding) {
+                ovh.verbois.retrohub.ui.components.FormDialog(
+                    "Nouveau code",
+                    null,
+                    listOf(
+                        ovh.verbois.retrohub.ui.components.DialogField("Nom (facultatif)"),
+                        ovh.verbois.retrohub.ui.components.DialogField("Code", singleLine = false),
+                    ),
+                    "Ajouter",
+                    onConfirm = { (name, code) ->
+                        if (code.isBlank()) {
+                            "Saisissez le code."
+                        } else {
+                            onCheats(cheats + Cheat(name.trim(), code.trim(), true))
+                            adding = false
+                            null
+                        }
+                    },
+                    onDismiss = { adding = false },
+                )
+            }
+            cheats.forEachIndexed { index, cheat ->
+                MenuEntry(
+                    if (cheat.enabled) Lucide.CircleCheck else Lucide.Circle,
+                    cheat.name.ifBlank { "Code ${index + 1}" },
+                    subtitle = if (cheat.enabled) "Actif" else "Inactif",
+                ) {
+                    onCheats(cheats.mapIndexed { i, c -> if (i == index) c.copy(enabled = !c.enabled) else c })
+                }
+            }
+        }
+
+        MenuPage.CONTROLS -> {
+            ControllerInspector(session, physicalInput)
+            Text(
+                "Les boutons s’allument quand vous les pressez. Bouton Guide : retour.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Palette.TextDim,
+            )
+        }
+
+        MenuPage.SCREENS -> {
+            ChoiceRow("Disposition tactile", TouchPreset.entries, touchPreset, {
+                it.label
+            }, onTouchPreset, "Règle la place des boutons à l’écran.")
+            Text("Rotation de l’image", style = MaterialTheme.typography.titleMedium)
+            Text("Tourne l’image de ce jeu.", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                GameRotation.entries.forEach { option ->
+                    ovh.verbois.retrohub.ui.components.FilterChip(option.label, option == rotation, { onRotation(option) })
+                }
+            }
+            if (dualScreen) {
+                DsLayout.entries.forEach { option ->
+                    MenuEntry(
+                        if (option ==
+                            dsLayout
+                        ) {
+                            Lucide.CircleCheck
+                        } else {
+                            Lucide.Columns2
+                        },
+                        option.label,
+                        subtitle = option.description,
+                    ) {
+                        onDsLayout(option)
+                        session.resume()
+                    }
+                }
+            }
+            PlayerPictureOptions(engine, session.plan.console, session.plan.core, onOption)
+        }
     }
 }
 

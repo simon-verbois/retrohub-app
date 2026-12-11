@@ -62,7 +62,7 @@ class DsLifecycleTest {
                         click(rotation.label)
                         val frame = GameActivity.current?.get()?.frames?.value ?: 0
                         device.pressBack()
-                        assertTrue("Returned to pause actions", device.wait(Until.hasObject(By.text("Reprendre")), 5_000))
+                        assertTrue("Returned to pause actions", (findAction("Reprendre", 5_000) != null))
                         device.pressBack()
                         waitForMenuClosed()
                         waitForFrames(frame + 10)
@@ -129,6 +129,8 @@ class DsLifecycleTest {
 
     @Test
     fun dsSurvivesBackgroundSaveReturnAndRepeatedReset() {
+        // The console interface (the pause band) is the landscape one.
+        device.setOrientationLandscape()
         val dir = File(context.filesDir, "ds-lifecycle-test").apply { mkdirs() }
         val rom = File(dir, "screen.nds").apply { writeBytes(cartridge()) }
         val plan = LaunchPlan(
@@ -141,6 +143,7 @@ class DsLifecycleTest {
                 "melonds_threaded_renderer" to "enabled",
                 "melonds_screen_layout" to "Top/Bottom",
             ),
+            orientation = Orientation.LANDSCAPE,
             useDisplayCutout = true,
         )
         val intent = Intent(context, GameActivity::class.java).putExtra(GameActivity.EXTRA_PLAN, ApiJson.encodeToString(LaunchPlan.serializer(), plan))
@@ -158,7 +161,7 @@ class DsLifecycleTest {
                 click("Redémarrer le jeu")
                 val resetFrame = GameActivity.current?.get()?.frames?.value ?: 0
                 click("Redémarrer")
-                device.wait(Until.gone(By.text("Reprendre")), 10_000)
+                actionGone("Reprendre", 10_000)
                 waitForFrames(resetFrame + 10)
                 if (round == 2) {
                     val pictures = File(context.getExternalFilesDir(null), "test-screens").apply { mkdirs() }
@@ -172,22 +175,30 @@ class DsLifecycleTest {
             click("Quitter")
             waitFor("game closed") { GameActivity.current?.get()?.isDestroyed != false }
         }
+        device.unfreezeRotation()
     }
 
     private fun openPauseMenu() {
         device.pressKeyCode(KeyEvent.KEYCODE_MENU)
-        assertTrue("Pause actions opened", device.wait(Until.hasObject(By.text("Reprendre")), 5_000))
+        assertTrue("Pause actions opened", (findAction("Reprendre", 5_000) != null))
+        // Let the band finish sliding in, then keep a picture of the pause menu.
+        SystemClock.sleep(600)
+        // Two steps right with the keys: the focus shows as a white disc with its label above.
+        repeat(2) { device.pressKeyCode(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        SystemClock.sleep(400)
+        val pictures = File(context.getExternalFilesDir(null), "test-screens").apply { mkdirs() }
+        device.takeScreenshot(File(pictures, "ds-pause-menu.png"))
     }
 
     private fun waitForMenuClosed() {
-        assertTrue("Pause menu closed", device.wait(Until.gone(By.desc("Fermer le menu")), 5_000))
+        assertTrue("Pause menu closed", actionGone("Reprendre", 5_000))
     }
 
     private fun click(text: String) {
         // Match an action rather than a fixed header with the same text; long settings can scroll.
         repeat(6) { attempt ->
             // Wait for the new page to appear before swiping. The menu backdrop dismisses on touch.
-            var item = device.wait(Until.findObject(By.text(text)), if (attempt == 0) 5_000 else 500)
+            var item = findAction(text, if (attempt == 0) 5_000 else 500)
             try {
                 while (item != null && !item.isClickable) item = item.parent
                 if (item != null) {
@@ -205,6 +216,25 @@ class DsLifecycleTest {
         device.dumpWindowHierarchy(File(pictures, "$name.xml"))
         device.takeScreenshot(File(pictures, "$name.png"))
         throw AssertionError("Missing action: $text")
+    }
+
+    /** A pause action: an icon described by its label in the landscape band, a text in the portrait card. */
+    private fun findAction(label: String, timeout: Long): androidx.test.uiautomator.UiObject2? {
+        val deadline = SystemClock.elapsedRealtime() + timeout
+        do {
+            (device.findObject(By.desc(label)) ?: device.findObject(By.text(label)))?.let { return it }
+            SystemClock.sleep(100)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        return null
+    }
+
+    private fun actionGone(label: String, timeout: Long): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + timeout
+        do {
+            if (device.findObject(By.desc(label)) == null && device.findObject(By.text(label)) == null) return true
+            SystemClock.sleep(100)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        return false
     }
 
     private fun waitForFrames(count: Long) = waitFor("DS frames: $count") { (GameActivity.current?.get()?.frames?.value ?: 0L) >= count }

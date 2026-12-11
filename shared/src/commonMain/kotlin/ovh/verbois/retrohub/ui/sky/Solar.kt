@@ -31,14 +31,10 @@ class SunDay internal constructor(
     fun sun(hour: Double): SkyPosition = position(place, declination, 15.0 * (hour - noon))
 
     /**
-     * The moon at the local [hour]. Its transit follows the solar noon by [moonAge] / the synodic month of a day
-     * (a new moon crosses with the sun, a full one at midnight), and its declination swings opposite to the sun's
-     * as it fills. Good to a few degrees, which is all a painted sky needs.
+     * The full moon at the local [hour]: it crosses at midnight and its declination is opposite to the sun's.
+     * Good to a few degrees, which is all a painted sky needs.
      */
-    fun moon(hour: Double, moonAge: Double): SkyPosition {
-        val phase = 2 * PI * moonAge / SYNODIC_MONTH
-        return position(place, declination * cos(phase), 15.0 * (hour - noon - 24.0 * moonAge / SYNODIC_MONTH))
-    }
+    fun moon(hour: Double): SkyPosition = position(place, -declination, 15.0 * (hour - noon - 12.0))
 
     private fun position(place: Place, declination: Double, hourAngle: Double): SkyPosition {
         val latitude = place.latitude.rad
@@ -70,15 +66,6 @@ object Solar {
         )
     }
 
-    /** Days since the last new moon (0..29.53), from the Unix time in milliseconds. */
-    fun moonAge(epochMillis: Long): Double {
-        val julianDay = epochMillis / 86_400_000.0 + 2_440_587.5
-        return (julianDay - NEW_MOON_2000).mod(SYNODIC_MONTH)
-    }
-
-    /** Fraction of the moon's disc that is lit (0 new, 1 full). */
-    fun moonLit(age: Double): Double = (1 - cos(2 * PI * age / SYNODIC_MONTH)) / 2
-
     /** The hour as `HH:MM`, for tests and diagnostics. */
     fun clock(hour: Double): String {
         val wrapped = hour.mod(24.0)
@@ -86,11 +73,6 @@ object Solar {
         return "${(minutes / 60).toString().padStart(2, '0')}:${(minutes % 60).toString().padStart(2, '0')}"
     }
 }
-
-internal const val SYNODIC_MONTH = 29.530588853
-
-/** Julian day of the new moon of 6 January 2000, 18:14 UTC. */
-private const val NEW_MOON_2000 = 2_451_550.26
 
 private val Double.rad get() = this * PI / 180.0
 private val Double.deg get() = this * 180.0 / PI

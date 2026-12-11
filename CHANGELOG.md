@@ -10,6 +10,20 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.50.7] - 2026-12-11
+
+### Changed
+
+- In landscape, the in-game menu is now the control-center band: round icons at the bottom of the dimmed game, with the label above the focused one. Save, load, controls, screens and cheats open as a panel above their icon, and nothing else shows above the icons. Portrait keeps its card.
+- The moon of the sky is always a full pixel-art moon, whatever the date.
+- Catalogue of the home: the page stays still while the selection moves between the rows in view, and only scrolls when it reaches the bottom to load more games; going back to the first row locks the grid on its title again.
+- Update the PCSX ReARMed, PPSSPP, Azahar and ARMSX2 cores, and the Dolphin and PPSSPP system files, to the latest nightlies.
+
+### Fixed
+
+- Catalogue of the home: coming back from a game or a console, the focus lands on the exact card or game it left, instead of the last console card.
+- Games show the white selection frame when focused with the controller.
+
 ## [2026.50.5] - 2026-12-11
 
 ### Added

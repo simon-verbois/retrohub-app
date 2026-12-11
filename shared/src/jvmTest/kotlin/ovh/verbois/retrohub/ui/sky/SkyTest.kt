@@ -64,23 +64,10 @@ class SkyTest {
     }
 
     @Test
-    fun moonPhaseMatchesKnownNewAndFullMoons() {
-        val newMoon = Instant.parse("2024-01-11T11:57:00Z").toEpochMilliseconds()
-        val fullMoon = Instant.parse("2024-01-25T17:54:00Z").toEpochMilliseconds()
-        assertTrue(Solar.moonLit(Solar.moonAge(newMoon)) < 0.03, "new moon")
-        assertTrue(Solar.moonLit(Solar.moonAge(fullMoon)) > 0.97, "full moon")
-        val firstQuarter = Instant.parse("2024-01-18T03:53:00Z").toEpochMilliseconds()
-        // The mean lunar month is off by a few hours at most: plenty for a painted moon.
-        assertEquals(0.5, Solar.moonLit(Solar.moonAge(firstQuarter)), 0.1)
-    }
-
-    @Test
     fun theFullMoonRisesWhenTheSunSets() {
         val day = Solar.day(paris, winterSolstice, 1.0)
-        val age = SYNODIC_MONTH / 2
-        assertTrue(day.moon(day.noon + 12, age).altitude > 50, "full moon at midnight is high")
-        assertTrue(day.moon(day.noon, age).altitude < 0, "full moon at noon is down")
-        assertTrue(day.moon(day.noon, 0.0).altitude > 10, "new moon crosses with the sun")
+        assertTrue(day.moon(day.noon + 12).altitude > 50, "full moon at midnight is high")
+        assertTrue(day.moon(day.noon).altitude < 0, "full moon at noon is down")
     }
 
     @Test
@@ -143,14 +130,6 @@ class SkyTest {
         assertEquals(45.0, unknown.latitude)
         assertEquals(45.0, unknown.longitude)
         assertTrue(SkyPlaces.forZone("Australia/Nowhere", 10.0).latitude < 0)
-    }
-
-    @Test
-    fun theMoonIsMirroredInTheSouthernHemisphere() {
-        val epoch = 1_800_000_000_000L
-        val north = SkyFrame.at(SkyMode.NIGHT, paris, 1.0, winterSolstice, 22.0, epoch)
-        val south = SkyFrame.at(SkyMode.NIGHT, sydney, 11.0, winterSolstice, 22.0, epoch)
-        assertTrue(north.moonWaxing != south.moonWaxing)
     }
 
     private fun assertHour(expected: Double, actual: Double?, label: String, toleranceMinutes: Int = 8) {

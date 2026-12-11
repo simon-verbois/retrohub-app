@@ -52,6 +52,11 @@ Two entry points know both interfaces and choose one from the orientation: `Retr
 - **The landscape home has two horizontal rows** (`HomeLayout`): category chips, then a section title and four covers without text, on the header's left margin. A framed panel on the right holds the selected game's details, shares the selected cover's top and bottom, and has no button: the cover plays, downloads or (long press, Start) opens the options. Up and Down switch rows, Left and Right move inside one.
 - **Round icons** (`RoundIcon`) show their label only with the focus, under them or above them (control
   center). A badge on a round icon goes in its `overlay` slot, which the round clip does not cut.
+- **Band menu** (`BandMenu`, `BandScrim` in `ui/console/kit`) is the standard console menu: a row of
+  round icons at the bottom over the dimmed page, the focused one a white disc with its label above.
+  What an icon opens appears as a panel right above it; with nothing open, the control center shows its cards and the pause menu shows nothing.
+  The control center and the in-game pause menu use it. `ui/play` is shared with portrait, so it
+  takes the landscape layout as a parameter (`GameScreen.pauseBand`, `ConsolePauseBand`).
 - **Tabs** (`ConsolePage`) switch the content as soon as they get the focus; Up from the content
   returns to the current tab, and new content never takes the focus away from the tabs.
 - **Type** is Departure Mono only, one weight, drawn on an 11 pixel em. The theme builds the text

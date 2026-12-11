@@ -89,7 +89,7 @@ fun GameTile(
     ) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(1f)
-                .pixelFrame(TileShape, Palette.Ink, shadow = if (shown) 5.dp else 3.dp),
+                .pixelFrame(TileShape, if (shown) Color.White else Palette.Ink, width = if (shown) 4.dp else 3.dp, shadow = if (shown) 5.dp else 3.dp),
         ) {
             GameArt(
                 coverUrl,

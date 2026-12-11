@@ -119,11 +119,16 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
     val feed = rememberCatalogueFeed(container, filters, online && wanted, reload)
     val gridShown by remember { derivedStateOf { open.value > 0.01f } }
     var lastCard by remember { mutableIntStateOf(0) }
+    // Where the focus was: a console card, or a game of the grid. A screen opened over the page gives the focus
+    // back to exactly that place, whichever of the two it was.
+    var lastTile by remember { mutableStateOf<String?>(null) }
+    var inGrid by remember { mutableStateOf(false) }
+    val cardFocus = remember { FocusRequester() }
     val cards = remember { listOf<String?>(null) + Consoles.all.map { it.id } }
     val grid = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val tiles = feed.items
-    val navigation = gridNavigation(grid, tiles.size, COLUMNS, HEADER_ITEMS, stickyRow = true)
+    val navigation = gridNavigation(grid, tiles.size, COLUMNS, HEADER_ITEMS, keepView = true)
     val seen = remember { HashSet<String>() }
     LaunchedEffect(grid, tiles.size) {
         snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect {
@@ -140,6 +145,8 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
     LaunchedEffect(pageOpen) {
         if (!pageOpen) {
             grid.scrollToItem(0)
+            inGrid = false
+            lastTile = null
         }
     }
     Box(
@@ -172,7 +179,8 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                     itemsIndexed(cards) { index, id ->
                         ConsoleCard(
                             id,
-                            Modifier.then(if (index == lastCard) Modifier.focusRequester(entryFocus) else Modifier)
+                            Modifier.then(if (index == lastCard) Modifier.focusRequester(cardFocus) else Modifier)
+                                .then(if (index == lastCard && !inGrid) Modifier.focusRequester(entryFocus) else Modifier)
                                 .then(if (index == 0) Modifier.testTag("home-catalogue-action") else Modifier.testTag("home-catalogue-console-$id"))
                                 .focusProperties { canFocus = focusable }
                                 .onPreviewKeyEvent { event ->
@@ -185,7 +193,15 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                                     }
                                 },
                             enabled = pageOpen,
-                            onFocus = { if (it) lastCard = index },
+                            onFocus = {
+                                // While a screen opens over the page its cards stop being focusable one after the other and the
+                                // focus slides along them: only a focus given while the home is showing counts. The route is read
+                                // live because the lambdas of the cards still to be updated are stale.
+                                if (it && controller.nav.contentRoute == Route.Home) {
+                                    lastCard = index
+                                    inGrid = false
+                                }
+                            },
                         ) {
                             controller.catalogueConsole = id
                             controller.nav.go(Route.Catalogue)
@@ -213,6 +229,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                                 alpha = open.value
                                 translationY = (1f - open.value) * 48.dp.toPx()
                             }
+                            .then(if (inGrid && tile.id == lastTile) Modifier.focusRequester(entryFocus) else Modifier)
                             .testTag("home-catalogue-game-${tile.id}")
                             .focusProperties { canFocus = focusable }
                             .onPreviewKeyEvent { event ->
@@ -222,7 +239,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                                     if (event.type == KeyEventType.KeyDown) {
                                         scope.launch {
                                             grid.scrollToItem(0)
-                                            runCatching { entryFocus.requestFocus() }
+                                            runCatching { cardFocus.requestFocus() }
                                         }
                                     }
                                     true
@@ -231,10 +248,16 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                                 }
                             },
                         subtitle = Consoles.name(tile.console),
-                        // Coming down from the console cards, the grid locks on its title: « Tous les jeux » at the top,
-                        // the covers rows aligned under it, like a finger swipe would leave it.
+                        // Coming down from the console cards, or back up to the first row, the grid locks on its title:
+                        // « Tous les jeux » at the top, the covers rows aligned under it, like a finger swipe would leave it.
+                        // It then stays still while the selection moves between the rows in view.
                         onFocus = { gained ->
-                            if (gained && index < COLUMNS && grid.firstVisibleItemIndex < HEADER_ITEMS - 1) {
+                            if (gained && controller.nav.contentRoute == Route.Home) {
+                                lastTile = tile.id
+                                inGrid = true
+                            }
+                            val locked = grid.firstVisibleItemIndex == HEADER_ITEMS - 1 && grid.firstVisibleItemScrollOffset == 0
+                            if (gained && index < COLUMNS && !locked && grid.firstVisibleItemIndex <= HEADER_ITEMS) {
                                 scope.launch { grid.animateScrollToItem(HEADER_ITEMS - 1) }
                             }
                         },

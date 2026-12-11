@@ -245,6 +245,7 @@ class GameActivity : ComponentActivity() {
                                 releaseInputs()
                             },
                             backRequests = backRequests,
+                            pauseBand = { ovh.verbois.retrohub.ui.console.game.ConsolePauseBand(it) },
                             haptic = { app.platform.vibrate(10) },
                             onQuit = { finish() },
                             onReport = {
