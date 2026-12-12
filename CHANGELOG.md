@@ -10,6 +10,20 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.50.11] - 2026-12-12
+
+### Changed
+
+- Update the PCSX ReARMed, Flycast, PPSSPP, Azahar and ARMSX2 cores, and the Dolphin and PPSSPP system files, to the latest nightlies.
+
+## [2026.50.10] - 2026-12-12
+
+### Changed
+
+- The home always uses the whole screen, camera cutout included: the « Utiliser tout l’écran » setting is gone. The console row and the covers run to both screen edges and show part of the next chip on each side, instead of fading out before a margin. In game, the image also fills the screen and only the controls stay clear of the cutout.
+- Catalogue of the home: the console cards and the grid reach both screen edges, the last console card now shows whole when selected, no slice of a row stays under the header while scrolling, and the grid runs down to the bottom edge behind the hint buttons like the other pages.
+- Game page: an error message is now a framed red notice on its own line, and the cover no longer moves when it appears (it stays at the top).
+
 ## [2026.50.9] - 2026-12-11
 
 ### Changed

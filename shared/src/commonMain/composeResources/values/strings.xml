@@ -81,8 +81,6 @@
     <string name="download_confirm_description">%1$s · %2$s. Le jeu sera disponible hors ligne.</string>
     <string name="download_confirm_action">Télécharger</string>
     <string name="action_cancel">Annuler</string>
-    <string name="setting_fullscreen">Utiliser tout l’écran</string>
-    <string name="setting_fullscreen_description">Utilise l’espace autour de l’encoche à l’accueil et en jeu.</string>
     <string name="qr_scan">Scanner un code QR</string>
     <string name="qr_opening">Ouverture de la caméra…</string>
     <string name="qr_invalid">Ce QR code ne contient pas de code d’appairage RetroHub. Scannez un autre code ou saisissez-le.</string>

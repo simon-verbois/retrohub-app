@@ -51,7 +51,6 @@ data class LaunchPlan(
     val rotation: GameRotation = GameRotation.NORMAL,
     val displayAspect: Float? = null,
     val portraitPosition: PortraitPosition = PortraitPosition.TOP,
-    val useDisplayCutout: Boolean = false,
     val orientation: Orientation = Orientation.AUTO,
     val turbo: Set<String> = emptySet(),
     val remap: Map<String, Int> = emptyMap(),

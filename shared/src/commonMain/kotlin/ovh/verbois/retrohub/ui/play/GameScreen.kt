@@ -257,16 +257,15 @@ fun GameScreen(
             } else {
                 false
             }
-        }.then(if (!plan.useDisplayCutout) Modifier.windowInsetsPadding(WindowInsets.displayCutout) else Modifier)
-            .pointerInput(Unit) {
-                // Watch only: controls consume their touches, so what reaches the end unconsumed is a tap in the void.
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Final)
-                        event.changes.firstOrNull { it.pressed && !it.previousPressed && !it.isConsumed }?.let { wake[0](it.position) }
-                    }
+        }.pointerInput(Unit) {
+            // Watch only: controls consume their touches, so what reaches the end unconsumed is a tap in the void.
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Final)
+                    event.changes.firstOrNull { it.pressed && !it.previousPressed && !it.isConsumed }?.let { wake[0](it.position) }
                 }
-            },
+            }
+        },
     ) {
         val density = LocalDensity.current
         val touchDensity = ovh.verbois.retrohub.ui.components.LocalBaseDensity.current ?: density
@@ -291,10 +290,10 @@ fun GameScreen(
             }
         val cutout = WindowInsets.displayCutout
         val direction = LocalLayoutDirection.current
-        val controlsLeft = if (plan.useDisplayCutout) cutout.getLeft(density, direction).toFloat() else 0f
-        val controlsTop = if (plan.useDisplayCutout) cutout.getTop(density).toFloat() else 0f
-        val controlsRight = if (plan.useDisplayCutout) cutout.getRight(density, direction).toFloat() else 0f
-        val controlsBottom = if (plan.useDisplayCutout) cutout.getBottom(density).toFloat() else 0f
+        val controlsLeft = cutout.getLeft(density, direction).toFloat()
+        val controlsTop = cutout.getTop(density).toFloat()
+        val controlsRight = cutout.getRight(density, direction).toFloat()
+        val controlsBottom = cutout.getBottom(density).toFloat()
         val screenWidth = with(density) { maxWidth.toPx() }
         val screenHeight = with(density) { maxHeight.toPx() }
         wake[0] = { point ->
@@ -316,7 +315,7 @@ fun GameScreen(
             )
             ).coerceIn(0f, 1f)
         val safeGameLeft = ((layout.game.left * screenWidth - controlsLeft) / (screenWidth - controlsLeft - controlsRight).coerceAtLeast(1f)).coerceIn(0f, 1f)
-        val controlsModifier = if (plan.useDisplayCutout) Modifier.windowInsetsPadding(cutout) else Modifier
+        val controlsModifier = Modifier.windowInsetsPadding(cutout)
         val orientationSuffix = if (portrait) "@p" else "@l"
         val suffix = "@${touchPreset.name.lowercase()}$orientationSuffix"
         val custom = touchLayout.filterKeys { it.endsWith(suffix) }.mapKeys { it.key.removeSuffix(suffix) }

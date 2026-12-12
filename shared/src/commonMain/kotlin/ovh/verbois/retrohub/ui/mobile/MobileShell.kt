@@ -232,8 +232,7 @@ private fun MobileShellContent(controller: UiController, account: Account, conte
                         label = "screen",
                     ) { target ->
                         screenStates.SaveableStateProvider(target.toString()) {
-                            val insets = if (target == Route.Home && settings.useDisplayCutout) WindowInsets(0) else horizontalInsets
-                            Box(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
+                            Box(Modifier.fillMaxSize().windowInsetsPadding(horizontalInsets)) {
                                 androidx.compose.runtime.CompositionLocalProvider(
                                     ovh.verbois.retrohub.ui.components.LocalScreenActive provides (target == contentRoute),
                                 ) {

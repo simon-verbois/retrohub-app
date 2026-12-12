@@ -52,6 +52,7 @@ import ovh.verbois.retrohub.ui.console.kit.Hint
 import ovh.verbois.retrohub.ui.console.kit.HintBar
 import ovh.verbois.retrohub.ui.console.kit.HintBarHeight
 import ovh.verbois.retrohub.ui.console.kit.HintRegistry
+import ovh.verbois.retrohub.ui.console.kit.LocalHintInset
 import ovh.verbois.retrohub.ui.console.kit.LocalHints
 import ovh.verbois.retrohub.ui.console.kit.Pad
 import ovh.verbois.retrohub.ui.console.kit.RoundIcon
@@ -111,12 +112,7 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
     val pagePresentation = rememberUpdatedState(shownPage to page)
     val showHints = settings.hints != HintsMode.NEVER
     val safeInsets = WindowInsets.safeDrawing
-    val headerInsets = if (settings.useDisplayCutout) {
-        safeInsets.only(WindowInsetsSides.End + WindowInsetsSides.Vertical)
-            .union(WindowInsets.systemBars.only(WindowInsetsSides.Start))
-    } else {
-        safeInsets
-    }
+    val headerInsets = safeInsets
     val closeSearch = {
         keyboard?.hide()
         controller.searching = false
@@ -192,9 +188,10 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
                         scaleY = homeScale
                     },
                 ) {
-                    // Same side margins as the wordmark above, so everything on the home shares one left edge.
-                    Box(Modifier.fillMaxSize().windowInsetsPadding(headerInsets).padding(bottom = if (showHints) HintBarHeight else 0.dp)) {
-                        content(Route.Home)
+                    // The home spans the whole width, camera cutout included, and runs down to the bottom edge: it keeps
+                    // the wordmark's margin itself, and the strip of the hint bubbles is left to it through LocalHintInset.
+                    Box(Modifier.fillMaxSize().windowInsetsPadding(safeInsets.only(WindowInsetsSides.Vertical))) {
+                        CompositionLocalProvider(LocalHintInset provides if (showHints) HintBarHeight else 0.dp) { content(Route.Home) }
                     }
                     // The top strip only shows: wordmark, offline mark, clock and battery. Search and the menu
                     // live in the hint bar (Y, Guide), so the home has no header to navigate to.

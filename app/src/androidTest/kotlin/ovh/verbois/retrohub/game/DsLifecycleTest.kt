@@ -45,7 +45,7 @@ class DsLifecycleTest {
                 "melonds_boot_directly" to "enabled",
                 "melonds_screen_layout" to "Top/Bottom",
             ),
-            orientation = Orientation.PORTRAIT, useDisplayCutout = true,
+            orientation = Orientation.PORTRAIT,
         )
         val intent = Intent(context, GameActivity::class.java).putExtra(GameActivity.EXTRA_PLAN, ApiJson.encodeToString(LaunchPlan.serializer(), plan))
         try {
@@ -144,7 +144,6 @@ class DsLifecycleTest {
                 "melonds_screen_layout" to "Top/Bottom",
             ),
             orientation = Orientation.LANDSCAPE,
-            useDisplayCutout = true,
         )
         val intent = Intent(context, GameActivity::class.java).putExtra(GameActivity.EXTRA_PLAN, ApiJson.encodeToString(LaunchPlan.serializer(), plan))
         ActivityScenario.launch<GameActivity>(intent).use { scenario ->

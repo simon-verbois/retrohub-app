@@ -1,5 +1,6 @@
 package ovh.verbois.retrohub.ui.console.game
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -137,7 +139,8 @@ fun ConsoleGameScreen(controller: UiController, id: String) {
                 .padding(horizontal = PageInset).padding(top = 24.dp, bottom = HintBarHeight + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The cover stays at the top: a message under the header must never push it around.
+            Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Top) {
                 GameArt(
                     cover,
                     console,
@@ -209,10 +212,11 @@ fun ConsoleGameScreen(controller: UiController, id: String) {
                     state.version?.takeIf { (detail?.versions?.size ?: 0) > 1 }?.let { version ->
                         Text("Version : ${versionLabel(version)}", style = MaterialTheme.typography.bodySmall, color = dim, maxLines = 1)
                     }
-                    state.error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = ConsoleTone.Selected, maxLines = 2) }
                     if (Consoles[console] == null) Text("Cette console n’est pas encore jouable ici.", style = MaterialTheme.typography.bodyMedium, color = dim)
                 }
             }
+            // Its own line under the header, taken from the free space above the tiles: nothing else moves.
+            state.error?.let { ErrorNotice(it) }
             if (known != null) {
                 Spacer(Modifier.weight(1f))
                 GameOptionTiles(controller, known, download, memory, { sheet = it }) { focusedAction = it }
@@ -520,5 +524,19 @@ private fun GameSheets(controller: UiController, game: Game, sheet: GameSheet?, 
                 }
             }
         }
+    }
+}
+
+/** A failure the player can act on: framed in red, white text, impossible to miss. */
+@Composable
+private fun ErrorNotice(text: String) {
+    Row(
+        Modifier.fillMaxWidth().testTag("game-error").pixelFrame(PixelCard, Palette.Danger, width = 3.dp, shadow = 4.dp)
+            .background(Palette.Ink.copy(alpha = 0.92f)).padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Lucide.CircleAlert, null, Modifier.size(24.dp), tint = Palette.Danger)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = Color.White, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }

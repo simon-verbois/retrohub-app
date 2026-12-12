@@ -41,8 +41,6 @@ import ovh.verbois.retrohub.resources.setting_cleanup_description
 import ovh.verbois.retrohub.resources.setting_deadzone_description
 import ovh.verbois.retrohub.resources.setting_favorites_description
 import ovh.verbois.retrohub.resources.setting_fps_description
-import ovh.verbois.retrohub.resources.setting_fullscreen
-import ovh.verbois.retrohub.resources.setting_fullscreen_description
 import ovh.verbois.retrohub.resources.setting_hide_touch_description
 import ovh.verbois.retrohub.resources.setting_hints_description
 import ovh.verbois.retrohub.resources.setting_latency_description
@@ -140,10 +138,6 @@ internal fun DisplayPage(controller: UiController) {
         ChoiceRow("Orientation de l’interface", InterfaceOrientation.entries, settings.interfaceOrientation, { it.label }, { value ->
             repo.update { it.copy(interfaceOrientation = value) }
         }, subtitle = "Adapte les menus au portrait ou au paysage.", icon = Lucide.Smartphone, recommended = InterfaceOrientation.SYSTEM)
-        GroupDivider()
-        SwitchRow(stringResource(Res.string.setting_fullscreen), settings.useDisplayCutout, { v ->
-            repo.update { it.copy(useDisplayCutout = v) }
-        }, stringResource(Res.string.setting_fullscreen_description), Lucide.Maximize)
         GroupDivider()
         ChoiceRow("Orientation en jeu", Orientation.entries, settings.orientation, { it.label }, { v ->
             repo.update { it.copy(orientation = v) }

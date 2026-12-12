@@ -49,6 +49,8 @@ import ovh.verbois.retrohub.ui.components.ConfirmDialog
 import ovh.verbois.retrohub.ui.components.GameArt
 import ovh.verbois.retrohub.ui.components.GlassButton
 import ovh.verbois.retrohub.ui.components.LocalNavigationFocus
+import ovh.verbois.retrohub.ui.components.MessageBanner
+import ovh.verbois.retrohub.ui.components.MessageKind
 import ovh.verbois.retrohub.ui.components.OrbitLoader
 import ovh.verbois.retrohub.ui.components.PixelCard
 import ovh.verbois.retrohub.ui.components.PrimaryButton
@@ -172,7 +174,7 @@ fun CatalogueGameScreen(controller: UiController, id: String) {
                 })
             }
         }
-        error?.let { Text(it, color = Palette.Warning, style = MaterialTheme.typography.bodyMedium) }
+        error?.let { MessageBanner(it, MessageKind.ERROR, Modifier.fillMaxWidth()) }
         val currentJob = job
         if (currentJob?.active == true) {
             Text("Téléchargement sur le serveur · ${currentJob.progress.toInt()} %", style = MaterialTheme.typography.titleMedium)

@@ -65,4 +65,23 @@ class HomeLayoutTest {
         assertTrue(tablet.categoryIconSize > phone.categoryIconSize)
         assertEquals(tablet.coverSize, large.coverSize)
     }
+
+    @Test fun theChipRowKeepsAChipAndASliceOfTheNextOneOnTheLeft() {
+        for ((width, height) in sizes) {
+            val fitted = HomeLayout.fit(width, height)
+            val half = fitted.categoryBoxSize / 2
+            // Two places before the selection, a part of the chip is still on screen.
+            assertTrue(fitted.categoryCenterX(0, 2f) + half > 0f, "$width x $height")
+            // One place before it, the whole chip is.
+            assertTrue(fitted.categoryCenterX(1, 2f) - half >= 0f, "$width x $height")
+        }
+    }
+
+    @Test fun theCameraCutoutPushesTheMarginsNotTheScreenEdges() {
+        val flat = HomeLayout.fit(960f, 340f)
+        val notched = HomeLayout.fit(960f, 340f, startInset = flat.inset + 40f, endInset = flat.endInset + 40f)
+        assertEquals(flat.inset + 40f, notched.rowStart)
+        assertEquals(960f - notched.endInset, notched.panelStart + notched.panelWidth)
+        assertTrue(notched.panelStart + notched.panelWidth <= 960f - 40f)
+    }
 }

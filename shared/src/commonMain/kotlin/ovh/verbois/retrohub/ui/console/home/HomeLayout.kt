@@ -1,7 +1,7 @@
 package ovh.verbois.retrohub.ui.console.home
 
 /**
- * Logical positions of the landscape home, in dp, on one left margin: the category chips on top, the
+ * Logical positions of the landscape home, in dp, on one left margin (the screen edge plus the camera cutout, when there is one): the category chips on top, the
  * section title, then a row of covers (the selected one bigger, then three more) and one framed panel
  * on the right with the same top and bottom as the selected cover.
  */
@@ -12,6 +12,7 @@ internal class HomeLayout private constructor(
     val categoryBoxSize: Float,
     val gap: Float,
     val inset: Float,
+    val endInset: Float,
     val titleTop: Float,
     val titleHeight: Float,
     val rowTop: Float,
@@ -24,7 +25,7 @@ internal class HomeLayout private constructor(
     val categoryCenter = categoryTop + categoryHeight / 2
     val categoryIconSize = categoryBoxSize * 0.62f
     val categoryPitch = selectedBoxSize + gap
-    val panelWidth = width - inset - panelStart
+    val panelWidth = width - endInset - panelStart
     val panelTop = rowTop
     val panelBottom = rowTop + coverSize
     val panelHeight = coverSize
@@ -34,8 +35,11 @@ internal class HomeLayout private constructor(
     /** The covers after the selected one are smaller. */
     val smallSize = coverSize * SMALL_RATIO
 
-    /** The selected chip never moves: the row slides under it. One chip (Catalogue, for Recent) sits before it, on the margin. */
-    val anchor = inset + categoryBoxSize / 2 + categoryPitch
+    /**
+     * The selected chip never moves: the row slides under it. It sits far enough from the left edge for the
+     * chip before it, and a slice of the one before that, to stay on screen.
+     */
+    val anchor = maxOf(inset + categoryBoxSize / 2 + categoryPitch, categoryPitch * 2 - categoryBoxSize * PEEK)
 
     /** With the Catalogue page open the chips shrink into the header, next to the wordmark. */
     val compactAnchor = inset + COMPACT_START + categoryBoxSize * COMPACT_SCALE / 2
@@ -73,40 +77,30 @@ internal class HomeLayout private constructor(
     /** The covers that stay on screen: the selected one and the next three. */
     fun shown(relative: Int): Boolean = relative in 0 until SHOWN
 
-    /** A category chip fades out as it crosses the side margins, so none is ever cut in half. */
-    fun chipAlpha(center: Float, open: Float = 0f): Float {
-        val half = categoryBoxSize / 2 * chipScale(open)
-        // The clock and the battery sit at the end of the header.
-        val end = width - inset - mix(0f, HEADER_END, open)
-        val inside = minOf(center + half - inset, end - (center - half)) / (half * 2)
-        return ((inside - 0.7f) / 0.3f).coerceIn(0f, 1f)
-    }
-
-    fun horizontalEdgeAlpha(center: Float): Float = minOf(center / EDGE, (width - center) / EDGE).coerceIn(0f, 1f)
-
     companion object {
         const val SHOWN = 4
         const val SMALL_RATIO = 0.73f
         const val SELECTED_BOX_RATIO = 1.14f
-        private const val EDGE = 24f
+
+        /** How much of the chip two places before the selection stays visible at the left edge, in chip widths. */
+        private const val PEEK = 0.45f
         const val COMPACT_SCALE = 0.62f
         const val HEADER_HEIGHT = 56f
         private const val COMPACT_START = 150f
-        private const val HEADER_END = 120f
 
         /** The shell's header uses the same side margin, so the wordmark lines up with everything below. */
         const val MARGIN = 20f
 
-        fun fit(width: Float, height: Float, titleHeight: Float = 18f): HomeLayout {
+        fun fit(width: Float, height: Float, titleHeight: Float = 18f, startInset: Float = MARGIN, endInset: Float = MARGIN): HomeLayout {
             val gap = (height * 0.03f).coerceIn(6f, 16f)
-            val inset = MARGIN
+            val inset = startInset
             val box = (height * 0.13f).coerceIn(40f, 56f)
             val categoryTop = (height * 0.145f).coerceAtMost((height - box * SELECTED_BOX_RATIO - titleHeight - 96f).coerceAtLeast(8f))
             val titleTop = categoryTop + box * SELECTED_BOX_RATIO + gap
             val rowTop = titleTop + titleHeight + gap
             val rowBottom = (height * 0.87f).coerceAtMost(height - gap).coerceAtLeast(rowTop + 48f)
             val panelWidth = (width * 0.29f).coerceIn(200f, 360f).coerceAtMost(width * 0.5f)
-            val panelStart = width - inset - panelWidth
+            val panelStart = width - endInset - panelWidth
             val rowWidth = (panelStart - gap * 2 - inset).coerceAtLeast(96f)
             val byWidth = (rowWidth - gap * (SHOWN - 1)) / (1f + (SHOWN - 1) * SMALL_RATIO)
             val cover = minOf(byWidth, rowBottom - rowTop, 220f).coerceAtLeast(40f)
@@ -117,6 +111,7 @@ internal class HomeLayout private constructor(
                 categoryBoxSize = box,
                 gap = gap,
                 inset = inset,
+                endInset = endInset,
                 titleTop = titleTop,
                 titleHeight = titleHeight,
                 rowTop = rowTop,

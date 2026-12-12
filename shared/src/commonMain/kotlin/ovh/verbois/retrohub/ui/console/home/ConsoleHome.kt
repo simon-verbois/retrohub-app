@@ -29,6 +29,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -42,6 +43,7 @@ import ovh.verbois.retrohub.library.DownloadState
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.*
 import ovh.verbois.retrohub.ui.console.kit.Hint
+import ovh.verbois.retrohub.ui.console.kit.LocalHintInset
 import ovh.verbois.retrohub.ui.console.kit.Pad
 import ovh.verbois.retrohub.ui.console.kit.ProvideHints
 import ovh.verbois.retrohub.ui.home.*
@@ -184,11 +186,18 @@ fun ConsoleHome(controller: UiController) {
             },
     ) {
         val density = LocalDensity.current
+        // The bottom strip belongs to the hint bubbles: the home lays out above it, and the Catalogue scrolls behind it.
+        val hintInset = LocalHintInset.current
+        // The home spans the whole screen: the rows run under the camera cutout, while the text and the panel stay clear of it.
+        val direction = LocalLayoutDirection.current
+        val safe = WindowInsets.safeDrawing
+        val startInset = HomeLayout.MARGIN + with(density) { safe.getLeft(density, direction).toDp().value }
+        val endInset = HomeLayout.MARGIN + with(density) { safe.getRight(density, direction).toDp().value }
         val titleStyle = MaterialTheme.typography.labelLarge
         val measurer = rememberTextMeasurer()
-        val geometry = remember(maxWidth, maxHeight, titleStyle, density) {
+        val geometry = remember(maxWidth, maxHeight, hintInset, titleStyle, density, startInset, endInset) {
             val titleHeight = with(density) { measurer.measure("Mg", titleStyle, maxLines = 1).size.height.toDp().value }
-            HomeLayout.fit(maxWidth.value, maxHeight.value, titleHeight)
+            HomeLayout.fit(maxWidth.value, (maxHeight - hintInset).value, titleHeight, startInset, endInset)
         }
         val categoryPosition = animateFloatAsState(selection.categoryIndex.toFloat(), tween(if (reduced) 0 else HOME_MOVE_MS))
         // 0 = categories in place, 1 = Catalogue page open and the categories compact in the header.
@@ -233,7 +242,7 @@ fun ConsoleHome(controller: UiController) {
                 val placeable = measurable.measure(constraints)
                 layout(placeable.width, placeable.height) {
                     // With very large text the panel rises instead of leaving the screen.
-                    val top = minOf(geometry.panelTop.dp.roundToPx(), constraints.maxHeight - placeable.height).coerceAtLeast(0)
+                    val top = minOf(geometry.panelTop.dp.roundToPx(), constraints.maxHeight - hintInset.roundToPx() - placeable.height).coerceAtLeast(0)
                     placeable.place(geometry.panelStart.dp.roundToPx(), top)
                 }
             },
@@ -318,8 +327,7 @@ fun ConsoleHome(controller: UiController) {
                                     scaleX = size
                                     scaleY = size
                                     // The chips rise with the page and fade out on the way: the Catalogue page has no use for them.
-                                    alpha = geometry.chipAlpha(geometry.categoryCenterX(index, categoryPosition.value, open.value), open.value) *
-                                        (1f - open.value * 1.6f).coerceIn(0f, 1f)
+                                    alpha = (1f - open.value * 1.6f).coerceIn(0f, 1f)
                                 }
                                 .pixelFrame(
                                     PixelChip,

@@ -275,7 +275,6 @@ class GameLauncher(
                         else -> spec.aspect
                     },
                     portraitPosition = settings.portraitPosition,
-                    useDisplayCutout = settings.useDisplayCutout,
                     orientation = settings.orientation(spec.id),
                     turbo = consoleSettings.turbo,
                     remap = consoleSettings.remap,
