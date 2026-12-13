@@ -36,6 +36,9 @@ sealed interface DownloadState {
     data class Failed(val message: String, val retryable: Boolean = false) : DownloadState
 }
 
+/** A download that ended well, kept until the player clears the finished ones. */
+data class FinishedDownload(val playGameId: String, val title: String, val at: kotlin.time.Instant)
+
 data class StorageUsage(val roms: Long, val saves: Long, val system: Long, val free: Long) {
     val total: Long get() = roms + saves + system
 }
@@ -56,6 +59,16 @@ class DownloadManager(
     private val state = MutableStateFlow<Map<String, DownloadState>>(emptyMap())
     val states: StateFlow<Map<String, DownloadState>> = state.asStateFlow()
     private val jobs = mutableMapOf<String, Job>()
+    private val finished = MutableStateFlow<List<FinishedDownload>>(emptyList())
+
+    /** Completed downloads, latest first. Failed ones stay in [states] until retried or cleared. */
+    val completed: StateFlow<List<FinishedDownload>> = finished.asStateFlow()
+
+    /** Forgets the completed and failed downloads; the running ones go on. */
+    fun clearFinished() {
+        finished.value = emptyList()
+        state.update { states -> states.filterValues { it is DownloadState.Running } }
+    }
 
     fun start(game: Game) {
         val key = game.playGameId
@@ -85,6 +98,7 @@ class DownloadManager(
             blocked()?.let { throw DownloadWaiting(it) }
             download(game) { fraction -> onProgress(fraction) }
             state.update { it - playGameId }
+            finished.update { listOf(FinishedDownload(playGameId, game.title, clock.now())) + it.filter { done -> done.playGameId != playGameId }.take(20) }
             true
         } catch (error: kotlinx.coroutines.CancellationException) {
             state.update { it - playGameId }

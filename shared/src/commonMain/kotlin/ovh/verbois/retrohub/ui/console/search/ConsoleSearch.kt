@@ -57,6 +57,7 @@ import ovh.verbois.retrohub.ui.console.kit.HintBarHeight
 import ovh.verbois.retrohub.ui.console.kit.Pad
 import ovh.verbois.retrohub.ui.console.kit.PageInset
 import ovh.verbois.retrohub.ui.console.kit.ProvideHints
+import ovh.verbois.retrohub.ui.console.kit.STORE_COLUMNS
 import ovh.verbois.retrohub.ui.console.kit.dim
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.nav.Route
@@ -136,7 +137,7 @@ private fun SearchContent(controller: UiController) {
             }
         } else {
             val grid = rememberLazyGridState()
-            val columns = 6
+            val columns = STORE_COLUMNS
             val navigation = gridNavigation(grid, results.size, columns)
             LazyVerticalGrid(
                 GridCells.Fixed(columns),

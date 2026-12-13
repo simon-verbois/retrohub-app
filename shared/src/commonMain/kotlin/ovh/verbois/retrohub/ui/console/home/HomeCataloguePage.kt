@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -21,7 +22,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,12 +39,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -83,16 +87,19 @@ import ovh.verbois.retrohub.ui.console.kit.ConsoleButton
 import ovh.verbois.retrohub.ui.console.kit.GameTile
 import ovh.verbois.retrohub.ui.console.kit.LocalHintInset
 import ovh.verbois.retrohub.ui.console.kit.PlaceholderTile
+import ovh.verbois.retrohub.ui.console.kit.STORE_COLUMNS
 import ovh.verbois.retrohub.ui.console.kit.appearOnce
 import ovh.verbois.retrohub.ui.icons.Lucide
-import ovh.verbois.retrohub.ui.icons.XmbIcons
 import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.theme.Palette
 
-private const val COLUMNS = 6
+private const val COLUMNS = STORE_COLUMNS
 
 /** How long the Catalogue chip must rest before its games are fetched. */
 private const val PREFETCH_MS = 200L
+
+/** Height of the soft edge under which the scrolled page slides below the header. */
+private val TOP_FADE = 36.dp
 
 /** How long a console card must rest before its first page is fetched. */
 private const val CARD_REST_MS = 350L
@@ -131,15 +138,11 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
     var lastTile by remember { mutableStateOf<String?>(null) }
     var inGrid by remember { mutableStateOf(false) }
     val cardFocus = remember { FocusRequester() }
-    val cards = remember { listOf<String?>(null) + Consoles.all.map { it.id } }
+    val cards = remember { Consoles.all.map { it.id } }
     val grid = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val tiles = feed.items
     val navigation = gridNavigation(grid, tiles.size, COLUMNS, HEADER_ITEMS, stickyRow = true)
-    // An item cut by the top edge of the page is hidden whole, so a slice of a row never hangs under the header.
-    val cutAtTop by remember {
-        derivedStateOf { grid.layoutInfo.visibleItemsInfo.filter { it.offset.y < 0 }.mapTo(HashSet()) { it.index } }
-    }
     // The page runs behind the hint bubbles, as every console page does: its last row scrolls clear of them.
     val hintInset = LocalHintInset.current
     val seen = remember { HashSet<String>() }
@@ -150,9 +153,9 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
     }
     // Resting on a console card fetches its games, so its catalogue opens already filled.
     LaunchedEffect(lastCard, pageOpen) {
-        if (pageOpen && lastCard > 0) {
+        if (pageOpen) {
             delay(CARD_REST_MS)
-            CataloguePrefetch.warm(container, CatalogueFilters(console = cards[lastCard].orEmpty()))
+            CataloguePrefetch.warm(container, CatalogueFilters(console = cards[lastCard]))
         }
     }
     LaunchedEffect(pageOpen) {
@@ -174,7 +177,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
     ) {
         LazyVerticalGrid(
             GridCells.Fixed(COLUMNS),
-            Modifier.fillMaxSize().testTag("home-catalogue-grid").progressiveNavigation(),
+            Modifier.fillMaxSize().fadeTopWhenScrolled(grid, TOP_FADE).testTag("home-catalogue-grid").progressiveNavigation(),
             state = grid,
             userScrollEnabled = pageOpen,
             contentPadding = PaddingValues(start = geometry.inset.dp, end = geometry.endInset.dp, bottom = 16.dp + hintInset),
@@ -182,13 +185,13 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Box(Modifier.graphicsLayer { alpha = if (0 in cutAtTop) 0f else 1f }) { SectionTitle("PARCOURIR PAR CONSOLE", null) }
+                SectionTitle("PARCOURIR PAR CONSOLE", null)
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 LazyRow(
                     // The row runs from edge to edge of the screen, past the page margins: the cards scroll under the
                     // cutout and the focused one, which grows by 10%, is never cut. The margins come back as padding.
-                    Modifier.bleed(geometry.inset.dp, geometry.endInset.dp).graphicsLayer { alpha = if (1 in cutAtTop) 0f else 1f }
+                    Modifier.bleed(geometry.inset.dp, geometry.endInset.dp)
                         .testTag("home-catalogue-cards").progressiveNavigation(),
                     contentPadding = PaddingValues(start = geometry.inset.dp + 6.dp, end = geometry.endInset.dp + 6.dp, top = 12.dp, bottom = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -198,7 +201,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                             id,
                             Modifier.then(if (index == lastCard) Modifier.focusRequester(cardFocus) else Modifier)
                                 .then(if (index == lastCard && !inGrid) Modifier.focusRequester(entryFocus) else Modifier)
-                                .then(if (index == 0) Modifier.testTag("home-catalogue-action") else Modifier.testTag("home-catalogue-console-$id"))
+                                .testTag("home-catalogue-console-$id")
                                 .focusProperties { canFocus = focusable }
                                 .onPreviewKeyEvent { event ->
                                     // Up from the row of cards goes back to the categories.
@@ -220,15 +223,14 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                                 }
                             },
                         ) {
-                            controller.catalogueConsole = id
-                            controller.nav.go(Route.Catalogue)
+                            controller.nav.go(Route.CatalogueConsole(id))
                         }
                     }
                 }
             }
             if (gridShown) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Box(Modifier.graphicsLayer { alpha = if (2 in cutAtTop) 0f else open.value }) {
+                    Box(Modifier.graphicsLayer { alpha = open.value }) {
                         SectionTitle("TOUS LES JEUX", if (feed.loaded && feed.total > 0) groupThousands(feed.total) else null)
                     }
                 }
@@ -241,9 +243,10 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                         tile.coverUrl,
                         { controller.nav.go(Route.CatalogueGame(tile.id)) },
                         navigation(index)
-                            .appearOnce(seen, tile.id, delayMillis = (index % COLUMNS) * 30)
+                            // Only the first screenful rises in; what the scroll brings later is already in place.
+                            .let { if (index < COLUMNS * 3) it.appearOnce(seen, tile.id, delayMillis = (index % COLUMNS) * 30) else it }
                             .graphicsLayer {
-                                alpha = if ((HEADER_ITEMS + index) in cutAtTop && !(inGrid && tile.id == lastTile)) 0f else open.value
+                                alpha = open.value
                                 translationY = (1f - open.value) * 48.dp.toPx()
                             }
                             .then(if (inGrid && tile.id == lastTile) Modifier.focusRequester(entryFocus) else Modifier)
@@ -327,11 +330,11 @@ private fun SectionTitle(title: String, trailing: String?) {
     }
 }
 
-/** A card of the row « Parcourir par console »; [console] null is the whole catalogue. */
+/** A card of the row « Parcourir par console ». */
 @Composable
-private fun ConsoleCard(console: String?, modifier: Modifier, enabled: Boolean, onFocus: (Boolean) -> Unit, onClick: () -> Unit) {
+private fun ConsoleCard(console: String, modifier: Modifier, enabled: Boolean, onFocus: (Boolean) -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val name = if (console == null) "Tout voir" else Consoles.name(console)
+    val name = Consoles.name(console)
     // The row scrolls to the focused card plus the room its 10% growth takes, so the first and last cards show whole.
     val intoView = remember { BringIntoViewRequester() }
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -358,13 +361,7 @@ private fun ConsoleCard(console: String?, modifier: Modifier, enabled: Boolean, 
             .pixelFrame(PixelCard, if (focused) Color.White else Palette.Ink, width = if (focused) 4.dp else 3.dp, shadow = if (focused) 5.dp else 3.dp)
             .background(Palette.Ink),
     ) {
-        if (console != null) {
-            Image(painterResource(artworkResource(console)), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else {
-            Box(Modifier.fillMaxSize().background(Palette.Ink.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
-                Icon(XmbIcons.Catalogue, null, Modifier.size(44.dp), tint = Palette.Text)
-            }
-        }
+        Image(painterResource(artworkResource(console)), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Column(
             Modifier.align(Alignment.BottomStart).fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Palette.Ink.copy(alpha = 0.92f))))
@@ -386,3 +383,22 @@ private fun Modifier.bleed(start: Dp, end: Dp): Modifier = layout { measurable, 
     val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
     layout(constraints.maxWidth, placeable.height) { placeable.place(-before, 0) }
 }
+
+/**
+ * What scrolls past the top edge fades out smoothly instead of being cut by a hard line. At rest the page
+ * is untouched; the fade grows with the first pixels of scroll.
+ */
+private fun Modifier.fadeTopWhenScrolled(state: LazyGridState, height: Dp): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        val fade = height.toPx()
+        val scrolled = if (state.firstVisibleItemIndex > 0) fade else state.firstVisibleItemScrollOffset.toFloat()
+        val strength = (scrolled / fade).coerceIn(0f, 1f)
+        if (strength > 0f) {
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 1f - strength), Color.Black), startY = 0f, endY = fade),
+                size = Size(size.width, fade),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }

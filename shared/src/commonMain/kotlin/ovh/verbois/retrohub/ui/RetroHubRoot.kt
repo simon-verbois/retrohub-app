@@ -68,7 +68,7 @@ fun RetroHubRoot(container: AppContainer, onExit: () -> Unit = {}, onController:
     val activeAccount = (auth as? AuthState.SignedIn)?.account
     val libraryVisible = settings.setupDone && when (controller.nav.contentRoute) {
         Route.Home, is Route.Game, is Route.Library, is Route.Folder, Route.Favorites, Route.Downloads,
-        Route.Catalogue, is Route.CatalogueGame, Route.Search,
+        Route.Catalogue, is Route.CatalogueConsole, is Route.CatalogueGame, Route.Search,
         -> true
 
         else -> false

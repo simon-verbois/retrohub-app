@@ -34,6 +34,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -188,7 +189,7 @@ class NavigationTreeTest {
                         useUnmergedTree = true,
                     )
                 } else {
-                    rule.onNodeWithTag(if (portrait) "profile-shortcut-root" else "control-home")
+                    rule.onNodeWithTag(if (portrait) "profile-back" else "control-home")
                 }
                 runCatching { node.fetchSemanticsNode().config[SemanticsProperties.Focused] }.getOrDefault(false)
             }
@@ -739,12 +740,12 @@ class NavigationTreeTest {
         show(browseConsole = false)
         pad(KeyEvent.KEYCODE_BUTTON_L1)
         assertEquals("catalogue", controller.homeColumn)
-        // Down opens the page under the categories; its first card opens the full catalogue.
+        // Down opens the page under the categories; its first console card opens that console's catalogue.
         pad(KeyEvent.KEYCODE_DPAD_DOWN)
         rule.waitUntil(5_000) { controller.homeCataloguePage }
-        waitFocused("home-catalogue-action")
+        waitFocused("home-catalogue-console-${Consoles.all[0].id}")
         pad(KeyEvent.KEYCODE_BUTTON_A)
-        rule.waitUntil(5_000) { controller.nav.current == Route.Catalogue }
+        rule.waitUntil(5_000) { controller.nav.current == Route.CatalogueConsole(Consoles.all[0].id) }
         rule.onNodeWithTag("home-overlay").assertIsDisplayed()
         rule.onNodeWithTag("catalogue").assertIsDisplayed()
         rule.onNodeWithTag("hint-bar").assertIsDisplayed()
@@ -753,7 +754,7 @@ class NavigationTreeTest {
         pad(KeyEvent.KEYCODE_BUTTON_B)
         rule.waitUntil(5_000) { controller.nav.current == Route.Home }
         rule.onNodeWithTag("home-overlay").assertDoesNotExist()
-        waitFocused("home-catalogue-action")
+        waitFocused("home-catalogue-console-${Consoles.all[0].id}")
         pad(KeyEvent.KEYCODE_BUTTON_B)
         rule.waitUntil(5_000) { !controller.homeCataloguePage }
         waitFocused("home-category-catalogue")
@@ -769,13 +770,12 @@ class NavigationTreeTest {
         pad(KeyEvent.KEYCODE_BUTTON_L1)
         pad(KeyEvent.KEYCODE_DPAD_DOWN)
         rule.waitUntil(5_000) { controller.homeCataloguePage }
-        waitFocused("home-catalogue-action")
-        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
+        waitFocused("home-catalogue-console-${Consoles.all[0].id}")
         pad(KeyEvent.KEYCODE_DPAD_RIGHT)
         val card = "home-catalogue-console-${Consoles.all[1].id}"
         waitFocused(card)
         pad(KeyEvent.KEYCODE_BUTTON_A)
-        rule.waitUntil(5_000) { controller.nav.current == Route.Catalogue }
+        rule.waitUntil(5_000) { controller.nav.current == Route.CatalogueConsole(Consoles.all[1].id) }
         UiDevice.getInstance(instrumentation).waitForIdle()
         rule.runOnIdle { controller.back() }
         rule.waitUntil(5_000) { controller.nav.current == Route.Home }
@@ -942,13 +942,13 @@ class NavigationTreeTest {
         screenshot("control-center-landscape")
         pad(KeyEvent.KEYCODE_DPAD_RIGHT)
         rule.onNodeWithTag("control-account").assertIsFocused()
-        repeat(3) { pad(KeyEvent.KEYCODE_DPAD_RIGHT) }
-        rule.onNodeWithTag("control-sync").assertIsFocused()
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
+        rule.onNodeWithTag("control-downloads").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_A)
-        rule.onNodeWithTag("profile-sync").assertIsDisplayed()
+        rule.onNodeWithText("Aucun téléchargement en cours").assertIsDisplayed()
         pad(KeyEvent.KEYCODE_BUTTON_B)
-        waitFocused("control-sync")
-        repeat(3) { pad(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        waitFocused("control-downloads")
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
         rule.onNodeWithTag("control-settings").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_A)
         rule.waitUntil(5_000) { controller.nav.current == Route.Settings() }
@@ -956,48 +956,35 @@ class NavigationTreeTest {
     }
 
     @Test
-    fun profileGridFitsPortraitAndRemainsReachableWithLargeText() {
+    fun profilePageOpensOverTheScreenAndReachesItsLinksWithLargeText() {
         show(Section.USER, largeText = true, portrait = true)
-        assertProfileFitsWithoutScrolling()
-        val settings = rule.onNodeWithTag("profile-shortcut-root").fetchSemanticsNode().boundsInRoot
-        val controls = rule.onNodeWithTag("profile-shortcut-controls").fetchSemanticsNode().boundsInRoot
-        if (controls.left > settings.right) {
-            pad(KeyEvent.KEYCODE_DPAD_RIGHT)
-            pad(KeyEvent.KEYCODE_DPAD_DOWN)
-        } else {
-            repeat(3) { pad(KeyEvent.KEYCODE_DPAD_DOWN) }
-        }
-        rule.onNodeWithTag("profile-shortcut-storage").assertIsDisplayed().assertIsFocused()
-        pad(KeyEvent.KEYCODE_DPAD_DOWN)
-        rule.onNodeWithTag("profile-sync").assertIsDisplayed().assertIsFocused()
-        screenshot("profile-grid-large-text-portrait")
-        pad(KeyEvent.KEYCODE_DPAD_UP)
-        rule.onNodeWithTag("profile-shortcut-storage").assertIsFocused()
-        pad(KeyEvent.KEYCODE_BUTTON_A)
-        assertEquals(Route.Settings(ovh.verbois.retrohub.ui.nav.SettingsPage.STORAGE), controller.nav.current)
+        rule.onNodeWithTag("profile-menu").assertIsDisplayed()
+        rule.onNodeWithTag("profile-back").assertIsFocused()
+        rule.onNodeWithTag("profile-account").assertIsDisplayed()
+        rule.onNodeWithTag("profile-playtime").assertIsDisplayed()
+        screenshot("profile-page-large-text-portrait")
+        rule.onNodeWithText("Stockage").performScrollTo().assertIsDisplayed().performClick()
+        rule.waitUntil(5_000) { controller.nav.current == Route.Settings(SettingsPage.STORAGE) }
+        rule.onNodeWithTag("profile-menu").assertDoesNotExist()
     }
 
     @Test
     fun controlCenterFitsLandscapeWithAControllerAndLargeText() {
         show(Section.USER, largeText = true)
         assertControlCenterFits()
-        repeat(7) { pad(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        repeat(3) { pad(KeyEvent.KEYCODE_DPAD_RIGHT) }
         rule.onNodeWithTag("control-settings").assertIsDisplayed().assertIsFocused()
         screenshot("control-center-large-text-landscape")
         pad(KeyEvent.KEYCODE_DPAD_LEFT)
-        pad(KeyEvent.KEYCODE_DPAD_LEFT)
-        pad(KeyEvent.KEYCODE_DPAD_LEFT)
-        pad(KeyEvent.KEYCODE_DPAD_LEFT)
         rule.onNodeWithTag("control-downloads").assertIsFocused()
         pad(KeyEvent.KEYCODE_BUTTON_A)
-        rule.onNodeWithText("Stockage").assertIsDisplayed().performClick()
-        rule.waitUntil(5_000) { controller.nav.current == Route.Settings(SettingsPage.STORAGE) }
+        rule.onNodeWithText("Aucun téléchargement en cours").assertIsDisplayed()
     }
 
     private fun assertControlCenterFits() {
         val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
         val minimum = 48f * instrumentation.targetContext.resources.displayMetrics.density - 1f
-        listOf("home", "account", "notices", "downloads", "sync", "controller", "sound", "settings", "quit").forEach { item ->
+        listOf("home", "account", "downloads", "settings", "quit").forEach { item ->
             val bounds = rule.onNodeWithTag("control-$item").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             assertTrue(
                 "control-$item must fit on screen: $bounds in $root",
@@ -1005,31 +992,6 @@ class NavigationTreeTest {
             )
             assertTrue("control-$item must retain a complete touch target", bounds.height >= minimum)
         }
-    }
-
-    private fun assertProfileFitsWithoutScrolling() {
-        val panel = rule.onNodeWithTag("profile-menu").fetchSemanticsNode().boundsInRoot
-        val tags =
-            listOf(
-                "profile-account",
-                "profile-shortcut-root",
-                "profile-shortcut-controls",
-                "profile-shortcut-consoles",
-                "profile-shortcut-storage",
-                "profile-sync",
-            )
-        tags.forEach { tag ->
-            val bounds = rule.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            assertTrue(
-                "$tag must fit inside the panel: $bounds in $panel",
-                bounds.left >= panel.left && bounds.top >= panel.top && bounds.right <= panel.right && bounds.bottom <= panel.bottom,
-            )
-            assertTrue("$tag must retain a complete touch target", bounds.height >= 48f * instrumentation.targetContext.resources.displayMetrics.density - 1f)
-        }
-        rule.onAllNodes(
-            hasAnyAncestor(hasTestTag("profile-menu")) and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange),
-            useUnmergedTree = true,
-        ).assertCountEquals(0)
     }
 
     @Test

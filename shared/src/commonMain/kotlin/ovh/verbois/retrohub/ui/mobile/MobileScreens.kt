@@ -45,7 +45,8 @@ fun MobileScreen(controller: UiController, route: Route) {
 
         Route.Downloads -> DownloadsScreen(controller)
 
-        Route.Catalogue -> CatalogueScreen(controller)
+        // The portrait catalogue filters by console in its own panel.
+        Route.Catalogue, is Route.CatalogueConsole -> CatalogueScreen(controller)
 
         is Route.CatalogueGame -> WithBack(controller) { CatalogueGameScreen(controller, route.id) }
 

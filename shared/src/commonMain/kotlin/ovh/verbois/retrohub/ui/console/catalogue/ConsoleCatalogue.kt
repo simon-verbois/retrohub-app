@@ -70,6 +70,7 @@ import ovh.verbois.retrohub.ui.console.kit.PageInset
 import ovh.verbois.retrohub.ui.console.kit.PlaceholderTile
 import ovh.verbois.retrohub.ui.console.kit.ProvideHints
 import ovh.verbois.retrohub.ui.console.kit.RestoreFocus
+import ovh.verbois.retrohub.ui.console.kit.STORE_COLUMNS
 import ovh.verbois.retrohub.ui.console.kit.appearOnce
 import ovh.verbois.retrohub.ui.console.kit.dim
 import ovh.verbois.retrohub.ui.console.kit.rememberFocusMemory
@@ -89,19 +90,27 @@ private val FiltersSaver = Saver<CatalogueFilters, String>(
 
 /** The landscape catalogue: a full-screen PS5-like library with LB/RB tabs, an endless grid and an options panel. */
 @Composable
-fun ConsoleCatalogue(controller: UiController) {
+fun ConsoleCatalogue(controller: UiController, console: String? = null) {
     val container = controller.container
     val online by container.platform.online.collectAsState()
     val library by container.library.games.collectAsState()
     val downloads by container.downloads.states.collectAsState()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var filters by rememberSaveable(stateSaver = FiltersSaver) {
-        mutableStateOf(CatalogueFilters(console = controller.catalogueConsole.orEmpty()).also { controller.catalogueConsole = null })
+        mutableStateOf(CatalogueFilters(console = console.orEmpty()))
     }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     // Y opens the panel on its search field, Start on its filters.
     var searchFirst by remember { mutableStateOf(false) }
+    // Y on the store page of the home lands here with the search field ready.
+    LaunchedEffect(Unit) {
+        if (controller.catalogueSearch) {
+            controller.catalogueSearch = false
+            searchFirst = true
+            sheet = true
+        }
+    }
     var jobs by remember { mutableStateOf<List<ServerJob>>(emptyList()) }
     var sources by remember { mutableStateOf<List<CatalogueSource>>(emptyList()) }
     var consoles by remember { mutableStateOf(Consoles.all.map { it.id to it.name }) }
@@ -163,7 +172,7 @@ fun ConsoleCatalogue(controller: UiController) {
     }
     CompositionLocalProvider(LocalScreenActive provides (active && !sheet)) {
         ConsolePage(
-            "Catalogue",
+            if (console != null) "Catalogue ${Consoles.name(console)}" else "Catalogue",
             Modifier.testTag("catalogue").onPreviewKeyEvent { event ->
                 when (event.key) {
                     Key.ButtonY -> {
@@ -185,7 +194,8 @@ fun ConsoleCatalogue(controller: UiController) {
                     else -> false
                 }
             },
-            subtitle = subtitle(current, feed.total, tiles.size, online, jobs, filters.active || filters.search.isNotBlank()),
+            // A console page is filtered by definition: only the other filters count.
+            subtitle = subtitle(current, feed.total, tiles.size, online, jobs, filters.copy(console = "").active || filters.search.isNotBlank()),
             tabs = CatalogueTab.entries.map { it.label },
             tab = tab,
             onTab = { tab = it },
@@ -204,7 +214,7 @@ fun ConsoleCatalogue(controller: UiController) {
 
                 // Empty covers hold the grid's place while the first page comes, so the page never shows a hole.
                 current != CatalogueTab.DEVICE && !feed.loaded -> LazyVerticalGrid(
-                    GridCells.Fixed(6),
+                    GridCells.Fixed(STORE_COLUMNS),
                     Modifier.fillMaxSize().testTag("catalogue-loading"),
                     contentPadding = PaddingValues(start = PageInset, end = PageInset, top = 16.dp, bottom = 16.dp + LocalHintInset.current),
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -216,7 +226,7 @@ fun ConsoleCatalogue(controller: UiController) {
 
                 tiles.isEmpty() -> Message(
                     when {
-                        filters.active || filters.search.isNotBlank() -> "Aucun jeu avec ces filtres."
+                        filters.copy(console = "").active || filters.search.isNotBlank() -> "Aucun jeu avec ces filtres."
                         current == CatalogueTab.DEVICE -> "Aucun jeu sur cet appareil."
                         else -> "Aucun jeu sur le serveur."
                     },
@@ -225,7 +235,7 @@ fun ConsoleCatalogue(controller: UiController) {
                 else -> {
                     val grid = rememberLazyGridState()
                     val currentTab = LocalCurrentTab.current
-                    val columns = 6
+                    val columns = STORE_COLUMNS
                     val navigation = gridNavigation(grid, tiles.size, columns, stickyRow = true)
                     val seen = remember(current, filters.search, filters.console) { HashSet<String>() }
                     LaunchedEffect(grid, tiles.size) {
@@ -290,9 +300,11 @@ fun ConsoleCatalogue(controller: UiController) {
         OptionHeading("Trier par")
         OptionRow("Derniers ajouts", { choose(filters.copy(sort = "recent")) }, Modifier.focusRequester(sheetFocus), selected = filters.sort == "recent")
         OptionRow("Titre", { choose(filters.copy(sort = "title")) }, selected = filters.sort == "title")
-        OptionHeading("Console")
-        OptionRow("Toutes les consoles", { choose(filters.copy(console = "")) }, selected = filters.console.isBlank())
-        consoles.forEach { (id, name) -> OptionRow(name, { choose(filters.copy(console = id)) }, selected = filters.console == id) }
+        if (console == null) {
+            OptionHeading("Console")
+            OptionRow("Toutes les consoles", { choose(filters.copy(console = "")) }, selected = filters.console.isBlank())
+            consoles.forEach { (id, name) -> OptionRow(name, { choose(filters.copy(console = id)) }, selected = filters.console == id) }
+        }
         if (current != CatalogueTab.DEVICE) {
             OptionHeading("Langue")
             listOf("" to "Toutes les langues", "fr" to "Français", "en" to "Anglais", "ja" to "Japonais").forEach { (id, name) ->
@@ -314,7 +326,7 @@ fun ConsoleCatalogue(controller: UiController) {
             )
         }
         OptionHeading("")
-        OptionRow("Réinitialiser les filtres", { choose(CatalogueFilters(search = filters.search)) }, icon = Lucide.RotateCcw)
+        OptionRow("Réinitialiser les filtres", { choose(CatalogueFilters(search = filters.search, console = console.orEmpty())) }, icon = Lucide.RotateCcw)
     }
 }
 

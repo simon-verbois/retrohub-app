@@ -41,9 +41,9 @@ nothing required otherwise.
   no tabs or separate library or folder pages.
 - The Catalogue category has no covers: Down opens a page under the chips (`HomeCataloguePage`),
   PS5-Store style. The chips compact into the header beside the wordmark (`open` progress in
-  `HomeLayout`), a row of console cards (« Tout voir » first) leads the whole-library grid, and Up
-  from the first grid row scrolls back to the cards. A card opens the catalogue filtered on that
-  console (`catalogueConsole`), a cover opens its game, Up from the cards or B closes the page.
+  `HomeLayout`), a row of console cards leads the whole-library grid, and Up
+  from the first grid row scrolls back to the cards. A card opens that console's own
+  catalogue page (`Route.CatalogueConsole`: « Catalogue » + console name as title, no console filter in its panel), a cover opens its game, Up from the cards or B closes the page.
 - Controller hints are floating bubbles with no bar behind them (`HintBar`); screens still reserve
   `HintBarHeight` at the bottom so content does not end under them.
 - Tapping the selected cover runs its main action; holding

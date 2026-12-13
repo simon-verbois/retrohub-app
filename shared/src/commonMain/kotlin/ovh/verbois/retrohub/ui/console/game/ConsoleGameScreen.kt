@@ -145,7 +145,7 @@ fun ConsoleGameScreen(controller: UiController, id: String) {
                     cover,
                     console,
                     title,
-                    Modifier.width(168.dp).aspectRatio(1f).pixelFrame(PixelCard, Palette.Ink, shadow = 5.dp),
+                    Modifier.width(208.dp).aspectRatio(1f).pixelFrame(PixelCard, Palette.Ink, shadow = 5.dp),
                     showTitleOnFallback = false,
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -156,13 +156,14 @@ fun ConsoleGameScreen(controller: UiController, id: String) {
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(facts(controller, detail?.year, detail?.genre, console, known), style = MaterialTheme.typography.bodyMedium, color = dim, maxLines = 1)
+                    // A game not on the phone has no tiles below: its description takes that room.
                     detail?.description?.takeIf { it.isNotBlank() }?.let {
                         Text(
                             it,
-                            Modifier.widthIn(max = 760.dp),
-                            style = MaterialTheme.typography.bodySmall,
+                            Modifier.widthIn(max = 900.dp),
+                            style = MaterialTheme.typography.bodyMedium,
                             color = dim,
-                            maxLines = 2,
+                            maxLines = if (known == null) 5 else 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -217,9 +218,11 @@ fun ConsoleGameScreen(controller: UiController, id: String) {
             }
             // Its own line under the header, taken from the free space above the tiles: nothing else moves.
             state.error?.let { ErrorNotice(it) }
+            Spacer(Modifier.weight(1f))
             if (known != null) {
-                Spacer(Modifier.weight(1f))
                 GameOptionTiles(controller, known, download, memory, { sheet = it }) { focusedAction = it }
+            } else if (detail != null) {
+                GameInfoTiles(detail)
             }
         }
         // Also runs when a panel closes: the focus goes back to the tile that opened it.
@@ -343,6 +346,41 @@ private fun MainButton(action: MainAction, modifier: Modifier, onFocus: (Boolean
 }
 
 private fun Modifier.focusAction(onFocused: () -> Unit) = onFocusChanged { if (it.isFocused) onFocused() }
+
+/** What the catalogue says about a game that is not on the phone yet: one tile per fact, nothing to focus. */
+@Composable
+private fun GameInfoTiles(detail: ovh.verbois.retrohub.api.CatalogueGame) {
+    val facts = listOfNotNull(
+        Triple("Console", Consoles.name(detail.console), Lucide.Gamepad2),
+        detail.year?.let { Triple("Année", it.toString(), Lucide.Clock) },
+        detail.genre?.takeIf { it.isNotBlank() }?.let { Triple("Genre", it, Lucide.Sparkles) },
+        detail.languages.takeIf { it.isNotEmpty() }?.let { Triple("Langues", it.joinToString(", ") { code -> code.uppercase() }, Lucide.Globe) },
+        detail.versions.size.takeIf { it > 1 }?.let { Triple("Versions", "$it versions", Lucide.Layers) },
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.testTag("game-info")) {
+        Text("Informations", style = MaterialTheme.typography.labelMedium, color = dim)
+        Row(Modifier.padding(vertical = 6.dp, horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            facts.forEach { (label, value, icon) ->
+                Column(
+                    Modifier.size(width = 172.dp, height = 96.dp).pixelFrame(PixelCard, Palette.Ink, width = 3.dp, shadow = 4.dp)
+                        .background(Palette.Ink.copy(alpha = 0.55f)).padding(14.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Icon(icon, null, Modifier.size(22.dp))
+                    Column {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(value, style = MaterialTheme.typography.bodySmall, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}
 
 private enum class GameSheet(val title: String) { SAVES("Sauvegardes"), CHEATS("Codes de triche"), ROTATION("Rotation de l’image") }
 

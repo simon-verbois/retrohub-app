@@ -109,7 +109,8 @@ class EndToEndTest {
         pad(KeyEvent.KEYCODE_BUTTON_L1)
         rule.onNodeWithTag("home-category-catalogue").assertIsFocused()
         pad(KeyEvent.KEYCODE_DPAD_DOWN)
-        waitFocusedTag("home-catalogue-action")
+        // The first card is the NES, the console of the journey's game.
+        waitFocusedTag("home-catalogue-console-nes")
         pad(KeyEvent.KEYCODE_BUTTON_A)
         rule.onNodeWithTag("home-overlay").assertIsDisplayed()
         rule.onNodeWithTag("catalogue").assertIsDisplayed()

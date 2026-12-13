@@ -114,7 +114,7 @@ fun ConsoleHome(controller: UiController) {
             primary,
             Hint(Pad.START, "Options") { controller.gameMenu = true }.takeIf { game != null && !catalogue },
             Hint(Pad.B, "Retour") { controller.homeCataloguePage = false }.takeIf { pageOpen },
-            Hint(Pad.Y, "Rechercher") { controller.searching = true },
+            Hint(Pad.Y, "Rechercher") { controller.search() },
             Hint(Pad.GUIDE, "Menu") { controller.menuOpen = true },
         ).toTypedArray(),
     )

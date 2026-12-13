@@ -24,6 +24,8 @@ fun ConsoleScreen(controller: UiController, route: Route) {
 
         Route.Catalogue -> ConsoleCatalogue(controller)
 
+        is Route.CatalogueConsole -> ConsoleCatalogue(controller, route.console)
+
         is Route.CatalogueGame -> ConsoleGameScreen(controller, route.id)
 
         Route.Search, Route.User -> Unit

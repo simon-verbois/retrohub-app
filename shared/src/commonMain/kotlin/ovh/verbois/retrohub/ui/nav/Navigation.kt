@@ -18,6 +18,9 @@ sealed interface Route {
 
     data object Catalogue : Route
 
+    /** The catalogue of one console, opened from a card of the Catalogue page (landscape). */
+    data class CatalogueConsole(val console: String) : Route
+
     data class CatalogueGame(val id: String) : Route
 
     data object Search : Route
@@ -74,7 +77,7 @@ enum class Section(val title: String, val route: Route, val tab: Boolean = true)
 
     companion object {
         fun of(route: Route): Section? = when (route) {
-            Route.Home, is Route.Game, is Route.Library, is Route.Folder, Route.Catalogue, is Route.CatalogueGame -> HOME
+            Route.Home, is Route.Game, is Route.Library, is Route.Folder, Route.Catalogue, is Route.CatalogueConsole, is Route.CatalogueGame -> HOME
             Route.Favorites -> FAVORITES
             Route.Downloads -> DOWNLOADS
             Route.Search -> SEARCH

@@ -24,9 +24,9 @@ class NavigationRepeat(private val clock: TimeSource = TimeSource.Monotonic) {
             return true
         }
         val interval = when {
-            started.elapsedNow().inWholeMilliseconds < 900 -> 140
-            started.elapsedNow().inWholeMilliseconds < 1800 -> 90
-            else -> 55
+            started.elapsedNow().inWholeMilliseconds < 600 -> 100
+            started.elapsedNow().inWholeMilliseconds < 1200 -> 70
+            else -> 45
         }
         if (last.elapsedNow().inWholeMilliseconds < interval) return false
         last = clock.markNow()

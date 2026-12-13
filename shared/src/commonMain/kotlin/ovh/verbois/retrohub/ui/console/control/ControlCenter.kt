@@ -7,12 +7,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,18 +58,22 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import kotlinx.coroutines.delay
 import ovh.verbois.retrohub.account.Account
+import ovh.verbois.retrohub.api.ApiException
+import ovh.verbois.retrohub.api.ServerJob
 import ovh.verbois.retrohub.library.DownloadState
 import ovh.verbois.retrohub.library.Game
-import ovh.verbois.retrohub.sync.SyncPhase
 import ovh.verbois.retrohub.ui.UiController
+import ovh.verbois.retrohub.ui.components.AutoFocus
+import ovh.verbois.retrohub.ui.components.ConsoleDropdownMenu
+import ovh.verbois.retrohub.ui.components.ConsoleMenuItem
 import ovh.verbois.retrohub.ui.components.GameArt
 import ovh.verbois.retrohub.ui.components.LocalReducedMotion
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
 import ovh.verbois.retrohub.ui.components.ProfileAvatar
 import ovh.verbois.retrohub.ui.components.ProgressLine
+import ovh.verbois.retrohub.ui.components.controllerDialog
 import ovh.verbois.retrohub.ui.components.focusRoom
 import ovh.verbois.retrohub.ui.console.kit.BandMenu
 import ovh.verbois.retrohub.ui.console.kit.BandScrim
@@ -80,9 +84,7 @@ import ovh.verbois.retrohub.ui.console.kit.Hint
 import ovh.verbois.retrohub.ui.console.kit.Pad
 import ovh.verbois.retrohub.ui.console.kit.ProvideHints
 import ovh.verbois.retrohub.ui.console.kit.RoundIcon
-import ovh.verbois.retrohub.ui.console.kit.Tone
 import ovh.verbois.retrohub.ui.console.kit.dim
-import ovh.verbois.retrohub.ui.home.gameAction
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.nav.SettingsPage
@@ -93,11 +95,7 @@ import ovh.verbois.retrohub.ui.theme.Palette
 internal enum class ControlItem(val label: String) {
     HOME("Accueil"),
     ACCOUNT("Compte"),
-    NOTICES("Notifications"),
     DOWNLOADS("Téléchargements"),
-    SYNC("Synchronisation"),
-    CONTROLLER("Manette"),
-    SOUND("Son"),
     SETTINGS("Paramètres"),
     QUIT("Quitter"),
 }
@@ -207,10 +205,7 @@ private fun ControlBand(controller: UiController, account: Account) {
                             controller.exitRequested = true
                         }
 
-                        else -> {
-                            detail = item
-                            if (item == ControlItem.NOTICES) controller.markNoticesRead()
-                        }
+                        else -> detail = item
                     }
                 }
             },
@@ -231,18 +226,13 @@ private fun ControlIcon(
     val downloads by controller.container.downloads.states.collectAsState()
     val sync by controller.container.sync.status.collectAsState()
     val online by controller.container.platform.online.collectAsState()
-    val gamepad by controller.container.platform.gamepadConnected.collectAsState()
-    val settings by controller.container.settings.settings.collectAsState()
     val badge: Pair<String?, Color>? = when (item) {
-        ControlItem.NOTICES -> controller.unreadNotices.takeIf { it > 0 }?.let { it.toString() to ConsoleColors.Selected }
+        // The synchronization status is the dot on the profile picture.
+        ControlItem.ACCOUNT -> null to profileStatus(sync, online).second
 
         ControlItem.DOWNLOADS -> downloads.count {
             it.value is DownloadState.Running
         }.takeIf { it > 0 }?.let { it.toString() to ConsoleColors.Selected }
-
-        ControlItem.SYNC -> null to profileStatus(sync, online).second
-
-        ControlItem.CONTROLLER -> if (gamepad) null to Palette.Success else null
 
         else -> null
     }
@@ -279,29 +269,23 @@ private fun ControlIcon(
     ) {
         when (item) {
             ControlItem.ACCOUNT -> ProfileAvatar(account.username, account.server, account.avatar, Modifier.size(28.dp), showBackground = false)
-            else -> Icon(item.icon(settings.audio), null, Modifier.size(22.dp))
+            else -> Icon(item.icon(), null, Modifier.size(22.dp))
         }
     }
 }
 
-private fun ControlItem.icon(audio: Boolean): ImageVector = when (this) {
+private fun ControlItem.icon(): ImageVector = when (this) {
     ControlItem.HOME -> Lucide.House
     ControlItem.ACCOUNT -> Lucide.UserRound
-    ControlItem.NOTICES -> Lucide.Bell
     ControlItem.DOWNLOADS -> Lucide.Download
-    ControlItem.SYNC -> Lucide.RefreshCw
-    ControlItem.CONTROLLER -> Lucide.Gamepad2
-    ControlItem.SOUND -> if (audio) Lucide.Volume2 else Lucide.VolumeX
     ControlItem.SETTINGS -> Lucide.Settings
     ControlItem.QUIT -> Lucide.Power
 }
 
-/** What the cards row shows: the game to resume, running downloads, the latest notice. */
+/** What the cards row shows: running downloads and save conflicts. */
 private sealed interface ControlCard {
-    data class Resume(val game: Game) : ControlCard
     data class Downloading(val game: Game, val state: DownloadState.Running) : ControlCard
     data class Conflicts(val count: Int) : ControlCard
-    data class Latest(val notice: ovh.verbois.retrohub.ui.Notice) : ControlCard
 }
 
 @Composable
@@ -309,14 +293,12 @@ private fun controlCards(controller: UiController): List<ControlCard> {
     val games by controller.container.library.games.collectAsState()
     val downloads by controller.container.downloads.states.collectAsState()
     val sync by controller.container.sync.status.collectAsState()
-    val resume = games.filter { it.downloaded && it.lastPlayed != null }.maxByOrNull { it.lastPlayed!! }
     val running = downloads.mapNotNull { (id, state) ->
         val game = games.firstOrNull { it.playGameId == id }
         if (state is DownloadState.Running && game != null) ControlCard.Downloading(game, state) else null
     }
-    return listOfNotNull(resume?.let { ControlCard.Resume(it) }) + running.take(2) +
-        listOfNotNull(sync.conflicts.takeIf { it > 0 }?.let { ControlCard.Conflicts(it) }) +
-        listOfNotNull(controller.notices.firstOrNull()?.let { ControlCard.Latest(it) })
+    return running.take(2) +
+        listOfNotNull(sync.conflicts.takeIf { it > 0 }?.let { ControlCard.Conflicts(it) })
 }
 
 @Composable
@@ -329,17 +311,6 @@ private fun ControlCards(controller: UiController, firstCard: FocusRequester, cl
         cards.forEachIndexed { index, card ->
             val modifier = Modifier.width(300.dp).height(108.dp).then(if (index == 0) Modifier.focusRequester(firstCard) else Modifier)
             when (card) {
-                is ControlCard.Resume -> CardFrame(
-                    modifier,
-                    "Dernière partie",
-                    card.game.title,
-                    onClick = {
-                        close()
-                        controller.play(card.game)
-                    },
-                    art = card.game,
-                ) { Text(gameAction(controller, card.game, null).label, style = MaterialTheme.typography.bodySmall, color = dim) }
-
                 is ControlCard.Downloading -> CardFrame(
                     modifier,
                     "Téléchargement",
@@ -360,17 +331,6 @@ private fun ControlCards(controller: UiController, firstCard: FocusRequester, cl
                         controller.reviewSaveConflicts()
                     },
                     icon = Lucide.TriangleAlert,
-                )
-
-                is ControlCard.Latest -> CardFrame(
-                    modifier,
-                    "Notification",
-                    card.notice.text,
-                    onClick = {
-                        close()
-                        card.notice.route?.let { controller.nav.go(it) }
-                    },
-                    icon = Lucide.Bell,
                 )
             }
         }
@@ -427,7 +387,7 @@ private fun ControlDetail(controller: UiController, account: Account, item: Cont
         modifier.widthIn(max = 620.dp).clip(RoundedCornerShape(22.dp)).background(Palette.Deep.copy(alpha = 0.95f)).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(item.label, style = MaterialTheme.typography.titleLarge)
+        if (item != ControlItem.DOWNLOADS) Text(item.label, style = MaterialTheme.typography.titleLarge)
         when (item) {
             ControlItem.ACCOUNT -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -440,111 +400,123 @@ private fun ControlDetail(controller: UiController, account: Account, item: Cont
                 ConsoleButton("Ouvrir le compte", { openSettings(SettingsPage.ACCOUNT) }, Modifier.focusRequester(focus), icon = Lucide.UserRound)
             }
 
-            ControlItem.NOTICES -> {
-                if (controller.notices.isEmpty()) {
-                    Text("Aucune notification", style = MaterialTheme.typography.bodyMedium, color = dim)
-                    Spacer(Modifier.height(0.dp).focusRequester(focus))
-                } else {
-                    Column(
-                        Modifier.heightIn(max = 220.dp).focusRoom(8.dp, 6.dp).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        controller.notices.take(12).forEachIndexed { index, notice ->
-                            val time = notice.at.toLocalDateTime(TimeZone.currentSystemDefault())
-                            FocusSurface(
-                                {
-                                    close()
-                                    notice.route?.let { controller.nav.go(it) }
-                                },
-                                Modifier.fillMaxWidth().then(if (index == 0) Modifier.focusRequester(focus) else Modifier),
-                                tone = Tone.QUIET,
-                            ) {
-                                Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text(
-                                        "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = dim,
-                                    )
-                                    Text(
-                                        notice.text,
-                                        Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    ConsoleButton("Tout effacer", { controller.clearNotices() }, icon = Lucide.Trash2)
-                }
-            }
-
-            ControlItem.DOWNLOADS -> {
-                val downloads by controller.container.downloads.states.collectAsState()
-                val games by controller.container.library.games.collectAsState()
-                val running = downloads.mapNotNull { (id, state) ->
-                    (state as? DownloadState.Running)?.let { s ->
-                        games.firstOrNull { it.playGameId == id }?.let {
-                            it to
-                                s
-                        }
-                    }
-                }
-                if (running.isEmpty()) {
-                    Text("Aucun téléchargement en cours", style = MaterialTheme.typography.bodyMedium, color = dim)
-                } else {
-                    running.forEach { (game, state) ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(game.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            ProgressLine(state.fraction, Modifier.width(140.dp))
-                        }
-                    }
-                }
-                ConsoleButton("Stockage", { openSettings(SettingsPage.STORAGE) }, Modifier.focusRequester(focus), icon = Lucide.HardDrive)
-            }
-
-            ControlItem.SYNC -> {
-                val sync by controller.container.sync.status.collectAsState()
-                val online by controller.container.platform.online.collectAsState()
-                val (_, tint, label) = profileStatus(sync, online)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(10.dp).clip(CircleShape).background(tint))
-                    Text(label, style = MaterialTheme.typography.bodyMedium)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val syncing = sync.phase == SyncPhase.SYNCING
-                    ConsoleButton(
-                        if (syncing) "Synchronisation…" else "Synchroniser",
-                        { controller.syncNow() },
-                        Modifier.focusRequester(focus).testTag("profile-sync"),
-                        icon = Lucide.RefreshCw,
-                        loading = syncing,
-                    )
-                    ConsoleButton("Réglages", { openSettings(SettingsPage.SYNC) }, icon = Lucide.Settings)
-                }
-            }
-
-            ControlItem.CONTROLLER -> {
-                val gamepad by controller.container.platform.gamepadConnected.collectAsState()
-                Text(if (gamepad) "Manette connectée" else "Aucune manette", style = MaterialTheme.typography.bodyMedium, color = dim)
-                ConsoleButton("Réglages de la manette", { openSettings(SettingsPage.CONTROLS) }, Modifier.focusRequester(focus), icon = Lucide.Gamepad2)
-            }
-
-            ControlItem.SOUND -> {
-                val settings by controller.container.settings.settings.collectAsState()
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ConsoleButton(
-                        if (settings.audio) "Couper le son des jeux" else "Activer le son des jeux",
-                        { controller.container.settings.update { it.copy(audio = !it.audio) } },
-                        Modifier.focusRequester(focus),
-                        icon = if (settings.audio) Lucide.VolumeX else Lucide.Volume2,
-                    )
-                    ConsoleButton("Réglages audio", { openSettings(SettingsPage.AUDIO) }, icon = Lucide.Settings)
-                }
-            }
+            ControlItem.DOWNLOADS -> DownloadsPanel(controller, item.label, focus)
 
             else -> Unit
         }
+    }
+}
+
+/**
+ * Downloads the server is running, then, under a separator, the ones of this phone: running, failed and
+ * finished. The button on the right clears the finished ones.
+ */
+@Composable
+private fun DownloadsPanel(controller: UiController, title: String, focus: FocusRequester) {
+    val container = controller.container
+    val downloads by container.downloads.states.collectAsState()
+    val completed by container.downloads.completed.collectAsState()
+    val games by container.library.games.collectAsState()
+    val online by container.platform.online.collectAsState()
+    var server by remember { mutableStateOf<List<ServerJob>>(emptyList()) }
+    var menu by remember { mutableStateOf(false) }
+    val menuFocus = remember { FocusRequester() }
+    LaunchedEffect(online) {
+        if (!online) {
+            server = emptyList()
+            return@LaunchedEffect
+        }
+        while (true) {
+            try {
+                server = container.api.activeServerDownloads()
+            } catch (_: ApiException) {
+            }
+            delay(3000)
+        }
+    }
+    val running = downloads.mapNotNull { (id, state) ->
+        (state as? DownloadState.Running)?.let { s -> games.firstOrNull { it.playGameId == id }?.let { it to s } }
+    }
+    val failed = downloads.mapNotNull { (id, state) ->
+        (state as? DownloadState.Failed)?.let { s -> games.firstOrNull { it.playGameId == id }?.let { it to s } }
+    }
+    val hasFinished = failed.isNotEmpty() || completed.isNotEmpty()
+    val onPhone = running.isNotEmpty() || hasFinished
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        if (hasFinished) {
+            Box {
+                RoundIcon("Options", { menu = true }, Modifier.focusRequester(focus).testTag("downloads-menu"), size = 40.dp) {
+                    Icon(Lucide.Ellipsis, null, Modifier.size(22.dp))
+                }
+                ConsoleDropdownMenu(
+                    expanded = menu,
+                    onDismissRequest = { menu = false },
+                    modifier = Modifier.focusRequester(menuFocus).focusGroup().controllerDialog({ menu = false }, dismissOnStart = true),
+                ) {
+                    ConsoleMenuItem(
+                        "Effacer les terminés",
+                        icon = Lucide.Trash2,
+                        modifier = Modifier.testTag("downloads-clear"),
+                        onClick = {
+                            menu = false
+                            container.downloads.clearFinished()
+                        },
+                    )
+                    if (menu) AutoFocus(menuFocus)
+                }
+            }
+        }
+    }
+    if (server.isEmpty() && !onPhone) {
+        Text("Aucun téléchargement en cours", style = MaterialTheme.typography.bodyMedium, color = dim)
+        return
+    }
+    Column(
+        Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (server.isNotEmpty()) {
+            Text("Serveur", style = MaterialTheme.typography.labelMedium, color = dim)
+            server.forEach { job -> DownloadRow(job.label.ifBlank { "Téléchargement" }) { ProgressLine(job.progress / 100f, Modifier.width(140.dp)) } }
+        }
+        if (server.isNotEmpty() && onPhone) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Line))
+        if (onPhone) {
+            Text("Téléphone", style = MaterialTheme.typography.labelMedium, color = dim)
+            running.forEach { (game, state) -> DownloadRow(game.title) { ProgressLine(state.fraction, Modifier.width(140.dp)) } }
+            failed.forEach { (game, state) ->
+                DownloadRow(game.title, Modifier.testTag("download-failed"), Lucide.TriangleAlert, Palette.Danger) {
+                    Text(
+                        state.message,
+                        Modifier.widthIn(max = 220.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Palette.Danger,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            completed.forEach { done ->
+                DownloadRow(done.title, Modifier.testTag("download-completed"), Lucide.Check, Palette.Success) {
+                    Text("Terminé", style = MaterialTheme.typography.bodySmall, color = dim)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    tint: Color = Palette.Text,
+    trailing: @Composable () -> Unit,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (icon != null) Icon(icon, null, Modifier.size(18.dp), tint = tint)
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        trailing()
     }
 }

@@ -10,6 +10,30 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.50.13] - 2026-12-13
+
+### Changed
+
+- Update the PCSX ReARMed, PPSSPP, Azahar and ARMSX2 cores, and the Dolphin and PPSSPP system files, to the latest nightlies.
+- Store (landscape): the game grids of the Catalogue page, the console pages and the search show 5 covers across instead of 6, so they are bigger.
+- Game page from the store: bigger cover, a wider description (up to five lines) and a row of tiles under it (console, year, genre, languages, versions) for a game that is not on the phone yet, instead of an empty lower half.
+- Control center: the « Dernière partie » card is gone. The synchronization status is now a dot on the profile picture, replacing the Synchronisation button. The Téléchargements panel lists the downloads running on the server, then, under a separator, the ones of the phone: running, failed (with the reason) and finished. A button on the right clears the finished ones.
+
+- Portrait: the profile picture now opens a full-screen Profil page instead of the small menu. It shows the account with its synchronization status, the play time (total and most played games), the saves (synchronization, saves to choose, games with saves) and the links to the account, security, settings, consoles and storage.
+
+### Fixed
+
+- Search (Y): on the Catalogue of the home it now opens the whole catalogue on its search field, instead of searching only the games of the account.
+- Store page, finger scroll: rows no longer vanish whole when they touch the top edge, and the titles no longer flicker. What leaves the top fades out softly, and only the first screenful of covers rises in.
+- Catalogue page: each console card now opens its own page, titled « Catalogue » followed by the console (« Catalogue PlayStation ») and without the console filter, instead of the same full catalogue every time.
+- Home: moving left through the covers is as fast as moving right (the previous cover no longer fades in), and holding a direction repeats sooner and faster.
+
+### Removed
+
+- Catalogue page: the « Tout voir » card in the row of consoles; the whole library is already listed below it.
+- Control center: the Notifications, Synchronisation, Manette and Son buttons, and the notification card. A finished or failed download now shows in the Téléchargements panel instead of a notification.
+- Portrait profile menu: the Manette shortcut and the Synchroniser button.
+
 ## [2026.50.11] - 2026-12-12
 
 ### Changed

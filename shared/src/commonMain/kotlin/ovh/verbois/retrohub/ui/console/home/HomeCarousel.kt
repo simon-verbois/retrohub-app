@@ -127,7 +127,8 @@ internal fun HomeColumnContent(
                     val relative = index - scene.selectedIndex
                     val x by animateFloatAsState(geometry.center(relative), tween(if (reduced) 0 else HOME_MOVE_MS))
                     val scale by animateFloatAsState(if (chosen) 1f else HomeLayout.SMALL_RATIO, tween(if (reduced) 0 else HOME_MOVE_MS))
-                    val opacity by animateFloatAsState(if (geometry.shown(relative)) 1f else 0f, tween(if (reduced) 0 else HOME_MOVE_MS))
+                    // The selected cover shows at once: going left, it comes from the hidden slot and must not fade in.
+                    val opacity by animateFloatAsState(if (geometry.shown(relative)) 1f else 0f, tween(if (reduced || chosen) 0 else HOME_MOVE_MS))
                     val lit = chosen && current && active && !categoryLane
                     Box(
                         Modifier.offset(y = geometry.rowTop.dp).size(cover)

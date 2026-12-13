@@ -153,6 +153,9 @@ fun PlaceholderTile(modifier: Modifier = Modifier) {
     )
 }
 
+/** Covers across the width of every store grid (catalogue page, console pages, search): fewer, so they stay readable. */
+const val STORE_COLUMNS = 5
+
 /**
  * A tile rises and fades in the first time it appears; one that comes back into view after a scroll, or
  * that was already seen, stays still. [seen] holds the ids already shown by the grid.

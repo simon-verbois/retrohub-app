@@ -15,7 +15,7 @@ class NavigationRepeatTest {
         val clock = TestTimeSource()
         val repeat = NavigationRepeat(clock)
         assertTrue(repeat.accept(Key.DirectionDown, true))
-        clock += 100.milliseconds
+        clock += 60.milliseconds
         assertFalse(repeat.accept(Key.DirectionDown, true))
         clock += 40.milliseconds
         assertTrue(repeat.accept(Key.DirectionDown, true))
@@ -28,7 +28,7 @@ class NavigationRepeatTest {
         assertTrue(repeat.accept(Key.DirectionUp, true))
         clock += 1900.milliseconds
         assertTrue(repeat.accept(Key.DirectionUp, true))
-        clock += 55.milliseconds
+        clock += 45.milliseconds
         assertTrue(repeat.accept(Key.DirectionUp, true))
     }
 }

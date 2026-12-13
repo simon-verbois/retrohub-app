@@ -99,9 +99,9 @@ import ovh.verbois.retrohub.ui.components.controllerDialog
 import ovh.verbois.retrohub.ui.components.focusRoom
 import ovh.verbois.retrohub.ui.game.LaunchChoiceDialog
 import ovh.verbois.retrohub.ui.icons.Lucide
+import ovh.verbois.retrohub.ui.mobile.profile.ProfileOverlay
 import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.nav.Section
-import ovh.verbois.retrohub.ui.shell.AccountMenu
 import ovh.verbois.retrohub.ui.shell.HeaderSearch
 import ovh.verbois.retrohub.ui.shell.HeaderSearchState
 import ovh.verbois.retrohub.ui.shell.SearchDropdown
@@ -130,7 +130,6 @@ private fun MobileShellContent(controller: UiController, account: Account, conte
     val contentRoute = controller.nav.contentRoute
     val screenStates = rememberSaveableStateHolder()
     val searchState = remember { HeaderSearchState() }
-    var profileAnchor by remember { mutableStateOf<Rect?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     val density = LocalDensity.current
@@ -211,7 +210,6 @@ private fun MobileShellContent(controller: UiController, account: Account, conte
                         modifier = Modifier.windowInsetsPadding(horizontalInsets),
                         searchState = searchState,
                         closeSearch = closeSearch,
-                        onProfileBounds = { profileAnchor = it },
                     )
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = if (showHints) 32.dp else 0.dp)) {
@@ -244,19 +242,9 @@ private fun MobileShellContent(controller: UiController, account: Account, conte
                     if (controller.searching) {
                         Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { closeSearch() } })
                     }
-                    Box(Modifier.fillMaxSize().windowInsetsPadding(horizontalInsets)) {
-                        AccountMenu(
-                            controller,
-                            account,
-                            profileAnchor.takeIf {
-                                Section.of(contentRoute) !=
-                                    null
-                            },
-                            onClose = { controller.back() },
-                        )
-                    }
                 }
             }
+            ProfileOverlay(controller, account)
             if (controller.searching && Section.of(contentRoute) == null) {
                 TopBar(
                     controller, account, sync, online, controller.portrait, null,
@@ -301,7 +289,6 @@ private fun TopBar(
     modifier: Modifier = Modifier,
     searchState: HeaderSearchState,
     closeSearch: () -> Unit,
-    onProfileBounds: (Rect) -> Unit = {},
 ) {
     val tree = ovh.verbois.retrohub.ui.components.LocalNavigationFocus.current
     val diameter = statusBubbleSize()
@@ -327,7 +314,7 @@ private fun TopBar(
         }
         val (icon, tint, label) = profileStatus(sync, online)
         Box(
-            Modifier.size(touchDiameter).onGloballyPositioned { onProfileBounds(it.boundsInWindow()) }.testTag("header-profile-button").then(
+            Modifier.size(touchDiameter).testTag("header-profile-button").then(
                 if (section ==
                     Section.USER
                 ) {
