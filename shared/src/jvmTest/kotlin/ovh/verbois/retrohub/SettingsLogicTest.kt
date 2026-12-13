@@ -50,14 +50,12 @@ class SettingsLogicTest {
             JsonObject(
                 mapOf(
                     "prefer_french" to JsonPrimitive(false),
-                    "auto_save_seconds" to JsonPrimitive(5),
                     "cores" to JsonObject(mapOf("psx" to JsonPrimitive("swanstation"), "nes" to JsonPrimitive("nestopia"))),
                     "volume" to JsonPrimitive(0.4),
                 ),
             )
         val merged = AccountPreferences.merge(AppSettings(), remote)
         assertFalse(merged.preferFrench)
-        assertEquals(15, merged.autoSaveSeconds)
         assertEquals("swanstation", merged.console("psx").core)
         // Un cœur que l’application n’a pas est ignoré.
         assertEquals(null, merged.console("nes").core)

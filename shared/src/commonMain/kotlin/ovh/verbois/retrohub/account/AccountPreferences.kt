@@ -5,7 +5,6 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.RetroHubApi
@@ -34,11 +33,6 @@ class AccountPreferences(
     fun setPreferFrench(value: Boolean) {
         settings.update { it.copy(preferFrench = value) }
         push { JsonObject(it + ("prefer_french" to JsonPrimitive(value))) }
-    }
-
-    fun setAutoSave(seconds: Int) {
-        settings.update { it.copy(autoSaveSeconds = seconds) }
-        push { JsonObject(it + ("auto_save_seconds" to JsonPrimitive(seconds.coerceIn(15, 600)))) }
     }
 
     /** Émulateur choisi : partagé seulement si le web sait aussi le faire tourner. */
@@ -70,7 +64,6 @@ class AccountPreferences(
         fun merge(current: ovh.verbois.retrohub.emulation.AppSettings, remote: JsonObject): ovh.verbois.retrohub.emulation.AppSettings {
             var next = current
             remote["prefer_french"]?.jsonPrimitive?.booleanOrNull?.let { next = next.copy(preferFrench = it) }
-            remote["auto_save_seconds"]?.jsonPrimitive?.intOrNull?.let { next = next.copy(autoSaveSeconds = it.coerceIn(15, 600)) }
             (remote["cores"] as? JsonObject)?.forEach { (console, value) ->
                 val core = (value as? JsonPrimitive)?.content ?: return@forEach
                 if (Consoles[console]?.cores?.contains(core) == true) next = next.withConsole(console) { it.copy(core = core) }

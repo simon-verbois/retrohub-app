@@ -245,7 +245,8 @@ internal fun ConsoleSettingRow(
             CompositionLocalProvider(LocalContentColor provides restContent) { ConsoleInfoLine(title, subtitle, value, trailing) }
         }
     } else {
-        FocusFill(onClick, modifier.fillMaxWidth(), restContent = restContent, role = role, focusScale = 1.015f) { body() }
+        val remembered = LocalRowFocus.current?.mark(title) ?: Modifier
+        FocusFill(onClick, modifier.fillMaxWidth().then(remembered), restContent = restContent, role = role, focusScale = 1.015f) { body() }
     }
 }
 

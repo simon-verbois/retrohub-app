@@ -78,7 +78,7 @@ nothing required otherwise.
 
 - Settings form a tree: **RetroHub account** (shared with the web), **This device**, **Consoles**
   (and each game's options), **About**.
-- Only `prefer_french`, `auto_save_seconds` and `cores` go through `/account/preferences`, with a
+- Only `prefer_french` and `cores` go through `/account/preferences`, with a
   read-merge-write (GET then PUT of the whole object) so the web's keys are never erased. The
   account wins on every sync. A core is only sent if the web can run it. Volume, theme and
   controls stay specific to each device.
@@ -285,6 +285,50 @@ nothing required otherwise.
 - Active XMB category labels can extend beneath neighboring icons and wrap to two lines. Selected
   titles and actions also have two lines, with height reserved in the cross geometry. Games without
   artwork give the remaining width back to text, keeping the compact large-text view readable.
+
+## Automatic save without stutter
+
+**No periodic save.** Even after the work below, ARMSX2 spends about 190 ms in its own
+`retro_serialize` (68 MiB state, Galaxy S25 Ultra), a visible stutter every minute that no app-side
+change can remove. The timer and the "Sauvegarde automatique" interval setting are gone; the
+`auto_save_seconds` account preference is no longer read nor written (the web's value is left
+untouched). The state (slot 0) and the in-game save are written when the player leaves the game:
+`GameActivity.onPause` (Home, another app, screen lock, call, recents) and `finish()` (quit).
+After a crash or a kill while the game is in the foreground, the progress since the last
+pause or exit is lost. The sync is queued once after the pause save, only if a save changed (`saveInBackground` compares the stored digests before and after), and when the game ends; WorkManager already merges pending requests, and nothing loops.
+
+An automatic save used to hold the game still for the whole operation on PS2, 3DS and PSP: it paused
+the engine (frames and sound), then captured the state, hashed and wrote it, copied, zipped and
+hashed the native cards or title data, and only then resumed. On PPSSPP with an 80 MiB state that
+was 560 to 670 ms; on the other consoles the capture alone still blocked the emulation thread.
+
+- **The game only waits for the capture.** `GameSession.autoSave` takes the session lock for the
+  capture alone: the state, plus a listing of the native files made just before it. Hashing, the
+  atomic write, the copy and ZIP of the native files, `recordLocal` and the sync queue run on the I/O
+  dispatcher while the game runs. There is no engine pause any more, so no audio cut either.
+- **Capture into reused native memory.** LibretroDroid's `serializeState` allocates a cold native
+  buffer of the state size, serializes into it, then allocates and fills a Java array of the same
+  size, all on the emulation thread. `NativeState` (the app's own JNI library, which already
+  reaches the loaded core through `dlopen(RTLD_NOLOAD)` for rotation) calls `retro_serialize_size`
+  and `retro_serialize` on that same thread into a buffer that stays allocated between saves. The
+  snapshot (`StateSnapshot`) is streamed to the hash and the file, then its buffer returns to the
+  pool; one buffer stays warm, extra ones are freed. Any failure falls back to LibretroDroid's call.
+  Restores still use LibretroDroid, which reads the same bytes.
+- **Native files: a copy proven consistent, taken only when needed.** The files are listed before
+  the capture (name, size, modification time). If that fingerprint equals the last archive's, and
+  the newest file is older than 100 ms (or the game is paused), nothing is copied. Otherwise the
+  files are copied to a staging folder and listed again: equal fingerprints mean the copy is the
+  state of the files at the capture, whatever the game did in between. A running game whose files
+  move during the copy keeps the previous archive and tries again at the next save (it writes a card
+  rarely); a paused game (pause menu, backgrounding, exit) lists and copies again up to three times.
+- **Order and failure.** Captures are numbered under the lock; writes take a second lock in that
+  order, and one that finds a newer number already stored is dropped. A write goes to a `.tmp`
+  file and is moved into place together with its record in a non-cancellable block, so a failed or
+  cancelled save leaves the previous file and record. The exit save runs after cancelling the timer
+  loop and waits for the write in progress; loading slot 0 also waits for it.
+- **What is not changed.** The 60 s default frequency is kept: the capture on the emulation thread is
+  cheap enough now. A phone where the core's own `retro_serialize` is the bottleneck would still
+  gain from capturing less often or on pause, which would widen the window lost after a crash.
 
 ## Safe DS restart and Android pause ownership
 

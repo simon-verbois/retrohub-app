@@ -45,16 +45,17 @@ object NativeGameSaves {
         .replace(Regex("(?<=Azahar/sdmc/Nintendo 3DS/)[0-9a-fA-F]{32}/[0-9a-fA-F]{32}/"), "$ZERO/$ZERO/")
         .replace(Regex("(?<=Azahar/nand/)[0-9a-fA-F]{32}/"), "$ZERO/")
 
-    fun export(
-        fs: FileSystem,
-        root: Path,
-        console: String,
-        gameId: String,
-        sha: String,
-        titleId: String?,
-        destination: Path,
-        markCheckpoint: Boolean = true,
-    ): Boolean {
+    /** What the native save files looked like at one instant: names, sizes and modification times. */
+    class Scan internal constructor(
+        val files: Map<String, Path>,
+        /** Names, sizes and modification times: equal fingerprints mean unchanged files. */
+        val fingerprint: String,
+        /** Most recent modification time (epoch milliseconds). */
+        val newestModifiedMillis: Long,
+    )
+
+    /** The files to exchange, or null when the game has no native save yet. */
+    fun scan(fs: FileSystem, root: Path, console: String, titleId: String?): Scan? {
         val files = linkedMapOf<String, Path>()
         if (console == "ps2") {
             for (slot in 1..2) {
@@ -66,12 +67,12 @@ object NativeGameSaves {
             if (fs.exists(savedata)) {
                 fs.listRecursively(savedata).filter { fs.metadata(it).isRegularFile }.forEach { file ->
                     val name = file.relativeTo(root).toString()
-                    require(name.removePrefix("PSP/SAVEDATA/").contains('/'))
-                    files[name] = file
+                    // PPSSPP drops its own `.nomedia` next to the save folders: only the folders are saves.
+                    if (name.removePrefix("PSP/SAVEDATA/").contains('/')) files[name] = file
                 }
             }
         } else {
-            if (titleId == null || !Regex("00040000[0-9a-fA-F]{8}").matches(titleId) || !fs.exists(root / "Azahar")) return false
+            if (titleId == null || !Regex("00040000[0-9a-fA-F]{8}").matches(titleId) || !fs.exists(root / "Azahar")) return null
             val roots = titleRoots(titleId)
             fs.listRecursively(root / "Azahar").filter { fs.metadata(it).isRegularFile }.forEach { file ->
                 val name = normalized(file.relativeTo(root).toString())
@@ -80,8 +81,64 @@ object NativeGameSaves {
                 }
             }
         }
-        if (files.isEmpty()) return false
-        require(files.values.sumOf { fs.metadata(it).size ?: 0L } <= LIMIT)
+        if (files.isEmpty()) return null
+        var newest = 0L
+        var total = 0L
+        val fingerprint = files.entries.sortedBy { it.key }.joinToString("\n") { (name, file) ->
+            val metadata = fs.metadata(file)
+            val size = metadata.size ?: 0L
+            val modified = metadata.lastModifiedAtMillis ?: 0L
+            total += size
+            newest = maxOf(newest, modified)
+            "$name|$size|$modified"
+        }
+        require(total <= LIMIT)
+        return Scan(files, fingerprint, newest)
+    }
+
+    /**
+     * Copies the scanned files next to [staging], then checks that they did not change while being
+     * copied. A copy of unchanged files is a consistent picture of them; null when a file moved.
+     */
+    fun stage(fs: FileSystem, scan: Scan, staging: Path, rescan: () -> Scan?): Map<String, Path>? {
+        if (fs.exists(staging)) fs.deleteRecursively(staging)
+        val staged = linkedMapOf<String, Path>()
+        try {
+            for ((name, file) in scan.files) {
+                val target = staging / name
+                fs.createDirectories(target.parent!!)
+                fs.copy(file, target)
+                staged[name] = target
+            }
+            if (rescan()?.fingerprint != scan.fingerprint) {
+                fs.deleteRecursively(staging)
+                return null
+            }
+            return staged
+        } catch (error: Exception) {
+            fs.deleteRecursively(staging, mustExist = false)
+            throw error
+        }
+    }
+
+    fun export(
+        fs: FileSystem,
+        root: Path,
+        console: String,
+        gameId: String,
+        sha: String,
+        titleId: String?,
+        destination: Path,
+        markCheckpoint: Boolean = true,
+    ): Boolean {
+        val scan = scan(fs, root, console, titleId) ?: return false
+        archive(fs, scan.files, console, gameId, sha, titleId, destination)
+        if (markCheckpoint) checkpoint(fs, root, console, gameId, sha, titleId, fs.sha256(destination))
+        return true
+    }
+
+    /** Writes the exchanged ZIP (deterministic, atomically replaced) from [files]. */
+    fun archive(fs: FileSystem, files: Map<String, Path>, console: String, gameId: String, sha: String, titleId: String?, destination: Path) {
         fs.createDirectories(destination.parent!!)
         val descriptor = destination.parent!! / (destination.name + ".manifest.tmp")
         val temporary = destination.parent!! / (destination.name + ".zip.tmp")
@@ -89,12 +146,10 @@ object NativeGameSaves {
             fs.write(descriptor) { writeUtf8(manifest(console, gameId, sha, titleId).toString()) }
             zipFiles(fs, files + ("manifest.json" to descriptor), temporary)
             fs.atomicMove(temporary, destination)
-            if (markCheckpoint) checkpoint(fs, root, console, gameId, sha, titleId, fs.sha256(destination))
         } finally {
             fs.delete(descriptor, mustExist = false)
             fs.delete(temporary, mustExist = false)
         }
-        return true
     }
 
     fun checkpoint(fs: FileSystem, root: Path, console: String, gameId: String, sha: String, titleId: String?, digest: String) {

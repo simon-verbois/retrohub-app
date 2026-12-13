@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,6 +55,8 @@ import kotlinx.coroutines.launch
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.ConsoleTone
+import ovh.verbois.retrohub.ui.components.LocalRowFocus
+import ovh.verbois.retrohub.ui.components.RowFocus
 import ovh.verbois.retrohub.ui.components.controllerVerticalScroll
 import ovh.verbois.retrohub.ui.components.focusRoom
 import ovh.verbois.retrohub.ui.console.kit.ConsolePage
@@ -104,6 +107,10 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
     var visited by rememberSaveable { mutableStateOf(false) }
     var inDetail by remember { mutableStateOf(false) }
     val memory = rememberFocusMemory()
+    // The row of the settings that had the focus, and whether the focus was in the settings or in the list: coming
+    // back from a sub page (a console, its advanced options…) lands on the row that opened it.
+    val rows = rememberFocusMemory()
+    var inSettings by rememberSaveable { mutableStateOf(false) }
     val backToList = {
         runCatching { memory.requester(section.name).requestFocus() }
         Unit
@@ -183,6 +190,7 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
                                     restore()
                                 } else {
                                     cold.inDetail = false
+                                    inSettings = false
                                     section = target
                                 }
                             }
@@ -211,6 +219,7 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
                         if (it.hasFocus) {
                             cold.inDetail = true
                             cold.lost = false
+                            inSettings = true
                         }
                     }
                     .then(StayInColumn)
@@ -243,14 +252,18 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
                         ).padding(start = 10.dp, end = 10.dp, bottom = 24.dp + LocalHintInset.current, top = 4.dp).widthIn(max = 860.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        SettingsPageBody(controller, section, console)
+                        val prefix = section.name
+                        CompositionLocalProvider(LocalRowFocus provides RowFocus { title -> Modifier.remembered(rows, "$prefix/$title") }) {
+                            SettingsPageBody(controller, section, console)
+                        }
                     }
                 }
             }
         }
     }
     if (visited) {
-        RestoreFocus(memory, section.name)
+        val row = rows.key?.takeIf { inSettings && it.startsWith(section.name + "/") }
+        if (row != null) ovh.verbois.retrohub.ui.components.AutoFocus(rows.requester(row)) else RestoreFocus(memory, section.name)
     } else {
         val target = memory.requester(requested.name)
         LaunchedEffect(Unit) {
@@ -294,6 +307,8 @@ private fun ConsoleSettingsSubPage(controller: UiController, page: SettingsPage,
     }
     ProvideHints(Hint(Pad.A, "Choisir"), Hint(Pad.B, "Retour") { controller.back() })
     val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    // Back from a deeper page puts the focus on the row that opened it, not on the first one.
+    val rows = rememberFocusMemory()
     ConsolePage(title, Modifier.testTag("console-settings-page")) {
         Column(
             // Entering the group focuses its first control.
@@ -301,8 +316,10 @@ private fun ConsoleSettingsSubPage(controller: UiController, page: SettingsPage,
                 .padding(horizontal = PageInset).padding(bottom = 24.dp + LocalHintInset.current).widthIn(max = 1000.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SettingsPageBody(controller, page, console)
+            CompositionLocalProvider(LocalRowFocus provides RowFocus { name -> Modifier.remembered(rows, name) }) {
+                SettingsPageBody(controller, page, console)
+            }
         }
     }
-    ovh.verbois.retrohub.ui.components.AutoFocus(first)
+    ovh.verbois.retrohub.ui.components.AutoFocus(rows.key?.let { rows.requester(it) } ?: first)
 }

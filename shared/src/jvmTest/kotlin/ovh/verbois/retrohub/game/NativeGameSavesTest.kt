@@ -46,6 +46,35 @@ class NativeGameSavesTest {
     }
 
     @Test
+    fun pspIgnoresFilesLyingNextToTheSaveFolders() {
+        // PPSSPP creates `.nomedia` directly inside SAVEDATA; it is not a save and must not stop the export.
+        write("PSP/SAVEDATA/.nomedia", byteArrayOf())
+        write("PSP/SAVEDATA/TEST00001/DATA.BIN")
+        assertTrue(NativeGameSaves.export(fs, root, "psp", "game", "rom", null, zip))
+        assertEquals(listOf("PSP/SAVEDATA/TEST00001/DATA.BIN", "manifest.json"), zipEntries(fs, zip).sorted())
+        fs.delete(root / "PSP/SAVEDATA/TEST00001/DATA.BIN")
+        assertFalse(NativeGameSaves.export(fs, root, "psp", "game", "rom", null, "/saves/none.bin".toPath()))
+    }
+
+    @Test
+    fun stagedCopiesAreOnlyReturnedWhenTheFilesDidNotMoveWhileCopying() {
+        write("PSP/SAVEDATA/TEST00001/DATA.BIN", ByteArray(64) { it.toByte() })
+        val scan = NativeGameSaves.scan(fs, root, "psp", null)!!
+        val staging = "/saves/staging".toPath()
+        val staged = NativeGameSaves.stage(fs, scan, staging) { NativeGameSaves.scan(fs, root, "psp", null) }!!
+        assertEquals(setOf("PSP/SAVEDATA/TEST00001/DATA.BIN"), staged.keys)
+        assertEquals(64, fs.metadata(staged.values.single()).size)
+        // The game writes the card while it is being copied: the picture is not consistent and is dropped.
+        val moved = NativeGameSaves.stage(fs, scan, staging) {
+            write("PSP/SAVEDATA/TEST00001/DATA.BIN", ByteArray(65))
+            NativeGameSaves.scan(fs, root, "psp", null)
+        }
+        assertEquals(null, moved)
+        assertFalse(fs.exists(staging))
+        assertTrue(fs.exists(root / "PSP/SAVEDATA/TEST00001/DATA.BIN"))
+    }
+
+    @Test
     fun failedPublicationRollsBackTheWholeRuntimeWithoutReplacingExistingData() {
         write("Azahar/nand/$zeros/title/00040000/00001234/data/main")
         assertTrue(NativeGameSaves.export(fs, root, "3ds", "game", "rom", title, zip))

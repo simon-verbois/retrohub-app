@@ -10,6 +10,27 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.50.14] - 2026-12-13
+
+### Changed
+
+- The store page of a console no longer shows the "Tous", "Sur le serveur" and "Sur l’appareil" tabs: it lists the whole catalogue of that console. The general store keeps them.
+- The game is no longer saved every minute, which made it stutter (about half a second on PS2, 3DS and PSP). It is now saved when you leave it: back to the Android home screen, switch to another app, lock the screen, a call, and when you quit the game. The "Sauvegarde automatique" interval setting is removed. Leaving the game for the home screen also queues one sync (only when a save changed), so the game can continue on the web without quitting it.
+
+### Fixed
+
+- Settings: coming back from a page opened from a setting (a console, its advanced options or controller buttons, the changelog, mods) puts the cursor back on the setting that opened it, instead of on the first one or on the section list.
+- Store: coming back from a game page to the catalogue of a console (or the whole store) puts the cursor back on the same game, even far down the list: the pages already scrolled through are loaded again before the page shows, the list scrolls to that game, and a refresh in the background no longer sends the list back to the top.
+- Pad navigation: pressing Left or Right on a D-pad that also reports a diagonal no longer counts the vertical contact as a press, which could switch rows (games, categories) so that a second press was needed to move.
+- Saving when you leave the game is lighter: the game only stops for the capture of the state, and the sound is no longer cut. The state is captured straight into a reused native buffer (a few milliseconds instead of tens), and the copy of the cards, the ZIP, the checksums and the write happen in the background. Cards and save folders are only archived again when they changed.
+- PSP: the automatic save of the in-game save no longer fails (with the « La sauvegarde n’a pas pu être copiée » message) because of the `.nomedia` file PPSSPP drops next to the save folders.
+- Automatic save: an older save can no longer replace a newer one, a cancelled or failed write keeps the last valid file, and loading the automatic slot waits for the write in progress.
+
+### Internal
+
+- Automatic save timings: each save logs its durations under the `RetroHubSave` tag (`adb logcat -s RetroHubSave`), and `AutoSaveStutterTest` / `StateCaptureBenchmarkTest` measure the longest gap between two frames around a save on a real core.
+- Releases: `release.sh` checks first that the libretro buildbot still serves the cores of `cores.lock` (`fetch-cores.sh --check`), and the CI image now holds the locked cores, the Gradle distribution and the dependencies, so a build no longer depends on the runner's lost action cache or on the buildbot.
+
 ## [2026.50.13] - 2026-12-13
 
 ### Changed

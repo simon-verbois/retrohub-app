@@ -21,6 +21,16 @@ fun sha256(bytes: ByteArray): String {
     return hashing.hash.hex()
 }
 
+/** SHA-256 of a state held outside the JVM heap, read in bounded chunks. */
+fun sha256(snapshot: ovh.verbois.retrohub.emulation.StateSnapshot): String {
+    val hashing = HashingSink.sha256(blackholeSink())
+    snapshot.source().use { source ->
+        val buffer = Buffer()
+        while (source.read(buffer, 256L * 1024) != -1L) hashing.write(buffer, buffer.size)
+    }
+    return hashing.hash.hex()
+}
+
 /** SHA-256 d’un fichier, lu par blocs : une ROM de plusieurs gigaoctets ne charge pas la mémoire. */
 fun FileSystem.sha256(path: Path): String {
     val hashing = HashingSink.sha256(blackholeSink())

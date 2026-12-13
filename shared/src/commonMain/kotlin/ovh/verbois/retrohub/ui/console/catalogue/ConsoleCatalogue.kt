@@ -88,7 +88,7 @@ private val FiltersSaver = Saver<CatalogueFilters, String>(
     { runCatching { ApiJson.decodeFromString(CatalogueFilters.serializer(), it) }.getOrNull() },
 )
 
-/** The landscape catalogue: a full-screen PS5-like library with LB/RB tabs, an endless grid and an options panel. */
+/** The landscape catalogue: a full-screen PS5-like library with LB/RB tabs (general store only), an endless grid and an options panel. */
 @Composable
 fun ConsoleCatalogue(controller: UiController, console: String? = null) {
     val container = controller.container
@@ -114,9 +114,14 @@ fun ConsoleCatalogue(controller: UiController, console: String? = null) {
     var jobs by remember { mutableStateOf<List<ServerJob>>(emptyList()) }
     var sources by remember { mutableStateOf<List<CatalogueSource>>(emptyList()) }
     var consoles by remember { mutableStateOf(Consoles.all.map { it.id to it.name }) }
-    val current = CatalogueTab.entries[tab]
+    // A console page lists that console's whole catalogue: the three tabs only exist on the general store.
+    val tabbed = console == null
+    val current = CatalogueTab.entries[if (tabbed) tab else 0]
     val serverFilters = filters.copy(installed = if (current == CatalogueTab.SERVER) true else filters.installed)
-    val feed = rememberCatalogueFeed(container, serverFilters, online && current != CatalogueTab.DEVICE, refresh)
+    // The pages the player scrolled through are kept with the screen: back from a game, they all come back.
+    var pages by rememberSaveable { mutableIntStateOf(1) }
+    val feed = rememberCatalogueFeed(container, serverFilters, online && current != CatalogueTab.DEVICE, refresh, restorePages = pages)
+    LaunchedEffect(feed.pagesLoaded, feed.loaded) { if (feed.loaded) pages = feed.pagesLoaded.coerceAtLeast(1) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val memory = rememberFocusMemory()
     val searchFocus = remember { FocusRequester() }
@@ -158,7 +163,7 @@ fun ConsoleCatalogue(controller: UiController, console: String? = null) {
     if (!sheet) {
         ProvideHints(
             Hint(Pad.A, "Ouvrir"),
-            Hint(Pad.LB_RB, "Onglets"),
+            *listOfNotNull(Hint(Pad.LB_RB, "Onglets").takeIf { tabbed }).toTypedArray(),
             Hint(Pad.Y, "Rechercher") {
                 searchFirst = true
                 sheet = true
@@ -196,7 +201,7 @@ fun ConsoleCatalogue(controller: UiController, console: String? = null) {
             },
             // A console page is filtered by definition: only the other filters count.
             subtitle = subtitle(current, feed.total, tiles.size, online, jobs, filters.copy(console = "").active || filters.search.isNotBlank()),
-            tabs = CatalogueTab.entries.map { it.label },
+            tabs = if (tabbed) CatalogueTab.entries.map { it.label } else emptyList(),
             tab = tab,
             onTab = { tab = it },
         ) {
@@ -273,6 +278,11 @@ fun ConsoleCatalogue(controller: UiController, console: String? = null) {
                         if (current != CatalogueTab.DEVICE && feed.error == null && tiles.size < feed.total) {
                             items(columns, key = { "placeholder-$it" }) { PlaceholderTile() }
                         }
+                    }
+                    // Back from a game: the tile that had the focus is on screen again before it takes it back.
+                    LaunchedEffect(Unit) {
+                        val index = memory.key?.let { id -> tiles.indexOfFirst { it.id == id } } ?: -1
+                        if (index >= 0 && grid.layoutInfo.visibleItemsInfo.none { it.index == index }) grid.scrollToItem(index)
                     }
                     RestoreFocus(memory, tiles.first().id)
                 }

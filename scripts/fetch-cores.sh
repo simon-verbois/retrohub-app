@@ -4,6 +4,9 @@
 #
 #   scripts/fetch-cores.sh            installs exactly the versions in cores.lock
 #   scripts/fetch-cores.sh --update   takes the latest nightlies and rewrites cores.lock
+#   scripts/fetch-cores.sh --check    downloads everything again, ignoring the cache, and fails if the
+#                                     buildbot no longer serves the versions of cores.lock (installs nothing)
+#   scripts/fetch-cores.sh --cache-only  fills the cache from cores.lock without installing (CI image)
 #
 # The buildbot only keeps "latest": verified files are kept in a content-addressed cache
 # (~/.cache/retrohub-android/cores) so builds can be reproduced exactly.
@@ -21,12 +24,22 @@ cores=(fceumm snes9x gambatte mgba genesis_plus_gx pcsx_rearmed swanstation melo
 base="https://buildbot.libretro.com/nightly/android/latest"
 dolphin_sys="https://buildbot.libretro.com/assets/system/Dolphin.zip"
 update=false
-[[ "${1:-}" == "--update" ]] && update=true
+check=false
+install_files=true
+case "${1:-}" in
+  --update) update=true ;;
+  --check) check=true; install_files=false ;;
+  --cache-only) install_files=false ;;
+  "") ;;
+  *) echo "Usage: scripts/fetch-cores.sh [--update|--check|--cache-only]" >&2; exit 2 ;;
+esac
 
-mkdir -p "$cache"
-touch "$lock"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+# A check never trusts what is already on disk: it asks the buildbot, like a clean CI job.
+if [[ "$check" == true ]]; then cache="$tmp/cache"; fi
+mkdir -p "$cache"
+touch "$lock"
 
 locked() { awk -v k="$1" '$1 == k { print $2 }' "$lock"; }
 record() {
@@ -40,7 +53,7 @@ record() {
 fetch() {
   local key="$1" url="$2" member="$3" expected
   expected="$(locked "$key")"
-  if [[ -n "$expected" && "$update" == false && -f "$cache/$expected" ]]; then
+  if [[ -n "$expected" && "$update" == false && "$check" == false && -f "$cache/$expected" ]]; then
     echo "$cache/$expected"
     return
   fi
@@ -55,16 +68,20 @@ fetch() {
   sha="$(sha256sum "$file" | cut -d' ' -f1)"
   if [[ -n "$expected" && "$update" == false && "$sha" != "$expected" ]]; then
     echo "✗ $key: the nightly changed ($sha instead of $expected)." >&2
-    echo "  Run again with --update to take the new version, then test and commit cores.lock." >&2
-    exit 1
+    if [[ "$check" == false ]]; then
+      echo "  Run again with --update to take the new version, then test and commit cores.lock." >&2
+      exit 1
+    fi
+    # fetch runs in a subshell: report through a file.
+    echo "$key" >>"$tmp/changed"
   fi
   cp "$file" "$cache/$sha"
-  record "$key" "$sha"
+  if [[ "$check" == false ]]; then record "$key" "$sha"; fi
   echo "$cache/$sha"
 }
 
 for abi in "${abis[@]}"; do
-  mkdir -p "$jni/$abi"
+  if [[ "$install_files" == true ]]; then mkdir -p "$jni/$abi"; fi
   for core in "${cores[@]}"; do
     # The new 3DS/PS2 cores are only published for Android ARM64.
     if [[ "$abi" != "arm64-v8a" && ( "$core" == "azahar" || "$core" == "armsx2" ) ]]; then continue; fi
@@ -73,16 +90,23 @@ for abi in "${abis[@]}"; do
     [[ "$core" == "azahar" ]] && member="azahar_libretro.so"
     path="$(fetch "$abi/$core" "$base/$abi/$member.zip" "$member")"
     # Android only extracts "lib*.so" libraries.
-    install -m 644 "$path" "$jni/$abi/lib$so"
+    if [[ "$install_files" == true ]]; then install -m 644 "$path" "$jni/$abi/lib$so"; fi
     echo "✓ $abi/$core"
   done
 done
 
-mkdir -p "$assets"
+if [[ "$install_files" == true ]]; then mkdir -p "$assets"; fi
 path="$(fetch "dolphin-sys" "$dolphin_sys" "")"
-install -m 644 "$path" "$assets/dolphin-sys.zip"
+if [[ "$install_files" == true ]]; then install -m 644 "$path" "$assets/dolphin-sys.zip"; fi
 echo "✓ Dolphin Sys"
 
 path="$(fetch "ppsspp-sys" "https://buildbot.libretro.com/assets/system/PPSSPP.zip" "")"
-install -m 644 "$path" "$assets/ppsspp-sys.zip"
+if [[ "$install_files" == true ]]; then install -m 644 "$path" "$assets/ppsspp-sys.zip"; fi
 echo "✓ PPSSPP system assets"
+
+if [[ -s "$tmp/changed" ]]; then
+  echo "The buildbot no longer serves $(wc -l <"$tmp/changed") locked file(s): $(paste -sd' ' "$tmp/changed")." >&2
+  echo "Run scripts/fetch-cores.sh --update, test the new cores, commit cores.lock (and rebuild the CI image)." >&2
+  exit 1
+fi
+if [[ "$check" == true ]]; then echo "cores.lock is still served by the buildbot."; fi

@@ -74,14 +74,6 @@ internal fun AccountPage(controller: UiController) {
     var confirm by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var choosingAvatar by remember(account?.server, account?.userId) { mutableStateOf(false) }
-    // Intervalle de sauvegarde : appliqué tout de suite, envoyé au compte quand le curseur s’arrête.
-    var autoSave by remember { mutableStateOf(settings.autoSaveSeconds) }
-    val initialAutoSave = remember { settings.autoSaveSeconds }
-    LaunchedEffect(autoSave) {
-        if (autoSave == initialAutoSave) return@LaunchedEffect
-        delay(800)
-        container.preferences.setAutoSave(autoSave)
-    }
     val canRename = status?.features?.contains(FEATURE_DEVICE_RENAME) == true
     val canChooseAvatar = status?.features?.contains(FEATURE_ACCOUNT_AVATARS) == true
     LaunchedEffect(canChooseAvatar, account?.server, account?.userId) {
@@ -120,20 +112,6 @@ internal fun AccountPage(controller: UiController) {
         SwitchRow("Privilégier les versions françaises", settings.preferFrench, { v ->
             container.preferences.setPreferFrench(v)
         }, "Préfère les jeux en français au téléchargement.", Lucide.Languages)
-        GroupDivider()
-        SliderRow(
-            "Sauvegarde automatique",
-            autoSave.toFloat(),
-            30f..300f,
-            { v ->
-                autoSave = (v / 30).toInt() * 30
-                container.settings.update { it.copy(autoSaveSeconds = autoSave) }
-            },
-            "toutes les $autoSave s",
-            "Règle l’intervalle entre les sauvegardes.",
-            Lucide.Save,
-            steps = 8,
-        )
         GroupDivider()
         NavigationRow(
             "Émulateur de chaque console",

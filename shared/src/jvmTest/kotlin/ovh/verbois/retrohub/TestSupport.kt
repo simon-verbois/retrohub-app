@@ -50,10 +50,10 @@ fun status(code: Int, vararg headers: Pair<String, String>): MockResponse =
     MockResponse.Builder().code(code).apply { headers.forEach { (k, v) -> addHeader(k, v) } }.build()
 
 /** Magasin de sauvegardes en mémoire, sur un système de fichiers simulé. */
-class MemorySaveStore(override val fs: FileSystem = FakeFileSystem(), private val root: Path = "/saves".toPath()) : SaveStore {
+open class MemorySaveStore(override val fs: FileSystem = FakeFileSystem(), private val root: Path = "/saves".toPath()) : SaveStore {
     val saves = mutableMapOf<Triple<String, String, Int>, LocalSave>()
 
-    override suspend fun find(gameId: String, kind: String, slot: Int) = saves[Triple(gameId, kind, slot)]
+    override suspend fun find(gameId: String, kind: String, slot: Int): LocalSave? = saves[Triple(gameId, kind, slot)]
 
     override suspend fun forGame(gameId: String) = saves.values.filter { it.gameId == gameId }
 

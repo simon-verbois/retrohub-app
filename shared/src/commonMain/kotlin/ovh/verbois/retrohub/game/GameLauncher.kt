@@ -241,7 +241,6 @@ class GameLauncher(
                     dsLayoutLandscape = consoleSettings.dsLayoutLandscape ?: GameLayouts.defaultDsLayout(portrait = false),
                     dsSwapScreens = consoleSettings.dsSwapScreens == true,
                     fastForwardSpeed = consoleSettings.fastForwardSpeed ?: 3,
-                    autoSaveSeconds = settings.autoSaveSeconds,
                     audio = settings.audio,
                     touchOpacity = settings.touchOpacity,
                     touchScale = settings.touchScale,

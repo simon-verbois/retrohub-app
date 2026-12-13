@@ -16,13 +16,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import okio.Buffer
+import okio.Source
+import okio.Timeout
+import ovh.verbois.retrohub.emulation.ByteArraySnapshot
 import ovh.verbois.retrohub.emulation.CoreVariable
 import ovh.verbois.retrohub.emulation.EmulatorEngine
 import ovh.verbois.retrohub.emulation.GameRotation
 import ovh.verbois.retrohub.emulation.NormRect
 import ovh.verbois.retrohub.emulation.PadKey
 import ovh.verbois.retrohub.emulation.Shader
+import ovh.verbois.retrohub.emulation.StateSnapshot
 import ovh.verbois.retrohub.emulation.Stick
+import java.nio.ByteBuffer
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -41,6 +47,7 @@ class LibretroEngine(
     private var paused = false
     private var audioEnabled = true
     private var bootState: ByteArray? = null
+    private val statePool = StatePool()
 
     fun bind(owner: LifecycleOwner) {
         owner.lifecycleScope.launch {
@@ -88,6 +95,31 @@ class LibretroEngine(
     }
 
     override suspend fun saveState(): ByteArray? = onEmulationThread { runCatching { view.serializeState(false) }.getOrNull() }
+
+    /**
+     * Captures into a native buffer that is reused from one save to the next. LibretroDroid's own
+     * call allocates a fresh native buffer and then a Java array of the same size every time, which
+     * costs far more on the emulation thread than the core's serialization itself.
+     */
+    override suspend fun captureState(): StateSnapshot? = onEmulationThread {
+        val begin = System.nanoTime()
+        captureDirect(begin) ?: runCatching { view.serializeState(false) }.getOrNull()?.takeIf { it.isNotEmpty() }
+            ?.let { ByteArraySnapshot(it, elapsedMs(begin)) }
+    }
+
+    private fun elapsedMs(begin: Long) = (System.nanoTime() - begin) / 1_000_000
+
+    private fun captureDirect(begin: Long): StateSnapshot? = runCatching {
+        val size = NativeState.serializeSize(corePath)
+        if (size <= 0 || size > Int.MAX_VALUE) return null
+        val buffer = statePool.take(size) ?: return null
+        if (NativeState.serialize(corePath, buffer, size)) {
+            DirectSnapshot(buffer, size, elapsedMs(begin), statePool)
+        } else {
+            statePool.give(buffer)
+            null
+        }
+    }.getOrNull()
 
     override suspend fun loadState(data: ByteArray): Boolean = onEmulationThread { runCatching { view.unserializeState(data, false) }.getOrDefault(false) }
 
@@ -184,7 +216,72 @@ class LibretroEngine(
 
     override val rumble: Flow<Float> = view.getRumbleEvents().map { maxOf(it.strengthWeak, it.strengthStrong) }
 
+    /** The game is over: free the warm buffer now, and any state still being written when its write ends. */
+    fun release() = statePool.close()
+
+    /** One captured state in native memory; closing it returns the buffer to the pool. */
+    private class DirectSnapshot(private var buffer: ByteBuffer?, override val size: Long, override val captureMs: Long, private val pool: StatePool) :
+        StateSnapshot {
+        override fun source(): Source {
+            val view = checkNotNull(buffer) { "State already released" }.duplicate().apply {
+                position(0)
+                limit(size.toInt())
+            }
+            return object : Source {
+                override fun read(sink: Buffer, byteCount: Long): Long {
+                    if (!view.hasRemaining()) return -1
+                    val count = minOf(byteCount, view.remaining().toLong(), CHUNK.toLong()).toInt()
+                    val slice = view.duplicate().apply { limit(position() + count) }
+                    sink.write(slice)
+                    view.position(view.position() + count)
+                    return count.toLong()
+                }
+
+                override fun timeout() = Timeout.NONE
+
+                override fun close() = Unit
+            }
+        }
+
+        @Synchronized
+        override fun close() {
+            buffer?.let(pool::give)
+            buffer = null
+        }
+    }
+
+    /** Native buffers for states: one is kept warm, others are freed as soon as they are done. */
+    private class StatePool {
+        private val spare = ArrayDeque<ByteBuffer>()
+        private var closed = false
+
+        @Synchronized
+        fun take(size: Long): ByteBuffer? {
+            if (closed) return null
+            val index = spare.indexOfFirst { it.capacity() >= size }
+            if (index >= 0) return spare.removeAt(index)
+            // A larger state replaces the warm buffer; a margin avoids reallocating when the size wobbles.
+            spare.forEach { NativeState.free(it) }
+            spare.clear()
+            return NativeState.allocate(size + size / 8)
+        }
+
+        @Synchronized
+        fun give(buffer: ByteBuffer) {
+            if (!closed && spare.isEmpty()) spare.addLast(buffer) else NativeState.free(buffer)
+        }
+
+        @Synchronized
+        fun close() {
+            closed = true
+            spare.forEach { NativeState.free(it) }
+            spare.clear()
+        }
+    }
+
     companion object {
+        private const val CHUNK = 256 * 1024
+
         fun shaderConfig(shader: Shader): ShaderConfig = when (shader) {
             Shader.SHARP -> ShaderConfig.Sharp
             Shader.SMOOTH -> ShaderConfig.Default

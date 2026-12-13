@@ -93,6 +93,9 @@ class CatalogueFeed {
     private var page = 0
     private var wanted by mutableIntStateOf(1)
 
+    /** How many pages are in [items]: kept with the screen, so a return from a game page brings them all back. */
+    val pagesLoaded: Int get() = page
+
     /** Asks for the next page when more games exist. */
     fun more() {
         if (!loading && error == null && items.size < total && wanted <= page) wanted = page + 1
@@ -107,36 +110,60 @@ class CatalogueFeed {
         loaded = false
     }
 
+    /** Asks for the first [pages] pages at once (a screen coming back to where the player was). */
+    internal fun restore(pages: Int) {
+        wanted = pages.coerceIn(1, MAX_RESTORED_PAGES)
+    }
+
+    /** Loads every page up to [number]; the grid only appears once all of them are there. */
     internal suspend fun load(container: AppContainer, filters: CatalogueFilters, number: Int) {
         if (number <= page) return
         loading = true
         error = null
         try {
-            val query = filters.query(number, container.settings.settings.value.preferFrench)
-            val result = CataloguePrefetch.take(query) ?: container.api.catalogue(query).also { CataloguePrefetch.put(query, it) }
-            val known = items.mapTo(HashSet()) { it.id }
-            items.addAll(result.items.filter { it.id !in known })
-            total = result.total
-            page = number
+            for (next in page + 1..number) {
+                val query = filters.query(next, container.settings.settings.value.preferFrench)
+                val result = CataloguePrefetch.take(query) ?: container.api.catalogue(query).also { CataloguePrefetch.put(query, it) }
+                val known = items.mapTo(HashSet()) { it.id }
+                items.addAll(result.items.filter { it.id !in known })
+                total = result.total
+                page = next
+            }
             loaded = true
         } catch (failure: ApiException) {
             error = failure.message ?: "Le catalogue est indisponible. Réessayez."
+            // What came before the failure stays on screen.
+            if (items.isNotEmpty()) loaded = true
         } finally {
             loading = false
         }
     }
 
     internal val requested: Int get() = wanted
+
+    private companion object {
+        const val MAX_RESTORED_PAGES = 12
+    }
 }
 
 /** Loads [filters] from the first page; [refresh] reloads everything. */
 @Composable
-fun rememberCatalogueFeed(container: AppContainer, filters: CatalogueFilters, online: Boolean, refresh: Int): CatalogueFeed {
+fun rememberCatalogueFeed(container: AppContainer, filters: CatalogueFilters, online: Boolean, refresh: Int, restorePages: Int = 1): CatalogueFeed {
     val feed = remember { CatalogueFeed() }
     val lastSearch = remember { arrayOf<String?>(null) }
+    // The first load of a screen, and a refresh with the same filters, come back to the pages already shown:
+    // only a new filter starts again from the top.
+    val previous = remember { arrayOf<CatalogueFilters?>(null) }
     LaunchedEffect(filters, online, refresh) {
+        val keep = when {
+            previous[0] == null -> restorePages
+            previous[0] == filters -> feed.pagesLoaded
+            else -> 1
+        }
+        previous[0] = filters
         feed.reset()
         if (!online) return@LaunchedEffect
+        feed.restore(keep)
         // Only typing is debounced: opening a page or choosing a filter asks the server at once.
         val typing = lastSearch[0] != null && lastSearch[0] != filters.search
         lastSearch[0] = filters.search

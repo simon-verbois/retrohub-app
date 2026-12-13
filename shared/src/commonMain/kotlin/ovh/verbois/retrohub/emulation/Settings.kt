@@ -232,8 +232,6 @@ data class AppSettings(
     val touchPreset: TouchPreset = TouchPreset.COMFORT,
     val hideTouchWithGamepad: Boolean = true,
     val hints: HintsMode = HintsMode.ALWAYS,
-    /** Partagé avec le compte (préférence auto_save_seconds du web). */
-    val autoSaveSeconds: Int = 60,
     val resumeLastState: Boolean = true,
     val audio: Boolean = true,
     val showFps: Boolean = false,

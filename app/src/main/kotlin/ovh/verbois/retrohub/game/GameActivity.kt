@@ -204,7 +204,14 @@ class GameActivity : ComponentActivity() {
                 plan.stickDeadzone,
                 plan.stickSensitivity,
             )
-        session = container.gameSession(plan, engine, lifecycleScope)
+        session = container.gameSession(plan, engine, lifecycleScope) { report ->
+            // Durées de chaque sauvegarde automatique : `adb logcat -s RetroHubSave`.
+            android.util.Log.i(
+                "RetroHubSave",
+                "autosave ${plan.console}/${plan.core}: stalled=${report.stalledMs} ms capture=${report.captureMs} ms " +
+                    "native=${report.nativeMs} ms write=${report.writeMs} ms total=${report.totalMs} ms state=${report.stateBytes / 1024} KiB",
+            )
+        }
         getSystemService(InputManager::class.java).registerInputDeviceListener(inputListener, null)
         lifecycleScope.launch {
             session.ui.map { it.paused }.distinctUntilChanged().collect { if (it) releaseInputs() }
@@ -419,15 +426,17 @@ class GameActivity : ComponentActivity() {
         guide.cancel()
         releaseInputs()
         super.onPause()
-        // L’appareil passe à autre chose : la partie est mise en pause et gardée.
+        // Plus de sauvegarde périodique : la partie est gardée dès qu’on la quitte des yeux
+        // (Accueil, autre application, écran verrouillé, appel), et à la sortie du jeu (finish).
         if (!isFinishing && ::session.isInitialized) {
             session.pause()
-            (application as RetroHubApp).container.scope.launch { session.autoSave() }
+            (application as RetroHubApp).container.scope.launch { session.saveInBackground() }
         }
     }
 
     override fun onDestroy() {
         releaseInputs()
+        if (::engine.isInitialized) engine.release()
         getSystemService(InputManager::class.java).unregisterInputDeviceListener(inputListener)
         super.onDestroy()
     }
@@ -469,6 +478,10 @@ class GameActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
     }
+
+    /** Pour les tests instrumentés : la partie et sa vue. */
+    internal val gameSession get() = session
+    internal val gameView get() = retroView
 
     /** Images rendues par le cœur (les tests de bout en bout vérifient que le jeu tourne). */
     val frames get() = engine.frames

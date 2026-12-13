@@ -35,7 +35,6 @@ data class LaunchPlan(
     val dsLayoutLandscape: DsLayout = DsLayout.SIDE_BY_SIDE,
     val dsSwapScreens: Boolean = false,
     val fastForwardSpeed: Int = 3,
-    val autoSaveSeconds: Int = 60,
     val audio: Boolean = true,
     val touchOpacity: Float = 0.6f,
     val touchScale: Float = 1f,

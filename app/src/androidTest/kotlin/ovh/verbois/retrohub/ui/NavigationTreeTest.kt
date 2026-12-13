@@ -22,6 +22,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -238,6 +239,92 @@ class NavigationTreeTest {
         }
         rule.waitForIdle()
         if (code == KeyEvent.KEYCODE_BUTTON_B) UiDevice.getInstance(instrumentation).waitForIdle()
+    }
+
+    /** A press sent without waiting for the interface, as a player taps. */
+    private fun tap(code: Int, gapMillis: Long) {
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
+            instrumentation.sendKeySync(KeyEvent(0, 0, action, code, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
+        }
+        if (gapMillis > 0) Thread.sleep(gapMillis)
+    }
+
+    @Test
+    fun everyQuickPressOnTheGameRowMovesExactlyOneGame() {
+        show()
+        val failures = mutableListOf<String>()
+        for (gap in listOf(0L, 15L, 40L, 80L, 120L, 180L, 260L)) {
+            selectGame(7)
+            repeat(6) { tap(KeyEvent.KEYCODE_DPAD_LEFT, gap) }
+            rule.waitForIdle()
+            Thread.sleep(400)
+            val reached = rule.runOnIdle { controller.homeGame }
+            if (reached != "tree-1") failures += "gap $gap ms: 6 presses left reached $reached instead of tree-1"
+            repeat(6) { tap(KeyEvent.KEYCODE_DPAD_RIGHT, gap) }
+            rule.waitForIdle()
+            Thread.sleep(400)
+            val back = rule.runOnIdle { controller.homeGame }
+            if (back != "tree-7") failures += "gap $gap ms: 6 presses right reached $back instead of tree-7"
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    /** The D-pad of most pads is a hat axis; Android turns it into key events itself. */
+    private fun hat(x: Float, y: Float = 0f) {
+        val pointer = android.view.MotionEvent.PointerProperties().apply { id = 0 }
+        val coordinates = android.view.MotionEvent.PointerCoords().apply {
+            setAxisValue(android.view.MotionEvent.AXIS_HAT_X, x)
+            setAxisValue(android.view.MotionEvent.AXIS_HAT_Y, y)
+        }
+        val time = android.os.SystemClock.uptimeMillis()
+        val event = android.view.MotionEvent.obtain(
+            time, time, android.view.MotionEvent.ACTION_MOVE, 1, arrayOf(pointer), arrayOf(coordinates), 0, 0, 1f, 1f, -1, 0,
+            InputDevice.SOURCE_JOYSTICK, 0,
+        )
+        check(instrumentation.uiAutomation.injectInputEvent(event, true))
+        event.recycle()
+    }
+
+    @Test
+    fun quickHatTapsAndDiagonalsMoveOneGameEach() {
+        show()
+        val failures = mutableListOf<String>()
+        for ((name, y) in listOf("straight" to 0f, "diagonal down" to 1f, "diagonal up" to -1f)) {
+            for (gap in listOf(30L, 90L, 160L, 300L)) {
+                selectGame(7)
+                repeat(5) {
+                    hat(-1f, y)
+                    Thread.sleep(40)
+                    hat(0f, 0f)
+                    Thread.sleep(gap)
+                }
+                rule.waitForIdle()
+                Thread.sleep(300)
+                val reached = rule.runOnIdle { controller.homeGame }
+                if (reached != "tree-2") failures += "$name, gap $gap ms: 5 left taps reached $reached instead of tree-2"
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun theFirstPressAfterATouchStillMovesOneGame() {
+        show()
+        val failures = mutableListOf<String>()
+        for (round in 1..4) {
+            selectGame(5)
+            // The finger puts the window in touch mode; then the pad.
+            instrumentation.setInTouchMode(true)
+            rule.onNodeWithTag("home-games").performTouchInput { click(center) }
+            rule.waitForIdle()
+            val before = rule.runOnIdle { controller.homeGame }
+            tap(KeyEvent.KEYCODE_DPAD_LEFT, 0)
+            rule.waitForIdle()
+            Thread.sleep(300)
+            val after = rule.runOnIdle { controller.homeGame }
+            if (after == before) failures += "round $round: the first press after a touch did nothing (still $before)"
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
     @Test
@@ -648,6 +735,63 @@ class NavigationTreeTest {
                 pad(KeyEvent.KEYCODE_DPAD_DOWN)
                 rule.onNode(focused).assertIsDisplayed()
             }
+        }
+    }
+
+    /** Activates the focused control the way an accessibility service does, without touching the screen. */
+    private fun activateFocused() {
+        rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Focused, true)).performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+    }
+
+    private fun focusedText(): String {
+        val focused = SemanticsMatcher.expectValue(SemanticsProperties.Focused, true)
+        val node = rule.onAllNodes(focused).fetchSemanticsNodes().firstOrNull() ?: return "(nothing focused)"
+        return if (SemanticsProperties.Text in node.config) node.config[SemanticsProperties.Text].joinToString { it.text } else ""
+    }
+
+    @Test
+    fun backFromASettingsSubPageReturnsToTheRowThatOpenedIt() {
+        show()
+        rule.runOnIdle {
+            controller.nav.section(Section.HOME)
+            controller.nav.go(Route.Settings(SettingsPage.ABOUT))
+        }
+        waitFocused("settings-section-about")
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
+        var guard = 0
+        while (!focusedText().startsWith("Nouveautés") && guard++ < 30) pad(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertTrue(focusedText(), focusedText().startsWith("Nouveautés"))
+        activateFocused()
+        rule.waitUntil(5_000) { (controller.nav.current as? Route.Settings)?.page == SettingsPage.CHANGELOG }
+        // B is a hint of the activity (MainActivity); the test activity has none.
+        rule.runOnIdle { controller.back() }
+        rule.waitUntil(5_000) { (controller.nav.current as? Route.Settings)?.page == SettingsPage.ABOUT }
+        try {
+            rule.waitUntil(5_000) { focusedText().startsWith("Nouveautés") }
+        } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("Back from the changelog the focus is on '${focusedText()}', not on 'Nouveautés'", failure)
+        }
+
+        // Deeper: a button of a console's page, then back to it.
+        rule.runOnIdle {
+            controller.nav.section(Section.HOME)
+            controller.nav.go(Route.Settings(SettingsPage.CONSOLES))
+            controller.nav.go(Route.Settings(SettingsPage.CONSOLE, "nds"))
+        }
+        rule.waitUntil(5_000) { focusedText() != "(nothing focused)" }
+        guard = 0
+        while (!focusedText().contains("Réglages avancés") && guard++ < 40) pad(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertTrue("Réglages avancés reached: ${focusedText()}", focusedText().contains("Réglages avancés"))
+        activateFocused()
+        rule.waitUntil(5_000) { (controller.nav.current as? Route.Settings)?.page == SettingsPage.CONSOLE_ADVANCED }
+        // B is a hint of the activity (MainActivity); the test activity has none.
+        rule.runOnIdle { controller.back() }
+        rule.waitUntil(5_000) { (controller.nav.current as? Route.Settings)?.page == SettingsPage.CONSOLE }
+        try {
+            rule.waitUntil(5_000) { focusedText().contains("Réglages avancés") }
+        } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("Back from the advanced options the focus is on '${focusedText()}'", failure)
         }
     }
 

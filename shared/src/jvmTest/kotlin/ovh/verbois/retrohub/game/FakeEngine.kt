@@ -16,12 +16,18 @@ class FakeEngine : EmulatorEngine {
     var sram = byteArrayOf(4, 5)
     var loaded = 0
     var resets = 0
+    var pauses = 0
+    var resumes = 0
     var beforeSnapshot: suspend () -> Unit = {}
     var beforeLoad: suspend () -> Unit = {}
     val keys = mutableListOf<Triple<PadKey, Boolean, Int>>()
     val sticks = mutableListOf<Triple<Stick, Pair<Float, Float>, Int>>()
-    override fun pause() = Unit
-    override fun resume() = Unit
+    override fun pause() {
+        pauses++
+    }
+    override fun resume() {
+        resumes++
+    }
     override suspend fun saveState(): ByteArray {
         beforeSnapshot()
         return snapshot

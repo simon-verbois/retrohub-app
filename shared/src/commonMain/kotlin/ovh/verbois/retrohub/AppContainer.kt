@@ -230,11 +230,16 @@ class AppContainer(val platform: Platform, val database: AppDatabase, val clock:
         (account.account?.let { "${it.server}\u0000${it.userId}" } ?: "signed-out").encodeToByteArray(),
     )
 
-    fun gameSession(plan: LaunchPlan, engine: EmulatorEngine, scope: CoroutineScope): GameSession {
+    fun gameSession(
+        plan: LaunchPlan,
+        engine: EmulatorEngine,
+        scope: CoroutineScope,
+        onAutoSave: (ovh.verbois.retrohub.game.AutoSaveReport) -> Unit = {},
+    ): GameSession {
         val store = plan.saveOwner?.let { saveStore.boundTo(it).also { scoped -> scoped.prepareGame(plan.playGameId, plan.console) } } ?: saveStore
         return GameSession(plan, engine, fs, store, SaveSync(api, store, clock), sessionStore, { requestSync() }, scope, clock, onStarted = {
             settings.update { it.copy(homeActivity = it.homeActivity + (plan.gameId to clock.now().toString())) }
-        })
+        }, onAutoSave = onAutoSave)
     }
 
     companion object {

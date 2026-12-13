@@ -2,6 +2,9 @@ package ovh.verbois.retrohub.emulation
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import okio.Buffer
+import okio.Source
+import okio.Timeout
 
 /** Boutons de la manette libretro (RetroPad), désignés par leur position. */
 enum class PadKey {
@@ -55,6 +58,13 @@ interface EmulatorEngine {
 
     suspend fun saveState(): ByteArray?
 
+    /**
+     * The machine state, captured on the emulation thread as quickly as the core allows. The bytes
+     * stay valid until [StateSnapshot.close], so hashing, writing and uploading can follow on
+     * another thread while the game runs.
+     */
+    suspend fun captureState(): StateSnapshot? = saveState()?.takeIf { it.isNotEmpty() }?.let { ByteArraySnapshot(it) }
+
     suspend fun loadState(data: ByteArray): Boolean
 
     suspend fun saveSram(): ByteArray?
@@ -88,6 +98,43 @@ interface EmulatorEngine {
 
     /** Vibrations demandées par le jeu (0 à 1). */
     val rumble: Flow<Float>
+}
+
+/** A captured machine state. [close] hands its memory back to the engine; it is safe to call twice. */
+interface StateSnapshot : AutoCloseable {
+    val size: Long
+
+    /** Milliseconds the emulation thread spent capturing it, or -1 when the engine cannot tell. */
+    val captureMs: Long get() = -1
+
+    /** A new stream over the whole state, in order. */
+    fun source(): Source
+}
+
+class ByteArraySnapshot(private val bytes: ByteArray, override val captureMs: Long = -1) : StateSnapshot {
+    override val size: Long get() = bytes.size.toLong()
+
+    override fun source(): Source = object : Source {
+        private var offset = 0
+
+        override fun read(sink: Buffer, byteCount: Long): Long {
+            if (offset >= bytes.size) return -1
+            val count = minOf(byteCount, (bytes.size - offset).toLong(), CHUNK.toLong()).toInt()
+            sink.write(bytes, offset, count)
+            offset += count
+            return count.toLong()
+        }
+
+        override fun timeout() = Timeout.NONE
+
+        override fun close() = Unit
+    }
+
+    override fun close() = Unit
+
+    private companion object {
+        const val CHUNK = 64 * 1024
+    }
 }
 
 /** Une option d’un cœur libretro, lue dans le cœur en cours. */
