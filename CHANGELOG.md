@@ -10,6 +10,12 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.51.2] - 2026-12-14
+
+### Fixed
+
+- The console name under a game cover is no longer cut off when the last-played date is long (German, Dutch); the date is shortened instead.
+
 ## [2026.51.1] - 2026-12-14
 
 ### Added

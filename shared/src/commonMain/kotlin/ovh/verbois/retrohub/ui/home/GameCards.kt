@@ -72,14 +72,15 @@ fun GameCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier, dow
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     Consoles[game.console]?.shortName ?: game.console,
-                    Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
+                    softWrap = false,
                 )
                 game.lastPlayed?.let {
                     Icon(Lucide.Clock, null, Modifier.size(12.dp), tint = Palette.TextFaint)
                     Text(
                         formatRelative(it),
+                        Modifier.weight(1f, fill = false),
                         style = MaterialTheme.typography.bodySmall,
                         color = Palette.TextFaint,
                         maxLines = 1,
