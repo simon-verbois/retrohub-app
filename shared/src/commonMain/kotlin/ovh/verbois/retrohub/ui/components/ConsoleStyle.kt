@@ -66,6 +66,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.jetbrains.compose.resources.stringResource
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
@@ -378,7 +380,7 @@ fun <T> ConsoleChoiceDialog(
                                         Text(label(option), style = MaterialTheme.typography.titleMedium)
                                         if (option == recommended) {
                                             Text(
-                                                "Conseillé",
+                                                stringResource(Res.string.components_recommended),
                                                 Modifier.clip(PixelChip).background(Palette.Success.copy(alpha = 0.25f))
                                                     .padding(horizontal = 8.dp, vertical = 2.dp),
                                                 style = MaterialTheme.typography.labelSmall,

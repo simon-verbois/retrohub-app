@@ -29,11 +29,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.SaveContext
 import ovh.verbois.retrohub.core.formatDate
 import ovh.verbois.retrohub.core.formatPlayTime
 import ovh.verbois.retrohub.core.parseInstant
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.Badge
 import ovh.verbois.retrohub.ui.components.CenteredMessage
@@ -41,13 +44,17 @@ import ovh.verbois.retrohub.ui.components.consoleFocus
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
-/** Choix de la progression quand plusieurs versions d’un jeu ont des sauvegardes. */
+/** Choice of the progression when several versions of a game have saves. */
 @Composable
 fun ProgressionScreen(controller: UiController, id: String) {
     val container = controller.container
     val games by container.library.games.collectAsState()
     val game = games.firstOrNull { it.id == id } ?: run {
-        CenteredMessage("Jeu introuvable", "Ce jeu n’est plus dans votre bibliothèque.", Lucide.CircleAlert)
+        CenteredMessage(
+            stringResource(Res.string.game_progression_missing_title),
+            stringResource(Res.string.game_progression_missing_message),
+            Lucide.CircleAlert,
+        )
         return
     }
     val scope = rememberCoroutineScope()
@@ -61,14 +68,14 @@ fun ProgressionScreen(controller: UiController, id: String) {
             try {
                 if (context.installed) {
                     container.library.chooseProgression(game, version)
-                    controller.show("Progression choisie : ${context.label.ifBlank { context.title }}")
+                    controller.show(Res.string.game_progression_chosen, context.label.ifBlank { context.title })
                     controller.nav.back()
                 } else {
                     container.api.installOnServer(game.id, version)
-                    controller.show("Installation de cette version lancée sur le serveur. Choisissez-la dans quelques instants.")
+                    controller.show(Res.string.game_progression_install_started)
                 }
             } catch (error: ApiException) {
-                controller.show(error.message ?: "Le choix n’a pas pu être enregistré.")
+                error.message?.let { controller.show(it) } ?: controller.show(Res.string.game_progression_failed)
             } finally {
                 busy = null
             }
@@ -77,9 +84,9 @@ fun ProgressionScreen(controller: UiController, id: String) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
-                Text("Quelle progression reprendre ?", Modifier.semantics { heading() }, style = MaterialTheme.typography.displayMedium)
+                Text(stringResource(Res.string.game_progression_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.displayMedium)
                 Text(
-                    "« ${game.title} » existe en plusieurs versions, chacune avec ses sauvegardes. Rien n’est supprimé : vous pourrez changer plus tard.",
+                    stringResource(Res.string.game_progression_body, game.title),
                     style = MaterialTheme.typography.bodyLarge,
                     color = Palette.TextDim,
                 )
@@ -109,8 +116,8 @@ fun ProgressionScreen(controller: UiController, id: String) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(context.label.ifBlank { context.title }, style = MaterialTheme.typography.titleMedium)
-                        if (context == newest) Badge("La plus récente", Palette.Accent)
-                        if (!context.installed) Badge("À installer", Palette.Warning)
+                        if (context == newest) Badge(stringResource(Res.string.game_progression_newest), Palette.Accent)
+                        if (!context.installed) Badge(stringResource(Res.string.game_progression_to_install), Palette.Warning)
                     }
                     Text(describe(context), style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
                 }
@@ -131,13 +138,21 @@ fun ProgressionScreen(controller: UiController, id: String) {
     }
 }
 
+/** One line about a version: its last save, play time and number of saves. */
+@Composable
 fun describe(context: SaveContext): String {
     val parts = mutableListOf<String>()
     context.lastSave?.let { save ->
         val at = parseInstant(save.playedAt)
-        if (at != null) parts += "dernière sauvegarde ${formatDate(at)} sur ${save.device?.name ?: "le web"}"
+        if (at != null) {
+            parts += stringResource(
+                Res.string.game_progression_last_save,
+                formatDate(at),
+                save.device?.name ?: stringResource(Res.string.game_progression_web),
+            )
+        }
     }
-    if (context.playedSeconds > 0) parts += "${formatPlayTime(context.playedSeconds)} de jeu"
-    parts += "${context.saves} sauvegarde${if (context.saves > 1) "s" else ""}"
+    if (context.playedSeconds > 0) parts += stringResource(Res.string.game_progression_played, formatPlayTime(context.playedSeconds))
+    parts += pluralStringResource(Res.plurals.game_progression_saves, context.saves, context.saves)
     return parts.joinToString(" · ").replaceFirstChar { it.uppercase() }
 }

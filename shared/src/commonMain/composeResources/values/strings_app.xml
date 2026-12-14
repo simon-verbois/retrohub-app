@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_download_waiting_wifi">Download waiting for Wi-Fi. To download over mobile data: Settings → Downloads and storage.</string>
+    <string name="app_conflict_title">A save is waiting for your choice</string>
+    <string name="app_conflict_text">It moved forward on this phone and elsewhere. Tap this notification to choose the version to keep.</string>
+</resources>

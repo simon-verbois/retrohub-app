@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_column_catalogue">Catálogo</string>
+    <string name="home_column_recent">Recentes</string>
+    <string name="home_column_favorites">Favoritos</string>
+    <string name="home_favorite">Favorito</string>
+    <string name="home_action_unsupported">Ainda não jogável aqui</string>
+    <string name="home_action_downloading">A transferir %1$d%</string>
+    <string name="home_action_resume">Retomar</string>
+    <string name="home_action_play">Jogar</string>
+    <string name="home_action_download">Transferir · %1$s</string>
+    <string name="home_action_not_on_server">Ainda não está no servidor</string>
+    <string name="home_download_connection_lost">Ligação perdida. A transferência será retomada onde parou.</string>
+    <string name="home_download_failed">Não foi possível transferir. Tenta novamente.</string>
+    <string name="home_download_not_on_server">Este jogo ainda não está instalado no servidor.</string>
+    <string name="home_download_no_space">Não há espaço livre suficiente (são necessários %1$s). Elimina um jogo transferido.</string>
+    <string name="home_download_corrupted">A transferência chegou danificada. Tenta novamente.</string>
+    <string name="home_download_rom_changed">Está disponível uma nova versão do jogo no servidor.</string>
+    <string name="home_menu_game_page">Ficha do jogo</string>
+    <string name="home_menu_new_game">Novo jogo</string>
+    <string name="home_menu_remove_favorite">Remover dos favoritos</string>
+    <string name="home_menu_add_favorite">Adicionar aos favoritos</string>
+    <string name="home_menu_mods">Mods</string>
+    <string name="home_menu_retry_download">Tentar a transferência novamente</string>
+    <string name="home_menu_cancel_download">Cancelar a transferência</string>
+    <string name="home_menu_remove_from_phone">Eliminar do telemóvel</string>
+    <string name="home_menu_remove_title">Eliminar do telemóvel?</string>
+    <string name="home_menu_remove_message">“%1$s” será removido deste dispositivo. Os teus jogos guardados são mantidos.</string>
+    <string name="home_menu_remove_confirm">Eliminar</string>
+    <string name="home_launching">A iniciar…</string>
+    <plurals name="home_games_count">
+        <item quantity="one">%1$d jogo</item>
+        <item quantity="other">%1$d jogos</item>
+    </plurals>
+</resources>

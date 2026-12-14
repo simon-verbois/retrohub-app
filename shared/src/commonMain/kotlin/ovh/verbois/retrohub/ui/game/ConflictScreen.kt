@@ -36,9 +36,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.core.formatPlayedAt
 import ovh.verbois.retrohub.core.parseInstant
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.sync.PushResult
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.Badge
@@ -51,8 +54,8 @@ import ovh.verbois.retrohub.ui.theme.Palette
 import kotlin.time.Instant
 
 /**
- * Conflit de sauvegarde : les deux versions côte à côte, avec date et appareil ; la plus récente
- * est mise en avant mais le joueur choisit toujours explicitement. Rien n’est écrasé sans lui.
+ * Save conflict: the two versions side by side, with date and device; the newest is highlighted but
+ * the player always chooses explicitly. Nothing is overwritten without them.
  */
 @Composable
 fun ConflictScreen(controller: UiController, gameId: String?) {
@@ -70,13 +73,17 @@ fun ConflictScreen(controller: UiController, gameId: String?) {
     var busy by remember(gameId) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     if (conflicts == null) {
-        CenteredMessage("Chargement des sauvegardes…", "", Lucide.Cloud)
+        CenteredMessage(stringResource(Res.string.game_conflict_loading), "", Lucide.Cloud)
         return
     }
     if (conflicts.isEmpty()) {
-        CenteredMessage("Tout est en ordre", "Vos sauvegardes sont à jour. Bonne partie !", Lucide.CircleCheck) {
+        CenteredMessage(
+            stringResource(Res.string.game_conflict_ok_title),
+            stringResource(Res.string.game_conflict_ok_message),
+            Lucide.CircleCheck,
+        ) {
             if (game != null) {
-                PrimaryButton("Jouer", {
+                PrimaryButton(stringResource(Res.string.game_play), {
                     controller.nav.back()
                     controller.play(game)
                 }, icon = Lucide.Play)
@@ -94,18 +101,16 @@ fun ConflictScreen(controller: UiController, gameId: String?) {
                 if (keepLocal) {
                     val result = container.saveSync.keepLocal(save, container.library.saveEpoch())
                     if (result is PushResult.Conflict) {
-                        controller.show(
-                            "Une autre partie vient d’arriver sur le serveur : choisissez de nouveau.",
-                        )
+                        controller.show(Res.string.game_conflict_race)
                     }
                 } else {
                     container.saveSync.keepServer(save)
                 }
                 container.sync.refreshCounts()
             } catch (error: ApiException.Offline) {
-                controller.show("Connexion perdue. Votre choix sera possible dès le retour du réseau ; rien n’a été modifié.")
+                controller.show(Res.string.game_conflict_offline)
             } catch (error: ApiException) {
-                controller.show(error.message ?: "Le choix n’a pas pu être enregistré. Réessayez.")
+                error.message?.let { controller.show(it) } ?: controller.show(Res.string.game_conflict_failed)
             } finally {
                 busy = false
             }
@@ -114,37 +119,42 @@ fun ConflictScreen(controller: UiController, gameId: String?) {
     val localAt = parseInstant(save.localPlayedAt)
     val serverAt = parseInstant(save.conflictPlayedAt)
     val localNewer = localAt != null && (serverAt == null || localAt > serverAt)
+    val gameTitle = game?.title ?: stringResource(Res.string.game_conflict_this_game)
+    val slot = slotLabel(save.kind, save.slot)
+    val keepLabel = stringResource(Res.string.game_conflict_keep)
+    val phoneDevice = stringResource(Res.string.game_conflict_device_phone)
+    val webDevice = stringResource(Res.string.game_conflict_device_web)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val sideBySide = maxWidth >= 460.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Deux progressions différentes", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(Res.string.game_conflict_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
             Text(
-                "${game?.title ?: "Ce jeu"} · ${slotLabel(save.kind, save.slot)}\nChoisissez la partie à garder : l’autre sera remplacée.",
+                stringResource(Res.string.game_conflict_subtitle, gameTitle, slot) + "\n" + stringResource(Res.string.game_conflict_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Palette.TextDim,
             )
             val cards: @Composable (Modifier) -> Unit = { modifier ->
                 VersionCard(
-                    "Sur ce téléphone",
+                    stringResource(Res.string.game_conflict_on_phone),
                     Lucide.Smartphone,
                     localAt,
-                    "ce téléphone",
+                    phoneDevice,
                     localNewer,
-                    "Garder celle-ci",
+                    keepLabel,
                     busy,
                     { resolve(true) },
                     modifier.then(if (localNewer) Modifier.focusRequester(first) else Modifier),
                 )
                 VersionCard(
-                    "Sur le serveur",
+                    stringResource(Res.string.game_conflict_on_server),
                     Lucide.Cloud,
                     serverAt,
-                    save.conflictDevice ?: "le web",
+                    save.conflictDevice ?: webDevice,
                     !localNewer,
-                    "Garder celle-ci",
+                    keepLabel,
                     busy,
                     { resolve(false) },
                     modifier.then(if (!localNewer) Modifier.focusRequester(first) else Modifier),
@@ -159,7 +169,7 @@ fun ConflictScreen(controller: UiController, gameId: String?) {
                 1
             ) {
                 Text(
-                    "${conflicts.size - 1} autre(s) emplacement(s) à choisir ensuite.",
+                    pluralStringResource(Res.plurals.game_conflict_others, conflicts.size - 1, conflicts.size - 1),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Palette.TextDim,
                 )
@@ -192,8 +202,11 @@ private fun VersionCard(
             Icon(icon, null, Modifier.size(20.dp), tint = Palette.Select)
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
         }
-        if (newest) Badge("Plus récente", Palette.Accent)
-        Text(playedAt?.let { formatPlayedAt(it) } ?: "Date de la partie inconnue", style = MaterialTheme.typography.bodyMedium)
+        if (newest) Badge(stringResource(Res.string.game_conflict_newest), Palette.Accent)
+        Text(
+            playedAt?.let { formatPlayedAt(it) } ?: stringResource(Res.string.game_conflict_date_unknown),
+            style = MaterialTheme.typography.bodyMedium,
+        )
         Text(device, style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
         if (newest) {
             PrimaryButton(action, onChoose, Modifier.widthIn(min = 180.dp).padding(top = 6.dp), icon = Lucide.Check, loading = busy)
@@ -203,8 +216,10 @@ private fun VersionCard(
     }
 }
 
+/** The name of a save slot in the current language. */
+@Composable
 fun slotLabel(kind: String, slot: Int): String = when {
-    kind == "sram" -> "Sauvegarde du jeu"
-    slot == 0 -> "Sauvegarde automatique"
-    else -> "Emplacement $slot"
+    kind == "sram" -> stringResource(Res.string.game_slot_sram)
+    slot == 0 -> stringResource(Res.string.game_slot_auto)
+    else -> stringResource(Res.string.game_slot_number, slot)
 }

@@ -12,8 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.core.formatBytes
 import ovh.verbois.retrohub.library.StorageUsage
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
@@ -23,8 +25,16 @@ fun StorageSummary(usage: StorageUsage) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Lucide.HardDrive, null, Modifier.size(22.dp), tint = Palette.Text)
-                Text("${formatBytes(usage.total)} utilisés par RetroHub", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Text("${formatBytes(usage.free)} libres", style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+                Text(
+                    stringResource(Res.string.components_storage_used, formatBytes(usage.total)),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    stringResource(Res.string.components_storage_free, formatBytes(usage.free)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Palette.TextDim,
+                )
             }
             val all = (usage.total + usage.free).coerceAtLeast(1)
             Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)).background(Palette.Line)) {
@@ -33,10 +43,10 @@ fun StorageSummary(usage: StorageUsage) {
                 if (usage.system > 0) Box(Modifier.weight(usage.system.toFloat() / all).height(10.dp).background(Palette.Success))
                 Box(Modifier.weight((usage.free.toFloat() / all).coerceAtLeast(0.0001f)).height(10.dp))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Legend(Palette.PadX, "Jeux ${formatBytes(usage.roms)}")
-                Legend(Palette.PadY, "Sauvegardes ${formatBytes(usage.saves)}")
-                Legend(Palette.Success, "Fichiers système ${formatBytes(usage.system)}")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Legend(Palette.PadX, stringResource(Res.string.components_storage_games, formatBytes(usage.roms)))
+                Legend(Palette.PadY, stringResource(Res.string.components_storage_saves, formatBytes(usage.saves)))
+                Legend(Palette.Success, stringResource(Res.string.components_storage_system, formatBytes(usage.system)))
             }
         }
     }

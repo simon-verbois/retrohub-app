@@ -17,7 +17,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** La synchronisation de fond attend le réseau et ne fait rien sans compte relié. */
+/** Background sync waits for the network and does nothing without a linked account. */
 @RunWith(AndroidJUnit4::class)
 class SyncWorkerTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -43,7 +43,7 @@ class SyncWorkerTest {
         val info = WorkManager.getInstance(context).getWorkInfosForUniqueWork(SyncWorker.NAME).get().single()
         assertEquals(NetworkType.CONNECTED, info.constraints.requiredNetworkType)
         assertEquals(WorkInfo.State.ENQUEUED, info.state)
-        // Le réseau arrive : la tâche part.
+        // The network arrives: the task runs.
         WorkManagerTestInitHelper.getTestDriver(context)!!.setAllConstraintsMet(info.id)
         val after = WorkManager.getInstance(context).getWorkInfoById(info.id).get()!!
         assertTrue(after.state.isFinished || after.state == WorkInfo.State.RUNNING)

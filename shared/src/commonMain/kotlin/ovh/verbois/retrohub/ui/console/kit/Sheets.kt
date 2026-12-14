@@ -48,6 +48,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.LocalReducedMotion
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
@@ -101,7 +103,10 @@ fun ConsoleSideSheet(
             ) {
                 Text(title, Modifier.padding(horizontal = 28.dp, vertical = 8.dp), style = MaterialTheme.typography.headlineSmall)
                 CompositionLocalProvider(LocalScreenActive provides visible) {
-                    ProvideHints(Hint(Pad.A, "Choisir"), Hint(Pad.B, "Fermer") { dismiss() })
+                    ProvideHints(
+                        Hint(Pad.A, stringResource(Res.string.components_choose)),
+                        Hint(Pad.B, stringResource(Res.string.components_close)) { dismiss() },
+                    )
                     Column(
                         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(
                             start = 20.dp,

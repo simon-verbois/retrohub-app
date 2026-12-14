@@ -1,6 +1,8 @@
 package ovh.verbois.retrohub.ui.game
 
 import androidx.compose.runtime.Composable
+import org.jetbrains.compose.resources.stringResource
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.ConfirmDialog
 
@@ -9,9 +11,9 @@ import ovh.verbois.retrohub.ui.components.ConfirmDialog
 internal fun LaunchChoiceDialog(controller: UiController) {
     val issue = controller.launchIssue ?: return
     ConfirmDialog(
-        "Quelle partie reprendre ?",
-        "Plusieurs progressions sont disponibles. Choisissez celle à garder pour continuer.",
-        "Choisir",
+        stringResource(Res.string.game_launch_title),
+        stringResource(Res.string.game_launch_message),
+        stringResource(Res.string.game_launch_choose),
         onConfirm = {
             if (controller.launchIssue == issue) {
                 controller.launchIssue = null

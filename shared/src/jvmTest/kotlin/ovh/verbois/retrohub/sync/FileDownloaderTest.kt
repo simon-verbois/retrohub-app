@@ -16,7 +16,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
-/** Téléchargement reprenable (Range / 206), retour à zéro sur un 200 complet, empreinte vérifiée. */
+/** Resumable download (Range / 206), restart from zero on a full 200, checksum verified. */
 class FileDownloaderTest {
     private val t = TestApi()
     private val fs = FakeFileSystem()
@@ -54,7 +54,7 @@ class FileDownloaderTest {
     fun fullResponseToARangeRequestStartsOver() = runTest {
         fs.createDirectories(target.parent!!)
         fs.write(partial) { write(ByteArray(15_000) { 9 }) }
-        // Stockage S3 : la plage est ignorée, le fichier entier revient en 200.
+        // S3 storage: the range is ignored and the whole file comes back as a 200.
         t.enqueue(bytes(data))
         downloader.downloadRom(rom, target)
         assertContentEquals(data, fs.read(target) { readByteArray() })
@@ -81,7 +81,7 @@ class FileDownloaderTest {
 
     @Test
     fun changedRomOnTheServerAsksForTheCatalog() = runTest {
-        t.enqueue(json("""{"detail": "La version installée a changé. Rechargez la fiche du jeu."}""", 409))
+        t.enqueue(json("""{"detail": "The installed version changed. Reload the game page."}""", 409))
         assertFailsWith<RomChangedException> { downloader.downloadRom(rom, target) }
     }
 

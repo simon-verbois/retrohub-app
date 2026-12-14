@@ -3,9 +3,9 @@ package ovh.verbois.retrohub.emulation
 import ovh.verbois.retrohub.core.DeviceClass
 
 /**
- * Options libretro par cœur (clés et valeurs relevées dans les sources des cœurs, voir
- * docs/cores.md) : réglages conseillés, ajustés au profil de performance et à l’appareil,
- * le préréglage du joueur et les préférences communes aux consoles.
+ * Libretro options per core (keys and values taken from the cores' sources, see docs/cores.md):
+ * recommended settings, adjusted to the performance profile and the device, the player's preset
+ * and the preferences shared by all consoles.
  */
 object CoreOptions {
     fun build(spec: ConsoleSpec, core: String, settings: AppSettings, device: DeviceClass, portrait: Boolean): Map<String, String> {
@@ -64,7 +64,7 @@ object CoreOptions {
                         "pcsx_rearmed_vibration" to "enabled",
                     )
 
-                // Le rendu OpenGL de SwanStation réclame un contexte desktop que LibretroDroid n’a pas.
+                // SwanStation's OpenGL renderer needs a desktop context that LibretroDroid does not have.
                 "swanstation" ->
                     mapOf(
                         "swanstation_GPU_Renderer" to "Software",
@@ -114,7 +114,7 @@ object CoreOptions {
 
                 "stella2014" -> mapOf("stella2014_palette" to "standard", "stella2014_mix_frames" to "disabled")
 
-                // Glide64 tourne en GLES2 ; le rendu ParaLLEl par défaut exige Vulkan.
+                // Glide64 runs on GLES2; the default ParaLLEl renderer requires Vulkan.
                 "parallel_n64" ->
                     mapOf(
                         "parallel-n64-gfxplugin" to "glide64",
@@ -181,7 +181,7 @@ object CoreOptions {
         }
     }
 
-    /** Choix du joueur traduits en options de chaque cœur. */
+    /** The player's choices translated into each core's options. */
     private fun overrides(spec: ConsoleSpec, core: String, console: ConsoleSettings): Map<String, String> {
         val out = mutableMapOf<String, String>()
         val aspect = if (console.integerScale == true) AspectChoice.PIXELS else console.aspect
@@ -243,7 +243,7 @@ object CoreOptions {
 
     fun supportsIntegerScale(console: String) = console in setOf("gb", "gbc", "gba")
 
-    /** Réglages modifiables en jeu, avec uniquement les choix présentés au joueur. */
+    /** Settings editable in game, with only the choices shown to the player. */
     fun playerOptions(core: String, console: String): Map<String, Set<String>> = when {
         core == "fceumm" -> mapOf("fceumm_palette" to setOf("default", "unsaturated-final"))
         core == "snes9x" -> mapOf("snes9x_overscan" to setOf("auto", "enabled", "disabled"))
@@ -269,7 +269,7 @@ object CoreOptions {
         return options.any { (key, value) -> isPictureOption(key) && value !in curated[key].orEmpty() }
     }
 
-    /** Les anciens réglages audio et de manette ou de sauvegarde restent indépendants du rendu. */
+    /** Old audio, controller or save settings stay independent of the rendering. */
     private fun isPictureOption(key: String): Boolean {
         val name = key.lowercase()
         return pictureOptionNames.any { it in name }
@@ -293,7 +293,7 @@ object CoreOptions {
         )
     }
 
-    /** La résolution dépend du moteur vidéo du cœur et du budget de l'appareil. */
+    /** The resolution depends on the core's video engine and the device's budget. */
     fun resolution(spec: ConsoleSpec, settings: AppSettings, device: DeviceClass, core: String = settings.console(spec.id).core ?: spec.cores.first()): Int {
         val console = settings.console(spec.id)
         val max = maxResolution(spec.id, core)
@@ -305,7 +305,7 @@ object CoreOptions {
         }
         val quality = settings.performance == PerformanceProfile.QUALITY
         return when (spec.id) {
-            // L'amélioration NEON de PCSX peut déformer certains polygones et effets 2D.
+            // PCSX's NEON enhancement can distort some polygons and 2D effects.
             "psx", "ps2" -> 1
 
             "gamecube", "3ds" -> if (device == DeviceClass.POWERFUL || quality) 2 else 1
@@ -316,7 +316,7 @@ object CoreOptions {
         }
     }
 
-    /** Multiplicateurs proposés au joueur pour chaque console 3D (1 seul = pas de réglage). */
+    /** Multipliers offered to the player for each 3D console (a single one = no setting). */
     fun maxResolution(console: String, core: String): Int = when (console) {
         "psx" -> if (core == "pcsx_rearmed") 2 else 1
         "n64" -> 4
@@ -345,7 +345,7 @@ object CoreOptions {
         }
     }
 
-    /** melonDS dessine lui-même la disposition des deux écrans. */
+    /** melonDS draws the layout of the two screens itself. */
     fun dsLayoutValue(settings: AppSettings, portrait: Boolean): String {
         val console = settings.console("nds")
         val layout = (if (portrait) console.dsLayoutPortrait else console.dsLayoutLandscape) ?: GameLayouts.defaultDsLayout(portrait)

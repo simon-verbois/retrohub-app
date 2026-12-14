@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="console_settings_hint_choose">Choose</string>
+    <string name="console_settings_hint_adjust">Adjust</string>
+    <string name="console_settings_hint_browse">Browse</string>
+</resources>

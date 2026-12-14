@@ -16,6 +16,20 @@ import ovh.verbois.retrohub.resources.console_frameskip_description
 import ovh.verbois.retrohub.resources.console_pixels_description
 import ovh.verbois.retrohub.resources.console_resolution_description
 import ovh.verbois.retrohub.resources.console_shader_description
+import ovh.verbois.retrohub.resources.settings_advanced_fast_forward
+import ovh.verbois.retrohub.resources.settings_advanced_filter
+import ovh.verbois.retrohub.resources.settings_advanced_frame_skip
+import ovh.verbois.retrohub.resources.settings_advanced_pixels
+import ovh.verbois.retrohub.resources.settings_advanced_resolution
+import ovh.verbois.retrohub.resources.settings_default
+import ovh.verbois.retrohub.resources.settings_default_value
+import ovh.verbois.retrohub.resources.settings_disabled
+import ovh.verbois.retrohub.resources.settings_enabled
+import ovh.verbois.retrohub.resources.settings_frame_skip_every_other
+import ovh.verbois.retrohub.resources.settings_resolution_original
+import ovh.verbois.retrohub.resources.settings_section_controls
+import ovh.verbois.retrohub.resources.settings_section_image
+import ovh.verbois.retrohub.resources.settings_section_smoothness
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.ChoiceRow
 import ovh.verbois.retrohub.ui.components.GroupDivider
@@ -47,18 +61,25 @@ internal fun ConsoleAdvancedPage(controller: UiController, id: String) {
             }
         }
     }
-    SectionLabel("Image")
+    SectionLabel(stringResource(Res.string.settings_section_image))
     SettingsGroup {
         val filters = if (maxResolution == 1 && id != "nds" && core != "swanstation") {
             listOf(null, Shader.SHARP, Shader.SMOOTH, Shader.UPSCALE)
         } else {
             listOf(null, Shader.SHARP, Shader.SMOOTH)
         }
+        val filterLabels = labelsBy(filters) { filter ->
+            if (filter != null) {
+                stringResource(filter.label)
+            } else {
+                stringResource(Res.string.settings_default_value, stringResource(CoreOptions.shader(spec, defaultSettings, core).label))
+            }
+        }
         ChoiceRow(
-            "Filtre de l’image",
+            stringResource(Res.string.settings_advanced_filter),
             filters,
             effective.shader,
-            { filter -> filter?.label ?: "Par défaut · ${CoreOptions.shader(spec, defaultSettings, core).label}" },
+            filterLabels,
             { value ->
                 updateVideo({ if (value == null) it.copy(shader = null) else it }) { it.copy(shader = value) }
             },
@@ -68,18 +89,20 @@ internal fun ConsoleAdvancedPage(controller: UiController, id: String) {
         if (maxResolution > 1) {
             GroupDivider()
             val default = CoreOptions.resolution(spec, defaultSettings, device, core)
-            val resolutionLabel: (Int) -> String = {
+            val original = stringResource(Res.string.settings_resolution_original)
+            val resolutionLabels = labelsBy((1..maxResolution).toList()) {
                 when {
                     id == "n64" -> CoreOptions.n64ScreenSize(it).replace("x", " × ")
-                    it == 1 -> "D’origine"
+                    it == 1 -> original
                     else -> "×$it"
                 }
             }
+            val defaultResolution = stringResource(Res.string.settings_default_value, resolutionLabels(default))
             ChoiceRow(
-                "Résolution interne",
+                stringResource(Res.string.settings_advanced_resolution),
                 listOf(null) + (1..maxResolution),
                 effective.resolution,
-                { scale -> scale?.let(resolutionLabel) ?: "Par défaut · ${resolutionLabel(default)}" },
+                { scale -> scale?.let(resolutionLabels) ?: defaultResolution },
                 { value ->
                     updateVideo({ if (value == null) it.copy(resolution = null) else it }) { it.copy(resolution = value) }
                 },
@@ -89,15 +112,18 @@ internal fun ConsoleAdvancedPage(controller: UiController, id: String) {
         }
         if (CoreOptions.supportsIntegerScale(id)) {
             GroupDivider()
+            val enabled = stringResource(Res.string.settings_enabled)
+            val disabled = stringResource(Res.string.settings_disabled)
+            val defaultDisabled = stringResource(Res.string.settings_default_value, disabled)
             ChoiceRow(
-                "Pixels de taille uniforme",
+                stringResource(Res.string.settings_advanced_pixels),
                 listOf(null, true, false),
                 effective.integerScale,
                 { value ->
                     when (value) {
-                        true -> "Activé"
-                        false -> "Désactivé"
-                        null -> "Par défaut · Désactivé"
+                        true -> enabled
+                        false -> disabled
+                        null -> defaultDisabled
                     }
                 },
                 { value ->
@@ -112,17 +138,23 @@ internal fun ConsoleAdvancedPage(controller: UiController, id: String) {
                 it.copy(options = it.options - editable.keys, optionsByCore = it.optionsByCore - core)
             }
             val defaults = CoreOptions.build(spec, core, clean, device, controller.portrait)
+            val defaultLabel = stringResource(Res.string.settings_default)
             for ((key, choices) in editable) {
                 GroupDivider()
                 val saved = console.optionsByCore[core]?.get(key) ?: console.options[key]
+                val options = listOf(null) + choices
+                val valueLabels = labelsBy(options) { value ->
+                    if (value != null) {
+                        CoreOptionText.pictureValue(key, value)
+                    } else {
+                        defaults[key]?.let { stringResource(Res.string.settings_default_value, CoreOptionText.pictureValue(key, it)) } ?: defaultLabel
+                    }
+                }
                 ChoiceRow(
                     CoreOptionText.pictureLabel(key),
-                    listOf(null) + choices,
+                    options,
                     saved?.takeIf { it in choices },
-                    { value ->
-                        value?.let { CoreOptionText.pictureValue(key, it) }
-                            ?: defaults[key]?.let { "Par défaut · ${CoreOptionText.pictureValue(key, it)}" } ?: "Par défaut"
-                    },
+                    valueLabels,
                     { value ->
                         repo.update { app ->
                             app.withConsole(id) {
@@ -140,19 +172,20 @@ internal fun ConsoleAdvancedPage(controller: UiController, id: String) {
         }
     }
     if (CoreOptions.supportsFrameSkip(core)) {
-        SectionLabel("Fluidité")
+        SectionLabel(stringResource(Res.string.settings_section_smoothness))
         SettingsGroup {
+            val frameSkipLabels = labelsBy(FrameSkip.entries) {
+                when {
+                    it == FrameSkip.AUTO -> stringResource(Res.string.settings_default_value, stringResource(FrameSkip.OFF.label))
+                    core == "flycast" && it == FrameSkip.ON -> stringResource(Res.string.settings_frame_skip_every_other)
+                    else -> stringResource(it.label)
+                }
+            }
             ChoiceRow(
-                "Saut d’images",
+                stringResource(Res.string.settings_advanced_frame_skip),
                 FrameSkip.entries,
                 effective.frameSkip ?: FrameSkip.AUTO,
-                {
-                    when {
-                        it == FrameSkip.AUTO -> "Par défaut · Jamais"
-                        core == "flycast" && it == FrameSkip.ON -> "Une image sur deux"
-                        else -> it.label
-                    }
-                },
+                frameSkipLabels,
                 { value ->
                     updateVideo({ if (value == FrameSkip.AUTO) it.copy(frameSkip = null) else it }) {
                         it.copy(frameSkip = value.takeUnless { it == FrameSkip.AUTO })
@@ -164,10 +197,10 @@ internal fun ConsoleAdvancedPage(controller: UiController, id: String) {
             )
         }
     }
-    SectionLabel("Commandes")
+    SectionLabel(stringResource(Res.string.settings_section_controls))
     SettingsGroup {
         ChoiceRow(
-            "Vitesse de l’avance rapide",
+            stringResource(Res.string.settings_advanced_fast_forward),
             listOf(2, 3, 4, 6),
             console.fastForwardSpeed ?: 3,
             { "×$it" },

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_column_catalogue">Katalog</string>
+    <string name="home_column_recent">Zuletzt</string>
+    <string name="home_column_favorites">Favoriten</string>
+    <string name="home_favorite">Favorit</string>
+    <string name="home_action_unsupported">Hier noch nicht spielbar</string>
+    <string name="home_action_downloading">Download %1$d %</string>
+    <string name="home_action_resume">Fortsetzen</string>
+    <string name="home_action_play">Spielen</string>
+    <string name="home_action_download">Herunterladen · %1$s</string>
+    <string name="home_action_not_on_server">Noch nicht auf dem Server</string>
+    <string name="home_download_connection_lost">Verbindung verloren. Der Download wird dort fortgesetzt, wo er aufgehört hat.</string>
+    <string name="home_download_failed">Der Download ist fehlgeschlagen. Versuche es erneut.</string>
+    <string name="home_download_not_on_server">Dieses Spiel ist noch nicht auf dem Server installiert.</string>
+    <string name="home_download_no_space">Nicht genug freier Speicher (%1$s nötig). Lösche ein heruntergeladenes Spiel.</string>
+    <string name="home_download_corrupted">Der Download ist beschädigt angekommen. Versuche es erneut.</string>
+    <string name="home_download_rom_changed">Auf dem Server ist eine neue Version des Spiels verfügbar.</string>
+    <string name="home_menu_game_page">Spielseite</string>
+    <string name="home_menu_new_game">Neues Spiel</string>
+    <string name="home_menu_remove_favorite">Aus Favoriten entfernen</string>
+    <string name="home_menu_add_favorite">Zu Favoriten hinzufügen</string>
+    <string name="home_menu_mods">Mods</string>
+    <string name="home_menu_retry_download">Download wiederholen</string>
+    <string name="home_menu_cancel_download">Download abbrechen</string>
+    <string name="home_menu_remove_from_phone">Vom Telefon entfernen</string>
+    <string name="home_menu_remove_title">Vom Telefon entfernen?</string>
+    <string name="home_menu_remove_message">„%1$s“ wird von diesem Gerät entfernt. Deine Spielstände bleiben erhalten.</string>
+    <string name="home_menu_remove_confirm">Löschen</string>
+    <string name="home_launching">Wird gestartet…</string>
+    <plurals name="home_games_count">
+        <item quantity="one">%1$d Spiel</item>
+        <item quantity="other">%1$d Spiele</item>
+    </plurals>
+</resources>

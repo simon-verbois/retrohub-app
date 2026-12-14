@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Referenced through the embedded scanner library resource aliases. -->
+    <string name="qr_camera_prompt">Plaats de QR-code voor het koppelen in het kader. Terug om te annuleren.</string>
+    <string name="zxing_msg_camera_framework_bug" tools:ignore="UnusedResources">De camera kan niet worden geopend. Sluit andere apps die hem gebruiken en probeer het opnieuw.</string>
+    <string name="zxing_button_ok" tools:ignore="UnusedResources">Terug</string>
+    <string name="zxing_msg_default_status" tools:ignore="UnusedResources">Plaats de QR-code in het kader.</string>
+</resources>

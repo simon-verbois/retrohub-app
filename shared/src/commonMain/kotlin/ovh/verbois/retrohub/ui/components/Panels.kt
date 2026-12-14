@@ -57,13 +57,15 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
 val CardShape = PixelCard
 val TileShape = PixelControl
 
-/** Panneau en verre fumé : cartes, menus, dialogues. */
+/** Smoked-glass panel: cards, menus, dialogs. */
 @Composable
 fun GlassPanel(modifier: Modifier = Modifier, shape: androidx.compose.ui.graphics.Shape = CardShape, content: @Composable BoxScope.() -> Unit) {
     Box(modifier.clip(shape).background(Palette.Glass).border(1.dp, Palette.Line, shape), content = content)
@@ -88,7 +90,7 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Groupe de lignes de réglages dans une carte arrondie (séparateurs fins entre les lignes). */
+/** A group of setting rows in a rounded card (thin separators between rows). */
 @Composable
 fun SettingsGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     if (LocalConsoleStyle.current) {
@@ -103,7 +105,7 @@ fun GroupDivider() {
     if (!LocalConsoleStyle.current) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Palette.Line)
 }
 
-/** Une ligne de réglage : icône, titre, explication et élément à droite. */
+/** A setting row: icon, title, explanation and a trailing element. */
 @Composable
 fun SettingRow(
     title: String,
@@ -195,7 +197,7 @@ fun NavigationRow(title: String, icon: ImageVector, onClick: () -> Unit, subtitl
     }
 }
 
-/** Choix parmi quelques options, déplié sur place : simple à la manette comme au doigt. */
+/** A choice among a few options, expanded in place: simple with a controller as with a finger. */
 @Composable
 fun <T> ChoiceRow(
     title: String,
@@ -275,7 +277,7 @@ fun <T> ChoiceRow(
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(label(option), style = MaterialTheme.typography.titleSmall)
-                            if (option == recommended) Badge("Conseillé", Palette.Success)
+                            if (option == recommended) Badge(stringResource(Res.string.components_recommended), Palette.Success)
                             describe?.invoke(option)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         }
                     }
@@ -328,7 +330,7 @@ fun SliderRow(
 
 enum class MessageKind { INFO, SUCCESS, WARNING, ERROR }
 
-/** Message en ligne : dit au joueur ce qui se passe et quoi faire, sans jargon. */
+/** Inline message: tells the player what is happening and what to do, without jargon. */
 @Composable
 fun MessageBanner(text: String, kind: MessageKind = MessageKind.INFO, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     val color =
@@ -368,7 +370,7 @@ fun MessageBanner(text: String, kind: MessageKind = MessageKind.INFO, modifier: 
     }
 }
 
-/** Dialogue de confirmation, centré, navigable à la manette. */
+/** Centered confirmation dialog, navigable with a controller. */
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -376,7 +378,7 @@ fun ConfirmDialog(
     confirm: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    dismiss: String = "Annuler",
+    dismiss: String = stringResource(Res.string.components_cancel),
     destructive: Boolean = false,
     focusDismiss: Boolean = false,
 ) {
@@ -428,7 +430,7 @@ fun CenteredMessage(title: String, text: String, icon: ImageVector, modifier: Mo
     }
 }
 
-/** En-tête des pages hors sections : retour (B) et titre, fixe en haut de l’écran. */
+/** Header of the pages outside sections: back (B) and title, fixed at the top of the screen. */
 @Composable
 fun PageHeader(title: String?, onBack: () -> Unit, modifier: Modifier = Modifier, backModifier: Modifier = Modifier) {
     Row(
@@ -436,7 +438,7 @@ fun PageHeader(title: String?, onBack: () -> Unit, modifier: Modifier = Modifier
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        RoundButton(Lucide.ArrowLeft, "Retour", onBack, backModifier, size = 48.dp)
+        RoundButton(Lucide.ArrowLeft, stringResource(Res.string.components_back), onBack, backModifier, size = 48.dp)
         if (title != null) {
             Text(
                 title,

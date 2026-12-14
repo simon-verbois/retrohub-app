@@ -1,6 +1,6 @@
 package ovh.verbois.retrohub.emulation
 
-/** Options de la console émulée, lorsqu'elles existent dans le cœur embarqué. */
+/** Options of the emulated console, when they exist in the embedded core. */
 internal object CoreLocale {
     private val languageKeys = mapOf(
         "melonds" to "melonds_language",

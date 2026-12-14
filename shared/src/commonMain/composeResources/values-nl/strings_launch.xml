@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launch_unsupported_console">Deze console is nog niet speelbaar in de app.</string>
+    <string name="launch_core_missing">De emulator voor %1$s ontbreekt in deze versie van de app. Installeer de nieuwste versie.</string>
+    <string name="launch_data_kept_free_space">Je gegevens blijven bewaard. Maak ruimte vrij en start het spel opnieuw.</string>
+    <string name="launch_bios_needs_internet">Maak één keer verbinding met internet om de bestanden voor %1$s te installeren.</string>
+    <string name="launch_bios_failed">De bestanden voor %1$s konden niet worden geïnstalleerd. Probeer het zo opnieuw.</string>
+    <string name="launch_emulator_incomplete">De emulator is niet compleet. Installeer de nieuwste versie van de app.</string>
+    <string name="launch_files_failed">De bestanden of de save van deze console kunnen niet worden voorbereid. Synchroniseer de bibliotheek en controleer de bronnen in de serverinstellingen.</string>
+    <string name="launch_disc_failed">De schijf van het spel kan niet worden voorbereid. Kies een andere versie in de catalogus of download het opnieuw.</string>
+    <string name="launch_save_other_version">Je save komt van een andere versie van het spel: hij blijft bewaard. Werk het spel bij vanaf de spelpagina om hem terug te vinden.</string>
+    <string name="launch_update_available">Er is een nieuwe versie van het spel beschikbaar. Je voortgang blijft op deze telefoon tot het spel is bijgewerkt.</string>
+    <string name="launch_battery_saver">Accu bijna leeg: zuinige instellingen voor dit spel.</string>
+    <string name="launch_account_changed">Het account is gewijzigd. Open het spel opnieuw vanuit je bibliotheek.</string>
+    <string name="launch_ps2_resources_missing">Importeer de BIOS en de PS2-bronnen in de instellingen van je server en synchroniseer daarna de bibliotheek.</string>
+    <string name="launch_resources_need_connection">Maak verbinding om de bestanden van deze console te installeren.</string>
+    <string name="session_resumed">Je laatste spel is hervat</string>
+    <string name="session_restart_failed">Het spel kon niet opnieuw starten. Verlaat het spel en start het opnieuw.</string>
+    <string name="session_cannot_save_now">Deze emulator kan nu niet opslaan. Probeer het zo opnieuw.</string>
+    <string name="session_saved_slot">Spel opgeslagen in slot %1$d</string>
+    <string name="session_restore_mods">Herstel de mods van deze save voordat je hem laadt.</string>
+    <string name="session_other_emulator">Deze save komt van een andere emulator (%1$s) en kan hier niet worden geladen.</string>
+    <string name="session_other_emulator_version">Deze save gebruikt een andere versie van de emulator. Je save in het spel blijft beschikbaar.</string>
+    <string name="session_other_game_version">Deze save komt van een andere versie van het spel. Werk het spel bij om hem terug te vinden.</string>
+    <string name="session_slot_loaded">Slot %1$d geladen</string>
+    <string name="session_load_failed">Deze save kan niet worden geladen met deze versie van het spel.</string>
+    <string name="session_copy_failed">De save kon niet worden gekopieerd. Controleer de vrije ruimte en sla op via het spelmenu.</string>
+</resources>

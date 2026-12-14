@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_reconnect">Verbind dit apparaat opnieuw voordat je het rapport verstuurt.</string>
+    <string name="diagnostics_other_account">Dit rapport hoort bij een ander account.</string>
+    <string name="diagnostics_unsupported">Deze server accepteert dit soort rapport nog niet. Gebruik Delen.</string>
+</resources>

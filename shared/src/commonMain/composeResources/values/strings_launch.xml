@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launch_unsupported_console">This console cannot be played in the app yet.</string>
+    <string name="launch_core_missing">The %1$s emulator is missing from this version of the app. Install the latest version.</string>
+    <string name="launch_data_kept_free_space">Your data is kept. Free up some space, then launch the game again.</string>
+    <string name="launch_bios_needs_internet">Connect to the Internet once to install the %1$s files.</string>
+    <string name="launch_bios_failed">The %1$s files could not be installed. Try again in a moment.</string>
+    <string name="launch_emulator_incomplete">The emulator is incomplete. Install the latest version of the app.</string>
+    <string name="launch_files_failed">This console’s files or save could not be prepared. Sync the library and check its resources in the server settings.</string>
+    <string name="launch_disc_failed">The game disc could not be prepared. Choose another version in the catalogue or download it again.</string>
+    <string name="launch_save_other_version">Your save comes from another version of the game: it is kept. Update the game from its page to get it back.</string>
+    <string name="launch_update_available">A new version of the game is available. Your progress stays on this phone until the game is updated.</string>
+    <string name="launch_battery_saver">Low battery: power-saving settings for this game.</string>
+    <string name="launch_account_changed">The account changed. Reopen the game from your library.</string>
+    <string name="launch_ps2_resources_missing">Import the BIOS and PS2 resources in your server settings, then sync the library.</string>
+    <string name="launch_resources_need_connection">Connect to install this console’s files.</string>
+    <string name="session_resumed">Resumed your last game</string>
+    <string name="session_restart_failed">The game could not restart. Quit the game, then launch it again.</string>
+    <string name="session_cannot_save_now">This emulator cannot save right now. Try again in a moment.</string>
+    <string name="session_saved_slot">Game saved in slot %1$d</string>
+    <string name="session_restore_mods">Restore this save’s mods before loading it.</string>
+    <string name="session_other_emulator">This save comes from another emulator (%1$s) and cannot be loaded here.</string>
+    <string name="session_other_emulator_version">This save uses another version of the emulator. Your in-game save is still available.</string>
+    <string name="session_other_game_version">This save comes from another version of the game. Update the game to get it back.</string>
+    <string name="session_slot_loaded">Slot %1$d loaded</string>
+    <string name="session_load_failed">This save does not load with this version of the game.</string>
+    <string name="session_copy_failed">The save could not be copied. Check the free space, then save from the game menu.</string>
+</resources>

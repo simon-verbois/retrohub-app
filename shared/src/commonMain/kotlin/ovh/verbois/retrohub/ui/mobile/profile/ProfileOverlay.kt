@@ -39,8 +39,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.account.Account
 import ovh.verbois.retrohub.core.formatPlayTime
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.GlassPanel
@@ -103,7 +106,7 @@ private fun ProfilePage(controller: UiController, account: Account) {
             .pointerInput(Unit) { detectTapGestures { } }
             .focusGroup().controllerDialog(close, dismissOnStart = true),
     ) {
-        PageHeader("Profil", close, backModifier = Modifier.focusRequester(first).testTag("profile-back"))
+        PageHeader(stringResource(Res.string.nav_section_user), close, backModifier = Modifier.focusRequester(first).testTag("profile-back"))
         Column(
             Modifier.weight(1f).align(Alignment.CenterHorizontally).widthIn(max = 860.dp).fillMaxWidth()
                 .controllerVerticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 56.dp),
@@ -132,16 +135,16 @@ private fun ProfilePage(controller: UiController, account: Account) {
                 }
             }
 
-            SectionLabel("Temps de jeu")
+            SectionLabel(stringResource(Res.string.mobile_profile_playtime))
             SettingsGroup(Modifier.testTag("profile-playtime")) {
                 SettingRow(
-                    "Total",
+                    stringResource(Res.string.mobile_profile_total),
                     icon = Lucide.Clock,
-                    value = if (totalSeconds > 0) formatPlayTime(totalSeconds) else "Aucune partie",
+                    value = if (totalSeconds > 0) formatPlayTime(totalSeconds) else stringResource(Res.string.mobile_profile_no_game),
                 )
                 if (played.isNotEmpty()) {
                     GroupDivider()
-                    SettingRow("Jeux joués", icon = Lucide.Gamepad2, value = played.size.toString())
+                    SettingRow(stringResource(Res.string.mobile_profile_games_played), icon = Lucide.Gamepad2, value = played.size.toString())
                 }
                 played.take(TOP_GAMES).forEach { game ->
                     GroupDivider()
@@ -157,10 +160,10 @@ private fun ProfilePage(controller: UiController, account: Account) {
                 }
             }
 
-            SectionLabel("Sauvegardes")
+            SectionLabel(stringResource(Res.string.mobile_profile_saves))
             SettingsGroup(Modifier.testTag("profile-saves")) {
                 NavigationRow(
-                    "Synchronisation",
+                    stringResource(Res.string.nav_settings_sync),
                     if (sync.upToDate) Lucide.CloudCheck else Lucide.Cloud,
                     { open(SettingsPage.SYNC, null) },
                     value = status,
@@ -168,7 +171,7 @@ private fun ProfilePage(controller: UiController, account: Account) {
                 if (sync.conflicts > 0) {
                     GroupDivider()
                     NavigationRow(
-                        if (sync.conflicts == 1) "Une sauvegarde à choisir" else "${sync.conflicts} sauvegardes à choisir",
+                        pluralStringResource(Res.plurals.mobile_profile_conflicts, sync.conflicts, sync.conflicts),
                         Lucide.TriangleAlert,
                         {
                             close()
@@ -178,7 +181,7 @@ private fun ProfilePage(controller: UiController, account: Account) {
                 }
                 if (sync.pendingSaves > 0) {
                     GroupDivider()
-                    SettingRow("En attente d’envoi", icon = Lucide.Save, value = sync.pendingSaves.toString())
+                    SettingRow(stringResource(Res.string.mobile_profile_pending), icon = Lucide.Save, value = sync.pendingSaves.toString())
                 }
                 withSaves.take(SAVE_GAMES).forEach { game ->
                     GroupDivider()
@@ -186,17 +189,17 @@ private fun ProfilePage(controller: UiController, account: Account) {
                 }
             }
 
-            SectionLabel("Compte")
+            SectionLabel(stringResource(Res.string.mobile_profile_account))
             SettingsGroup {
-                NavigationRow("Mon compte", Lucide.UserRound, { open(SettingsPage.ACCOUNT, null) })
+                NavigationRow(stringResource(Res.string.mobile_profile_my_account), Lucide.UserRound, { open(SettingsPage.ACCOUNT, null) })
                 GroupDivider()
-                NavigationRow("Sécurité et appareils", Lucide.Shield, { open(SettingsPage.SECURITY, null) })
+                NavigationRow(stringResource(Res.string.nav_settings_security), Lucide.Shield, { open(SettingsPage.SECURITY, null) })
                 GroupDivider()
-                NavigationRow("Paramètres", Lucide.Settings, { open(SettingsPage.ROOT, null) })
+                NavigationRow(stringResource(Res.string.nav_settings_root), Lucide.Settings, { open(SettingsPage.ROOT, null) })
                 GroupDivider()
-                NavigationRow("Consoles", Lucide.Layers, { open(SettingsPage.CONSOLES, null) })
+                NavigationRow(stringResource(Res.string.nav_settings_consoles), Lucide.Layers, { open(SettingsPage.CONSOLES, null) })
                 GroupDivider()
-                NavigationRow("Stockage", Lucide.HardDrive, { open(SettingsPage.STORAGE, null) })
+                NavigationRow(stringResource(Res.string.mobile_profile_storage), Lucide.HardDrive, { open(SettingsPage.STORAGE, null) })
             }
         }
     }

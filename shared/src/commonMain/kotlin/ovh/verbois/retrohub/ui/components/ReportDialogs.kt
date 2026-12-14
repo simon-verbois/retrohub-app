@@ -24,12 +24,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.AppContainer
 import ovh.verbois.retrohub.diagnostics.FEATURE_BUG_REPORTS
 import ovh.verbois.retrohub.diagnostics.FEATURE_DIAGNOSTICS
 import ovh.verbois.retrohub.diagnostics.LocalReport
 import ovh.verbois.retrohub.diagnostics.MAX_DESCRIPTION_CHARS
 import ovh.verbois.retrohub.diagnostics.sanitizeLog
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.theme.Palette
 
 /** Shared by Home and the game activity. Only the resumed window offers a crash report. */
@@ -51,18 +55,18 @@ fun ReportDialogs(container: AppContainer) {
     if (request == "history") {
         val close = { container.reportRequest.value = null }
         ModalPanel(
-            "Rapports sur cet appareil",
+            stringResource(Res.string.components_report_history_title),
             close,
             maxWidth = 560.dp,
-            footer = { GlassButton("Fermer", close) },
+            footer = { GlassButton(stringResource(Res.string.components_close), close) },
         ) {
             visible.reversed().forEach { report ->
                 ConsoleMenuItem(
-                    "${reportLabel(report)} · ${reportStatus(report)}",
+                    stringResource(Res.string.components_report_entry, reportLabel(report), reportStatus(report)),
                     { container.reportRequest.value = report.id },
                 )
             }
-            if (visible.isEmpty()) Text("Aucun rapport enregistré.")
+            if (visible.isEmpty()) Text(stringResource(Res.string.components_report_none))
         }
         return
     }
@@ -75,7 +79,7 @@ fun ReportDialogs(container: AppContainer) {
                 withContext(Dispatchers.IO) { capture.update(report.id) { it.copy(prompt = false) } }
                 container.reportRequest.value = null
             } catch (_: Exception) {
-                message = "Le choix n’a pas pu être enregistré. Vérifiez l’espace libre."
+                message = getString(Res.string.components_report_choice_failed)
             }
         }
         Unit
@@ -95,7 +99,7 @@ fun ReportDialogs(container: AppContainer) {
                     withContext(Dispatchers.IO) { capture.remove(report.id) }
                     container.reportRequest.value = null
                 } catch (_: Exception) {
-                    message = "Le rapport n’a pas pu être supprimé. Réessayez."
+                    message = getString(Res.string.components_report_delete_failed)
                 }
             }
         },
@@ -108,29 +112,46 @@ fun ReportDialogs(container: AppContainer) {
                 }
                 null
             } catch (_: IllegalArgumentException) {
-                "Reconnectez le compte qui a créé ce rapport."
+                getString(Res.string.components_report_reconnect)
             } catch (error: IllegalStateException) {
                 error.message
             } catch (_: Exception) {
-                "Le rapport n’a pas pu être enregistré. Vérifiez l’espace libre."
+                getString(Res.string.components_report_save_failed)
             }
         },
     )
 }
 
-private fun reportLabel(report: LocalReport): String = when (report.kind) {
-    "game_crash" -> "Jeu interrompu"
-    "game_failure" -> "Erreur de jeu"
-    "app_crash" -> "Application interrompue"
-    else -> "Signalement"
-}
+@Composable
+private fun reportLabel(report: LocalReport): String = stringResource(
+    when (report.kind) {
+        "game_crash" -> Res.string.components_report_kind_game_crash
+        "game_failure" -> Res.string.components_report_kind_game_failure
+        "app_crash" -> Res.string.components_report_kind_app_crash
+        else -> Res.string.components_report_kind_other
+    },
+)
 
-private fun reportStatus(report: LocalReport): String = when {
-    report.sent -> "envoyé"
-    report.deliveryError -> "envoi refusé · partage disponible"
-    report.approved != null -> "en attente d’envoi"
-    else -> "non envoyé"
-}
+@Composable
+private fun reportStatus(report: LocalReport): String = stringResource(
+    when {
+        report.sent -> Res.string.components_report_status_sent
+        report.deliveryError -> Res.string.components_report_status_refused
+        report.approved != null -> Res.string.components_report_status_waiting
+        else -> Res.string.components_report_status_unsent
+    },
+)
+
+/** The status as a sentence of its own, capitalized by the translation. */
+@Composable
+private fun reportSentence(report: LocalReport): String = stringResource(
+    when {
+        report.sent -> Res.string.components_report_sentence_sent
+        report.deliveryError -> Res.string.components_report_sentence_refused
+        report.approved != null -> Res.string.components_report_sentence_waiting
+        else -> Res.string.components_report_sentence_unsent
+    },
+)
 
 @Composable
 private fun ReportDialog(
@@ -164,7 +185,7 @@ private fun ReportDialog(
             }
         }
     }
-    val dismissLabel = if (report.prompt) "Ignorer" else "Fermer"
+    val dismissLabel = stringResource(if (report.prompt) Res.string.components_report_ignore else Res.string.components_close)
     val sendAction = !report.sent && report.approved == null && canSend
     // The server's capabilities may arrive after the dialog opened: sending is then the default choice.
     LaunchedEffect(sendAction) {
@@ -182,7 +203,7 @@ private fun ReportDialog(
         footer = {
             if (sendAction) {
                 ActionButtons(
-                    if (full) "Envoyer le rapport" else "Envoyer le diagnostic",
+                    stringResource(if (full) Res.string.components_report_send_report else Res.string.components_report_send_diagnostic),
                     send,
                     secondary = dismissLabel,
                     onSecondary = { if (!busy) onDismiss() },
@@ -196,15 +217,9 @@ private fun ReportDialog(
     ) {
         Text(
             if (report.prompt) {
-                if (sendAction) {
-                    "Un arrêt inattendu a été détecté. Envoyer le rapport à votre serveur ?"
-                } else {
-                    "Un arrêt inattendu a été détecté."
-                }
+                stringResource(if (sendAction) Res.string.components_report_crash_ask else Res.string.components_report_crash)
             } else {
-                "${reportStatus(report).replaceFirstChar {
-                    it.uppercase()
-                }}."
+                reportSentence(report)
             },
             style = MaterialTheme.typography.bodyLarge,
         )
@@ -212,17 +227,11 @@ private fun ReportDialog(
             Text(
                 when {
                     !canSend ->
-                        if (signedIn) {
-                            "Ce serveur ne reçoit pas encore ce rapport. Vous pouvez le partager."
-                        } else {
-                            "Connectez-vous pour envoyer ce rapport. Vous pouvez aussi le partager."
-                        }
+                        stringResource(if (signedIn) Res.string.components_report_server_unsupported else Res.string.components_report_sign_in)
 
-                    full -> "Envoi à votre serveur : informations techniques, journal filtré et description. Aucun envoi sans votre accord."
+                    full -> stringResource(Res.string.components_report_info_full)
 
-                    else ->
-                        "Seules les informations techniques de l’émulateur seront envoyées à votre serveur. " +
-                            "Le journal et la description restent dans le rapport à partager."
+                    else -> stringResource(Res.string.components_report_info_diagnostic)
                 },
                 color = Palette.TextDim,
                 style = MaterialTheme.typography.bodyMedium,
@@ -231,12 +240,16 @@ private fun ReportDialog(
                 description,
                 { description = it.take(MAX_DESCRIPTION_CHARS) },
                 Modifier.fillMaxWidth(),
-                label = { Text("Que s’est-il passé ? (facultatif)") },
+                label = { Text(stringResource(Res.string.components_report_description)) },
                 minLines = 2,
                 maxLines = 4,
             )
         }
-        ConsoleMenuItem(if (preview) "Masquer le rapport" else "Voir le rapport", { preview = !preview }, Modifier.focusRequester(first))
+        ConsoleMenuItem(
+            stringResource(if (preview) Res.string.components_report_hide else Res.string.components_report_show),
+            { preview = !preview },
+            Modifier.focusRequester(first),
+        )
         if (preview) {
             SelectionContainer {
                 Text(report.copy(description = sanitizeLog(description)).export(), style = MaterialTheme.typography.bodySmall)
@@ -246,16 +259,21 @@ private fun ReportDialog(
         if (report.approved != null) {
             Text(
                 when {
-                    report.sent -> "Réception confirmée par le serveur."
-                    report.deliveryError -> "Le serveur a refusé l’envoi. Utilisez Partager."
-                    else -> "Rapport autorisé. L’envoi reprendra avec la connexion."
+                    report.sent -> stringResource(Res.string.components_report_received)
+                    report.deliveryError -> stringResource(Res.string.components_report_refused)
+                    else -> stringResource(Res.string.components_report_approved)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Palette.TextDim,
             )
         }
-        ConsoleMenuItem("Partager en fichier texte", { if (!busy) onShare(description) }, icon = ovh.verbois.retrohub.ui.icons.Lucide.Share2, enabled = !busy)
-        ConsoleMenuItem("Supprimer de l’appareil", {
+        ConsoleMenuItem(
+            stringResource(Res.string.components_report_share),
+            { if (!busy) onShare(description) },
+            icon = ovh.verbois.retrohub.ui.icons.Lucide.Share2,
+            enabled = !busy,
+        )
+        ConsoleMenuItem(stringResource(Res.string.components_report_delete), {
             if (!busy) onDelete()
         }, icon = ovh.verbois.retrohub.ui.icons.Lucide.Trash2, tint = Palette.Danger, enabled = !busy)
     }

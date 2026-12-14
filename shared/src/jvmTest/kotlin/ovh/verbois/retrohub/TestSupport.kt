@@ -28,7 +28,8 @@ class FakeSession(override var server: String?, override var token: String? = "d
 class TestApi(val server: MockWebServer = MockWebServer().apply { start() }) {
     val session = FakeSession(server.url("/").toString().trimEnd('/'))
     val waits = mutableListOf<Long>()
-    val api = RetroHubApi(apiHttpClient(), session, wait = { waits += it })
+    var language = "en"
+    val api = RetroHubApi(apiHttpClient(), session, wait = { waits += it }, language = { language })
 
     fun enqueue(response: MockResponse) = server.enqueue(response)
 
@@ -49,7 +50,7 @@ fun bytes(data: ByteArray, code: Int = 200, vararg headers: Pair<String, String>
 fun status(code: Int, vararg headers: Pair<String, String>): MockResponse =
     MockResponse.Builder().code(code).apply { headers.forEach { (k, v) -> addHeader(k, v) } }.build()
 
-/** Magasin de sauvegardes en mémoire, sur un système de fichiers simulé. */
+/** In-memory save store, on a fake file system. */
 open class MemorySaveStore(override val fs: FileSystem = FakeFileSystem(), private val root: Path = "/saves".toPath()) : SaveStore {
     val saves = mutableMapOf<Triple<String, String, Int>, LocalSave>()
 

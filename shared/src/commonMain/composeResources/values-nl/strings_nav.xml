@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_settings_root">Instellingen</string>
+    <string name="nav_settings_account">RetroHub-account</string>
+    <string name="nav_settings_security">Beveiliging en apparaten</string>
+    <string name="nav_settings_sync">Synchronisatie</string>
+    <string name="nav_settings_appearance">Uiterlijk</string>
+    <string name="nav_settings_display">Weergave</string>
+    <string name="nav_settings_controls">Besturing</string>
+    <string name="nav_settings_audio">Audio</string>
+    <string name="nav_settings_performance">Prestaties</string>
+    <string name="nav_settings_language">Taal en regio</string>
+    <string name="nav_settings_storage">Downloads en opslag</string>
+    <string name="nav_settings_parental">Ouderlijk toezicht</string>
+    <string name="nav_settings_consoles">Consoles</string>
+    <string name="nav_settings_console">Console</string>
+    <string name="nav_settings_advanced">Geavanceerde instellingen</string>
+    <string name="nav_settings_remap">Controllerknoppen</string>
+    <string name="nav_settings_game">Spelopties</string>
+    <string name="nav_settings_mods">Mods</string>
+    <string name="nav_settings_about">Over</string>
+    <string name="nav_settings_changelog">Nieuw</string>
+    <string name="nav_section_home">Start</string>
+    <string name="nav_section_favorites">Favorieten</string>
+    <string name="nav_section_downloads">Gedownload</string>
+    <string name="nav_section_catalogue">Catalogus</string>
+    <string name="nav_section_search">Zoeken</string>
+    <string name="nav_section_user">Profiel</string>
+</resources>

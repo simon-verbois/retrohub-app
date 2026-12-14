@@ -8,7 +8,7 @@ import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.http.HttpHeaders
 import io.ktor.http.Url
 
-/** Moteur HTTP natif de la plateforme : OkHttp sur Android et JVM, NSURLSession sur iOS. */
+/** The platform's native HTTP engine: OkHttp on Android and the JVM, NSURLSession on iOS. */
 expect fun platformHttpEngine(): HttpClientEngineFactory<*>
 
 fun HttpClientConfig<*>.retroHubDefaults() {
@@ -23,7 +23,7 @@ fun HttpClientConfig<*>.retroHubDefaults() {
 fun apiHttpClient(engine: HttpClientEngineFactory<*> = platformHttpEngine()): HttpClient = HttpClient(engine) { retroHubDefaults() }
 
 /**
- * Client des illustrations : le jeton n’est envoyé qu’au serveur RetroHub, jamais à un autre hôte.
+ * Artwork client: the token is only sent to the RetroHub server, never to another host.
  */
 fun artworkHttpClient(session: ApiSession, engine: HttpClientEngineFactory<*> = platformHttpEngine()): HttpClient = HttpClient(engine) {
     retroHubDefaults()

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_share_subject">Rapporto RetroHub %1$s</string>
+    <string name="platform_share_chooser">Condividi il rapporto</string>
+    <string name="platform_share_failed">Non è stato possibile condividere il rapporto. Controlla lo spazio libero e riprova.</string>
+</resources>

@@ -31,7 +31,7 @@ fun sha256(snapshot: ovh.verbois.retrohub.emulation.StateSnapshot): String {
     return hashing.hash.hex()
 }
 
-/** SHA-256 d’un fichier, lu par blocs : une ROM de plusieurs gigaoctets ne charge pas la mémoire. */
+/** SHA-256 of a file, read in blocks: a ROM of several gigabytes does not load into memory. */
 fun FileSystem.sha256(path: Path): String {
     val hashing = HashingSink.sha256(blackholeSink())
     val sink = hashing.buffer()

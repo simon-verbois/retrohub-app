@@ -33,7 +33,26 @@ sealed interface DownloadState {
         val fraction: Float get() = if (total > 0) (received.toFloat() / total).coerceIn(0f, 1f) else 0f
     }
 
-    data class Failed(val message: String, val retryable: Boolean = false) : DownloadState
+    /**
+     * A failed download. [failure] names the cause when the app knows it, so the interface can word it in the
+     * player's language; [message] is the plain text otherwise (a reason given by the server or the platform).
+     */
+    data class Failed(val message: String, val retryable: Boolean = false, val failure: DownloadFailure? = null) : DownloadState
+}
+
+/** Why a download failed, for the causes the interface words itself. */
+sealed interface DownloadFailure {
+    data object ConnectionLost : DownloadFailure
+
+    data object Generic : DownloadFailure
+
+    data object NotOnServer : DownloadFailure
+
+    data class NotEnoughSpace(val needed: Long) : DownloadFailure
+
+    data object Corrupted : DownloadFailure
+
+    data object RomChanged : DownloadFailure
 }
 
 /** A download that ended well, kept until the player clears the finished ones. */
@@ -43,7 +62,7 @@ data class StorageUsage(val roms: Long, val saves: Long, val system: Long, val f
     val total: Long get() = roms + saves + system
 }
 
-/** Téléchargements des jeux, BIOS et suppression des ROM (les sauvegardes restent). */
+/** Downloads of games and BIOS files, and removal of ROMs (the saves stay). */
 class DownloadManager(
     private val downloader: FileDownloader,
     private val fs: FileSystem,
@@ -53,7 +72,7 @@ class DownloadManager(
     private val scope: CoroutineScope,
     private val freeBytes: () -> Long,
     private val clock: AppClock = AppClock.System,
-    /** Raison d’attendre avant de télécharger (données mobiles refusées), ou null. */
+    /** Reason to wait before downloading (mobile data refused), or null. */
     private val blocked: () -> String? = { null },
 ) {
     private val state = MutableStateFlow<Map<String, DownloadState>>(emptyMap())
@@ -86,11 +105,11 @@ class DownloadManager(
         }
     }
 
-    /** Lance le téléchargement dans une tâche de fond de la plateforme (notification, appli fermée). */
+    /** Runs the download in a platform background task (notification, app closed). */
     var backgroundLauncher: ((playGameId: String, title: String) -> Unit)? = null
     var backgroundCanceller: ((playGameId: String) -> Unit)? = null
 
-    /** Le téléchargement lui-même, appelé ici ou par la tâche de fond ; vrai s’il a réussi. */
+    /** The download itself, called here or by the background task; true when it succeeded. */
     suspend fun perform(playGameId: String, onProgress: (Float) -> Unit = {}): Boolean = withContext(Dispatchers.IO) {
         val game = library.find(playGameId) ?: return@withContext false.also { state.update { it - playGameId } }
         state.update { it + (playGameId to DownloadState.Running(0, game.remote.rom?.size ?: 0)) }
@@ -108,11 +127,7 @@ class DownloadManager(
                 it +
                     (
                         playGameId to
-                            DownloadState.Failed(
-                                message(error),
-                                retryable =
-                                error is ApiException.Offline || error is ApiException.Maintenance || error is DownloadWaiting,
-                            )
+                            failed(error)
                         )
             }
             false
@@ -125,7 +140,7 @@ class DownloadManager(
         state.update { it - playGameId }
     }
 
-    /** Supprime les jeux non joués depuis [days] jours (leurs sauvegardes restent). */
+    /** Deletes the games not played for [days] days (their saves stay). */
     suspend fun cleanup(days: Int, games: List<Game>): Int {
         if (days <= 0) return 0
         val limit = clock.now() - kotlin.time.Duration.parse("${days}d")
@@ -142,7 +157,7 @@ class DownloadManager(
         return removed
     }
 
-    /** Déplace les jeux téléchargés vers le dossier courant (stockage interne ou carte SD). */
+    /** Moves the downloaded games to the current folder (internal storage or SD card). */
     suspend fun moveAll() = withContext(Dispatchers.IO) {
         for (rom in db.roms().all()) {
             val from = rom.path.toPath()
@@ -164,11 +179,11 @@ class DownloadManager(
 
     fun dismiss(playGameId: String) = state.update { it - playGameId }
 
-    /** Télécharge et vérifie la ROM ; relit le catalogue une fois si elle a changé entre-temps. */
+    /** Downloads and verifies the ROM; reads the catalogue again once if it changed in the meantime. */
     suspend fun download(game: Game, onProgress: (Float) -> Unit = {}) = withContext(Dispatchers.IO) {
         var current = game
         repeat(2) { attempt ->
-            val rom = current.remote.rom ?: throw ApiException.Http(404, "Ce jeu n’est pas encore installé sur le serveur.")
+            val rom = current.remote.rom ?: throw GameNotOnServer()
             val partial = paths.romDir(current.playGameId) / (safeName(rom.filename, rom.extension) + ".part")
             val received = fs.metadataOrNull(partial)?.size ?: 0L
             val needed = (rom.size - received).coerceAtLeast(0)
@@ -187,7 +202,7 @@ class DownloadManager(
                     }
                 }
                 onProgress(1f)
-                // Une ancienne version du fichier, sous un autre nom, ne sert plus.
+                // An old version of the file, under another name, is no longer needed.
                 fs.list(dir).filter { it != target && !it.name.endsWith(".part") }.forEach { fs.deleteRecursively(it) }
                 db.roms().upsert(
                     LocalRomEntity(
@@ -213,7 +228,7 @@ class DownloadManager(
         }
     }
 
-    /** Installe le BIOS de la console dans le dossier système (une seule fois par version). */
+    /** Installs the console's BIOS in the system folder (once per version). */
     private val biosLock = Mutex()
 
     suspend fun ensureBios(console: String, bios: BiosInfo) = withContext(Dispatchers.IO) {
@@ -233,7 +248,7 @@ class DownloadManager(
         fs.exists(marker) && fs.read(marker) { readUtf8() } == bios.sha256
     }
 
-    /** Supprime la ROM de l’appareil ; ses sauvegardes restent, ici et sur le serveur. */
+    /** Deletes the ROM from the device; its saves stay, here and on the server. */
     suspend fun delete(playGameId: String) = withContext(Dispatchers.IO) {
         cancel(playGameId)
         val rom = db.roms().find(playGameId)
@@ -262,18 +277,33 @@ class DownloadManager(
         return cleaned.ifEmpty { "game.$extension" }
     }
 
-    private fun message(error: Exception): String = when (error) {
-        is DownloadWaiting -> error.message!!
-        is NotEnoughSpace -> error.message!!
-        is ApiException.Offline -> "Connexion perdue. Le téléchargement reprendra là où il s’est arrêté."
-        is ApiException -> error.message ?: "Téléchargement impossible."
-        is CorruptedDownloadException -> error.message!!
-        is RomChangedException -> error.message!!
-        else -> "Téléchargement impossible. Réessayez."
+    private fun failed(error: Exception): DownloadState.Failed {
+        val retryable = error is ApiException.Offline || error is ApiException.Maintenance || error is DownloadWaiting
+        return when (error) {
+            is DownloadWaiting -> DownloadState.Failed(error.message.orEmpty(), retryable)
+
+            is NotEnoughSpace -> DownloadState.Failed("Not enough free space.", retryable, DownloadFailure.NotEnoughSpace(error.needed))
+
+            is GameNotOnServer -> DownloadState.Failed("The game is not on the server.", retryable, DownloadFailure.NotOnServer)
+
+            is ApiException.Offline -> DownloadState.Failed("Connection lost.", retryable, DownloadFailure.ConnectionLost)
+
+            is ApiException -> error.message?.let { DownloadState.Failed(it, retryable) }
+                ?: DownloadState.Failed("The download failed.", retryable, DownloadFailure.Generic)
+
+            is CorruptedDownloadException -> DownloadState.Failed("The download arrived damaged.", retryable, DownloadFailure.Corrupted)
+
+            is RomChangedException -> DownloadState.Failed("The game changed on the server.", retryable, DownloadFailure.RomChanged)
+
+            else -> DownloadState.Failed("The download failed.", retryable, DownloadFailure.Generic)
+        }
     }
 }
 
-class NotEnoughSpace(needed: Long) :
-    Exception("Pas assez d’espace libre (${ovh.verbois.retrohub.core.formatBytes(needed)} nécessaires). Supprimez un jeu téléchargé.")
+/** Not enough free space for a download; [needed] bytes are missing. */
+class NotEnoughSpace(val needed: Long) : Exception("Not enough free space: $needed bytes needed.")
+
+/** The game has no file on the server yet. */
+private class GameNotOnServer : Exception("The game is not installed on the server yet.")
 
 private class DownloadWaiting(message: String) : Exception(message)

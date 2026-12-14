@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_download_waiting_wifi">Téléchargement en attente du Wi-Fi. Pour télécharger en données mobiles : Paramètres → Téléchargements et stockage.</string>
+    <string name="app_conflict_title">Une sauvegarde attend votre choix</string>
+    <string name="app_conflict_text">Elle a avancé sur ce téléphone et ailleurs. Touchez cette notification pour choisir la version à garder.</string>
+</resources>

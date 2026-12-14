@@ -34,7 +34,7 @@ class ModFiles(private val fs: FileSystem, private val root: Path, private val d
         val needed = artifacts.filterNot(::installed)
         val required = needed.sumOf { it.size + it.files.sumOf { f -> f.size } } + artifacts.sumOf { it.files.sumOf { f -> f.size } }
         if (required > 0 && freeBytes(root)?.let { it < required + 64L * 1024 * 1024 } == true) {
-            throw ModProblem("Libérez de l’espace sur cet appareil, puis réessayez l’installation.")
+            throw ModProblem(ModReason.LOW_SPACE)
         }
         val total = needed.sumOf { it.size }
         var received = 0L
@@ -42,7 +42,7 @@ class ModFiles(private val fs: FileSystem, private val root: Path, private val d
             currentCoroutineContext().ensureActive()
             if (installed(artifact)) continue
             val cached = cachedObject(artifact)
-            if (!online && !cached) throw ModProblem("Connectez-vous pour terminer l’installation des mods.")
+            if (!online && !cached) throw ModProblem(ModReason.NEEDS_NETWORK)
             val zip = if (cached) {
                 objectPath(artifact.sha256)
             } else {
@@ -74,12 +74,12 @@ class ModFiles(private val fs: FileSystem, private val root: Path, private val d
             val actual = mutableSetOf<String>()
             for (path in archive.listRecursively("/".toPath())) {
                 currentCoroutineContext().ensureActive()
-                if (++entries > ModPlanner.MAX_FILES * 2) throw ModProblem("L’archive du mod contient trop de fichiers.")
+                if (++entries > ModPlanner.MAX_FILES * 2) throw ModProblem(ModReason.ARCHIVE_TOO_MANY_FILES)
                 val metadata = archive.metadata(path)
                 require(metadata.symlinkTarget == null)
                 if (metadata.isDirectory) continue
                 val name = path.toString().removePrefix("/")
-                val entry = expected[name] ?: throw ModProblem("L’archive du mod ne correspond pas à sa description.")
+                val entry = expected[name] ?: throw ModProblem(ModReason.ARCHIVE_MISMATCH)
                 require(metadata.isRegularFile && metadata.size == entry.size && actual.add(name))
                 val target = staging / name
                 fs.createDirectories(target.parent!!)
@@ -132,7 +132,7 @@ class ModFiles(private val fs: FileSystem, private val root: Path, private val d
                 val descriptor = descriptors.getValue(entry.artifact).getValue(entry.source)
                 if (!fs.exists(source) || fs.metadata(source).size != descriptor.size || !fs.sha256(source).equals(descriptor.sha256, true)) {
                     fs.delete(filesPath(entry.artifact) / ".complete", mustExist = false)
-                    throw ModProblem("Un mod doit être réparé. Ouvrez Mods et réinstallez le profil.")
+                    throw ModProblem(ModReason.NEEDS_REPAIR)
                 }
                 val target = staging / entry.destination
                 fs.createDirectories(target.parent!!)

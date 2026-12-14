@@ -67,7 +67,7 @@ class ReportsTest {
         }
     }
 
-    @Test fun unsupportedOrOtherAccountReportsCannotBeApproved() {
+    @Test fun unsupportedOrOtherAccountReportsCannotBeApproved() = runTest {
         val api = TestApi()
         try {
             val capture = Capture(report())

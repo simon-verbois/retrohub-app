@@ -73,7 +73,7 @@ private sealed interface Hit {
     data class StickKey(val button: StickButton) : Hit
 }
 
-/** Zones touchables enregistrées par chaque commande, en coordonnées de la racine. */
+/** Touchable regions registered by each control, in root coordinates. */
 private class Regions {
     val items = mutableMapOf<String, Pair<Rect, Hit>>()
 
@@ -81,13 +81,13 @@ private class Regions {
         items[id] = coordinates.boundsInRoot() to hit
     }
 
-    /** Le plus proche des boutons sous le doigt (zones un peu élargies pour pardonner). */
+    /** The closest button under the finger (regions are slightly enlarged to be forgiving). */
     fun hit(point: Offset, slop: Float): Pair<Rect, Hit>? = items.values
         .filter { (rect, _) -> rect.inflate(slop).contains(point) }
         .minByOrNull { (rect, _) -> (rect.center - point).getDistanceSquared() }
 }
 
-/** État affiché des commandes : boutons enfoncés, croix et stick. */
+/** Displayed state of the controls: pressed buttons, d-pad and stick. */
 private class Pressed {
     var keys by mutableStateOf(emptySet<PadKey>())
     var stick by mutableStateOf(Offset.Zero)
@@ -96,9 +96,9 @@ private class Pressed {
 }
 
 /**
- * Commandes tactiles d’une console. Un seul gestionnaire suit tous les doigts : on glisse d’un
- * bouton à l’autre, on appuie sur plusieurs à la fois ; un doigt posé hors des commandes touche
- * l’image (écran tactile de la DS).
+ * A console's touch controls. A single handler follows every finger: you slide from one
+ * button to the next, press several at once; a finger put outside the controls touches
+ * the image (the DS touch screen).
  */
 @Composable
 fun TouchControls(
@@ -111,13 +111,13 @@ fun TouchControls(
     onScreenTouch: (Offset?) -> Unit,
     onHaptic: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Bas de l’image du jeu (0..1) : en portrait, les commandes occupent tout l’espace dessous. */
+    /** Bottom of the game image (0..1): in portrait, the controls take all the space below. */
     gameBottom: Float = 0.58f,
-    /** Bord gauche de l’image du jeu (0..1), pour les marges latérales de la DS côte à côte. */
+    /** Left edge of the game image (0..1), for the side margins of the side-by-side DS. */
     gameLeft: Float = 0.2f,
-    /** Déplacements et tailles choisis par le joueur, par groupe de commandes. */
+    /** Positions and sizes chosen by the player, per control group. */
     layout: Map<String, ControlPlacement> = emptyMap(),
-    /** Mode édition : on déplace (un doigt) et on redimensionne (deux doigts) les groupes. */
+    /** Edit mode: groups are moved (one finger) and resized (two fingers). */
     editing: Boolean = false,
     onLayout: (String, ControlPlacement) -> Unit = { _, _ -> },
     physicalInput: ovh.verbois.retrohub.game.ControllerInput? = null,
@@ -255,7 +255,7 @@ fun TouchControls(
         val side = if (landscape) maxWidth * gameLeft else maxWidth
         val controlsHeight = if (landscape) maxHeight else maxHeight * (1f - gameBottom)
         val band = maxHeight * (1f - gameBottom)
-        // DS côte à côte : les commandes tiennent dans la bande sous les écrans.
+        // Side-by-side DS: the controls fit in the strip under the screens.
         val unit = when (placement) {
             ControlsPlacement.BOTTOM_CORNERS -> minOf(baseUnit, (band - 12.dp) / 2.95f)
             ControlsPlacement.SIDES -> minOf(baseUnit, (side - 12.dp) / 2.95f, (maxHeight - 112.dp) / 3.7f)
@@ -456,7 +456,7 @@ fun TouchControls(
     }
 }
 
-/** Directions de la croix : 8 directions, zone morte au centre. */
+/** D-pad directions: 8 directions, dead zone in the center. */
 internal fun dpadKeys(v: Offset): Set<PadKey> {
     val length = hypot(v.x, v.y)
     if (length < 0.22f) return emptySet()

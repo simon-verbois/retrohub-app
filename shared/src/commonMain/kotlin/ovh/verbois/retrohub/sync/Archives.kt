@@ -3,13 +3,13 @@ package ovh.verbois.retrohub.sync
 import okio.FileSystem
 import okio.Path
 
-/** Extrait l’archive [zip] dans [destination] ; refuse les chemins qui sortiraient du dossier. */
+/** Extracts the [zip] archive into [destination]; refuses paths that would escape the folder. */
 expect fun unzip(fs: FileSystem, zip: Path, destination: Path)
 
-/** Écrit un ZIP « à plat » contenant [files] (sauvegardes GCI de la GameCube). */
+/** Writes a flat ZIP containing [files] (GameCube GCI saves). */
 expect fun zipFlat(fs: FileSystem, files: List<Path>, destination: Path)
 
-/** Noms des fichiers d’une archive, sans l’extraire. */
+/** File names of an archive, without extracting it. */
 expect fun zipEntries(fs: FileSystem, zip: Path): List<String>
 
 internal fun safeEntryName(name: String): String? {

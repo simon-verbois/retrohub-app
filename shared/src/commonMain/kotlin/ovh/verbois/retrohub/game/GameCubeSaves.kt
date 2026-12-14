@@ -9,14 +9,14 @@ import ovh.verbois.retrohub.sync.zipEntries
 import ovh.verbois.retrohub.sync.zipFlat
 
 /**
- * Sauvegardes GameCube (docs/native-api.md, « Format des sauvegardes », gci_zip) : Dolphin range
- * chaque sauvegarde dans un fichier .gci du dossier « Card A ». On n’échange avec le serveur que
- * les fichiers de ce jeu (même code jeu), dans un ZIP à plat, sans toucher aux autres jeux.
+ * GameCube saves (docs/native-api.md, "Save format", gci_zip): Dolphin stores
+ * each save in a .gci file of the "Card A" folder. Only this game's files (same game code)
+ * are exchanged with the server, in a flat ZIP, without touching the other games.
  */
 object GameCubeSaves {
     private val REGIONS = listOf("EUR", "USA", "JAP")
 
-    /** Code jeu sur 4 caractères (« GALE »), lu dans l’en-tête du disque ou du conteneur. */
+    /** 4-character game code ("GALE"), read from the disc or container header. */
     fun gameCode(fs: FileSystem, rom: Path): String? {
         val header = fs.source(rom).buffer().use { source -> ByteArray(0x8010).also { buffer -> readFully(source, buffer) } }
         val offset =
@@ -29,7 +29,7 @@ object GameCubeSaves {
         return code.takeIf { it.length == 4 && it.all { c -> c.isLetterOrDigit() } }
     }
 
-    /** Région du dossier de cartes mémoire de Dolphin, d’après la 4ᵉ lettre du code jeu. */
+    /** Region of Dolphin's memory card folder, from the 4th letter of the game code. */
     fun region(code: String): String = when (code.getOrNull(3)) {
         'E' -> "USA"
         'J' -> "JAP"
@@ -38,7 +38,7 @@ object GameCubeSaves {
 
     fun cardDir(userDir: Path, region: String): Path = userDir / "GC" / region / "Card A"
 
-    /** Remet les fichiers .gci de ce jeu (ZIP du serveur ou de l’appareil) dans le dossier de cartes. */
+    /** Puts this game's .gci files (ZIP from the server or the device) back in the card folder. */
     fun install(fs: FileSystem, zip: Path, userDir: Path, code: String) {
         if (!fs.exists(zip)) return
         val card = cardDir(userDir, region(code))
@@ -51,7 +51,7 @@ object GameCubeSaves {
         fs.deleteRecursively(staging)
     }
 
-    /** ZIP des .gci de ce jeu, ou false s’il n’y en a pas encore. */
+    /** ZIP of this game's .gci files, or false if there are none yet. */
     fun export(fs: FileSystem, userDir: Path, code: String, destination: Path): Boolean {
         val files = mine(fs, userDir, code)
         if (files.isEmpty()) return false
@@ -63,7 +63,7 @@ object GameCubeSaves {
 
     fun entries(fs: FileSystem, zip: Path): List<String> = zipEntries(fs, zip)
 
-    /** Fichiers .gci dont l’en-tête porte le code de ce jeu (4 premiers octets). */
+    /** .gci files whose header carries this game's code (first 4 bytes). */
     private fun mine(fs: FileSystem, userDir: Path, code: String): List<Path> = REGIONS.map { cardDir(userDir, it) }.filter { fs.exists(it) }.flatMap { dir ->
         fs.list(dir).filter { it.name.endsWith(".gci", ignoreCase = true) }.filter { file ->
             fs.source(file).buffer().use { it.readUtf8(4) } == code

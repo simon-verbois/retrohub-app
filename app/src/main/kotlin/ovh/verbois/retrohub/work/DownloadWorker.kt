@@ -22,8 +22,8 @@ import ovh.verbois.retrohub.platform.Notifications
 import java.util.concurrent.TimeUnit
 
 /**
- * Téléchargement d’un jeu en tâche de premier plan : il continue application fermée, avec sa
- * barre de progression dans les notifications, puis annonce que le jeu est prêt.
+ * Downloads a game as a foreground task: it continues with the app closed, with its progress bar in
+ * the notifications, then announces that the game is ready.
  */
 class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     private val playGameId get() = inputData.getString(KEY_ID).orEmpty()
@@ -45,7 +45,14 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     runCatching { setForegroundAsync(foreground(fraction)) }
                 }
             }
-        if (ok) Notifications.show(applicationContext, notificationId, "« $title » est prêt", "Le jeu est sur le téléphone : il se joue même sans connexion.")
+        if (ok) {
+            Notifications.show(
+                applicationContext,
+                notificationId,
+                applicationContext.getString(R.string.app_download_ready_title, title),
+                applicationContext.getString(R.string.app_download_ready_text),
+            )
+        }
         if (!ok && (container.downloads.states.value[playGameId] as? DownloadState.Failed)?.retryable == true) return Result.retry()
         return Result.success()
     }
@@ -55,7 +62,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             NotificationCompat
                 .Builder(applicationContext, Notifications.CHANNEL_DOWNLOADS)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("Téléchargement de « $title »")
+                .setContentTitle(applicationContext.getString(R.string.app_download_progress, title))
                 .setProgress(100, (fraction * 100).toInt(), fraction <= 0f)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

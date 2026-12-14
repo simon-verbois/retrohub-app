@@ -2,6 +2,7 @@ package ovh.verbois.retrohub.sync
 
 import okio.FileSystem
 import okio.Path
+import org.jetbrains.compose.resources.getString
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.LibraryGame
 import ovh.verbois.retrohub.api.LibraryManifest
@@ -11,8 +12,9 @@ import ovh.verbois.retrohub.api.withModProgressions
 import ovh.verbois.retrohub.core.AppClock
 import ovh.verbois.retrohub.core.sha256
 import ovh.verbois.retrohub.data.LocalSave
+import ovh.verbois.retrohub.resources.*
 
-/** Où sont rangées les sauvegardes et comment les retrouver. Implémenté sur Room, simulé en test. */
+/** Where saves are kept and how to find them. Implemented on Room, faked in tests. */
 interface SaveStore {
     val fs: FileSystem
 
@@ -40,10 +42,10 @@ interface SaveStore {
 
     suspend fun put(save: LocalSave)
 
-    /** Copie locale de l’emplacement (ce que le cœur charge). */
+    /** Local copy of the slot (what the core loads). */
     fun file(gameId: String, kind: String, slot: Int): Path
 
-    /** Version du serveur gardée à côté pendant un conflit. */
+    /** The server's version kept alongside during a conflict. */
     fun conflictFile(gameId: String, kind: String, slot: Int): Path
 }
 
@@ -56,21 +58,21 @@ sealed interface PushResult {
 
     data object Conflict : PushResult
 
-    /** Refus définitif pour cette copie (trop grosse, ROM changée…) : elle reste sur l’appareil. */
+    /** Permanent refusal for this copy (too large, ROM changed...): it stays on the device. */
     data class Kept(val reason: String) : PushResult
 }
 
 /**
- * Synchronisation des sauvegardes (docs/native-api.md, « Synchronisation des sauvegardes ») :
- * révision de base par emplacement, envoi avec If-Match, conflit sans jamais rien écraser,
- * changement de save_epoch traité comme une restauration du serveur.
+ * Save synchronization (docs/native-api.md, "Save synchronization"): a base revision per slot,
+ * uploads with If-Match, conflicts that never overwrite anything, and a changed save_epoch treated
+ * as a server restore.
  */
 class SaveSync(private val api: RetroHubApi, private val store: SaveStore, private val clock: AppClock = AppClock.System) {
     private val fs get() = store.fs
 
     /**
-     * Avant de lancer un jeu : récupère les révisions plus récentes que la base, ou détecte
-     * un conflit si la copie locale a aussi changé. Renvoie les emplacements en conflit.
+     * Before launching a game: fetches revisions newer than the base, or detects a conflict
+     * when the local copy changed too. Returns the slots in conflict.
      */
     suspend fun pull(game: LibraryGame): List<LocalSave> {
         store.prepareGame(game.playGameId, game.console)
@@ -92,7 +94,7 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
         return when {
             local == null || !local.changedLocally -> adopt(game.console, remote, local)
 
-            // Même contenu des deux côtés : pas de conflit, la base avance simplement.
+            // Same content on both sides: no conflict, the base just moves forward.
             local.localSha.equals(remote.sha256, ignoreCase = true) && local.modFingerprint == remote.modFingerprint -> {
                 local.copy(baseRevision = remote.revision, baseSha = remote.sha256, conflictRevision = null).also { store.put(it) }
             }
@@ -101,7 +103,7 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
         }
     }
 
-    /** Remplace la copie locale (inchangée) par la révision du serveur. */
+    /** Replaces the (unchanged) local copy with the server's revision. */
     private suspend fun adopt(console: String, remote: RemoteSave, local: LocalSave?): LocalSave {
         val target = store.file(remote.gameId.ifEmpty { local!!.gameId }, remote.kind, remote.slot)
         target.parent?.let { fs.createDirectories(it) }
@@ -127,7 +129,7 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
         return save
     }
 
-    /** Garde la copie locale, télécharge celle du serveur à côté, et attend le choix du joueur. */
+    /** Keeps the local copy, downloads the server's alongside, and waits for the player's choice. */
     private suspend fun keepConflict(local: LocalSave, remote: RemoteSave): LocalSave {
         val target = store.conflictFile(local)
         target.parent?.let { fs.createDirectories(it) }
@@ -148,7 +150,7 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
         return save
     }
 
-    /** Enregistre une sauvegarde faite sur l’appareil (après une partie, hors ligne compris). */
+    /** Records a save made on the device (after a game, offline included). */
     suspend fun recordLocal(
         gameId: String,
         console: String,
@@ -184,7 +186,7 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
         return save
     }
 
-    /** Envoie une copie modifiée localement ; un conflit est préparé pour le joueur. */
+    /** Uploads a locally modified copy; a conflict is prepared for the player. */
     suspend fun push(save: LocalSave, saveEpoch: String): PushResult {
         if (!save.pendingUpload) return PushResult.Uploaded
         val file = store.file(save)
@@ -207,7 +209,7 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
                     fs,
                     file,
                 )
-            // La copie a pu changer pendant l’envoi : la base devient ce qui a été envoyé.
+            // The copy may have changed during the upload: the base becomes what was sent.
             val current = store.find(save.gameId, save.kind, save.slot) ?: save
             store.put(
                 current.copy(
@@ -236,7 +238,7 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
     private suspend fun onConflict(save: LocalSave, currentRevision: Int): PushResult {
         val remote = api.saveVersions(save.gameId, save.kind, save.slot).firstOrNull { it.revision == currentRevision }
         if (remote != null && remote.sha256.equals(save.localSha, ignoreCase = true) && remote.modFingerprint == save.modFingerprint) {
-            // Même contenu déjà sur le serveur (envoyé depuis ailleurs) : la base avance, rien à choisir.
+            // Same content already on the server (sent from elsewhere): the base moves forward, nothing to choose.
             store.put(save.copy(baseRevision = currentRevision, baseSha = remote.sha256))
             return PushResult.Uploaded
         }
@@ -246,7 +248,7 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
         return PushResult.Conflict
     }
 
-    /** Le joueur garde sa copie : elle est renvoyée par-dessus la révision du serveur. */
+    /** The player keeps their copy: it is sent again over the server's revision. */
     suspend fun keepLocal(save: LocalSave, saveEpoch: String): PushResult {
         val revision = save.conflictRevision ?: return push(save, saveEpoch)
         val cleared = save.copy(baseRevision = revision, baseSha = save.conflictSha, conflictRevision = null)
@@ -257,8 +259,8 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
     }
 
     /**
-     * Restaurer une ancienne version : elle devient la copie locale puis une nouvelle révision du
-     * serveur (l’historique garde toutes les versions, rien n’est perdu).
+     * Restores an old version: it becomes the local copy, then a new server revision (the history
+     * keeps every version, nothing is lost).
      */
     suspend fun restore(gameId: String, console: String, version: RemoteSave, saveEpoch: String): PushResult {
         store.prepareGame(gameId, console)
@@ -285,7 +287,7 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
         return push(save, saveEpoch)
     }
 
-    /** Le joueur garde la version du serveur : elle remplace la copie locale. */
+    /** The player keeps the server's version: it replaces the local copy. */
     suspend fun keepServer(save: LocalSave) {
         val revision = save.conflictRevision ?: return
         val conflictCopy = store.conflictFile(save)
@@ -307,9 +309,9 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
     }
 
     /**
-     * Le serveur a été restauré (save_epoch différent) : les révisions repartent d’ailleurs.
-     * Une copie modifiée localement devient un conflit avec la version restaurée ; une copie
-     * inchangée prend la version restaurée, ou repart de zéro pour être renvoyée.
+     * The server was restored (different save_epoch): revisions restart from elsewhere. A locally
+     * modified copy becomes a conflict with the restored version; an unchanged copy takes the
+     * restored version, or starts over to be uploaded again.
      */
     suspend fun onServerRestored(manifest: LibraryManifest) {
         val games = manifest.games.flatMap { it.withModProgressions() }
@@ -346,7 +348,7 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
             block()
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
-            throw ApiException.Http(409, "Les données locales sont conservées. Vérifiez l’espace libre puis réessayez la synchronisation.")
+            throw ApiException.Http(409, getString(Res.string.sync_local_kept))
         }
     }
 
@@ -362,7 +364,7 @@ class SaveSync(private val api: RetroHubApi, private val store: SaveStore, priva
     )
 
     companion object {
-        /** Une sauvegarde envoyée depuis le navigateur n’a pas d’appareil. */
+        /** A save uploaded from the browser has no device. */
         const val WEB_DEVICE = "le web"
     }
 }

@@ -15,7 +15,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Contrat de l’API native contre MockWebServer, avec les réponses de docs/native-api.md. */
+/** Native API contract against MockWebServer, with the responses of docs/native-api.md. */
 class ApiContractTest {
     private val t = TestApi()
 
@@ -34,6 +34,37 @@ class ApiContractTest {
     }
 
     @Test
+    fun everyRequestCarriesTheInterfaceLanguage() = runTest {
+        t.enqueue(json(STATUS))
+        t.api.status(t.session.server!!)
+        assertEquals("en", t.take().headers["Accept-Language"])
+        t.language = "de"
+        t.enqueue(status(304, "ETag" to "\"abc\""))
+        t.api.library("\"abc\"")
+        assertEquals("de", t.take().headers["Accept-Language"])
+        t.language = "pt"
+        t.enqueue(json("[]"))
+        t.api.devices()
+        assertEquals("pt", t.take().headers["Accept-Language"])
+    }
+
+    @Test
+    fun theLanguageSentIsOneTheAppIsTranslatedInto() {
+        val languages = SUPPORTED_UI_LANGUAGES
+        assertEquals(listOf("en", "fr", "de", "es", "it", "nl", "pt"), languages)
+        // The test JVM runs in English; an untranslated phone language would be reported as English too.
+        assertEquals("en", uiLanguageCode())
+    }
+
+    @Test
+    fun appTextsFallBackToTheInterfaceLanguage() = runTest {
+        t.enqueue(json("""{"detail": {"unexpected": 1}}""", 404))
+        assertEquals("Not found on the server.", assertFailsWith<ApiException.Http> { t.api.library(null) }.message)
+        t.enqueue(json("{}", 429))
+        assertEquals("Too many attempts. Try again in a minute.", assertFailsWith<ApiException.Http> { t.api.library(null) }.message)
+    }
+
+    @Test
     fun unknownApiVersionIsRefused() = runTest {
         t.enqueue(json(STATUS.replace("\"api_version\": 1", "\"api_version\": 2")))
         assertFailsWith<ApiException.UnsupportedServer> { t.api.status(t.session.server!!) }
@@ -41,7 +72,7 @@ class ApiContractTest {
 
     @Test
     fun aWebsiteThatIsNotRetroHubIsRefused() = runTest {
-        t.enqueue(status(200).newBuilder().body("<html>Bonjour</html>").build())
+        t.enqueue(status(200).newBuilder().body("<html>Hello</html>").build())
         assertFailsWith<ApiException.UnsupportedServer> { t.api.status(t.session.server!!) }
     }
 
@@ -63,24 +94,24 @@ class ApiContractTest {
 
     @Test
     fun invalidPairingCodeIsA400WithTheServerMessage() = runTest {
-        t.enqueue(json("""{"detail": "Ce code n’est plus valable. Affichez un nouveau code dans Compte → Appareils."}""", 400))
+        t.enqueue(json("""{"detail": "This code is no longer valid. Show a new code in Account → Devices."}""", 400))
         val error = assertFailsWith<ApiException.Http> { t.api.pair(t.session.server!!, PairRequest("x", "P", "android")) }
         assertEquals(400, error.status)
-        assertTrue(error.message!!.contains("nouveau code"))
+        assertTrue(error.message!!.contains("new code"))
     }
 
     @Test
     fun wrongPasswordDoesNotForgetAnyToken() = runTest {
-        t.enqueue(json("""{"detail": "Nom de compte ou mot de passe incorrect"}""", 401))
+        t.enqueue(json("""{"detail": "Wrong account name or password"}""", 401))
         assertFailsWith<ApiException.Unauthorized> { t.api.login(t.session.server!!, TokenRequest("a", "b", "P", "android")) }
         assertNull(t.session.unauthorized)
     }
 
     @Test
     fun revokedTokenIsForgotten() = runTest {
-        t.enqueue(json("""{"detail": "Cet appareil n’est plus connecté. Reliez-le de nouveau à votre compte."}""", 401))
+        t.enqueue(json("""{"detail": "This device is no longer connected. Link it to your account again."}""", 401))
         assertFailsWith<ApiException.Unauthorized> { t.api.library(null) }
-        assertEquals("Cet appareil n’est plus connecté. Reliez-le de nouveau à votre compte.", t.session.unauthorized)
+        assertEquals("This device is no longer connected. Link it to your account again.", t.session.unauthorized)
         assertEquals("Bearer device-token", t.take().headers["Authorization"])
     }
 
@@ -128,7 +159,7 @@ class ApiContractTest {
     fun saveUploadSendsEveryHeaderAndConflictCarriesTheRevision() = runTest {
         t.enqueue(
             json(
-                """{"detail": {"message": "Une progression plus récente existe. Votre copie locale est conservée.", "current_revision": 7}}""",
+                """{"detail": {"message": "A more recent progress exists. Your local copy is kept.", "current_revision": 7}}""",
                 409,
             ),
         )
@@ -154,7 +185,7 @@ class ApiContractTest {
 
     @Test
     fun corruptedUploadIsSentAgainOnce() = runTest {
-        t.enqueue(json("""{"detail": "Le contenu reçu ne correspond pas."}""", 400))
+        t.enqueue(json("""{"detail": "The received content does not match."}""", 400))
         t.enqueue(json("""{"kind": "sram", "slot": 0, "revision": 4, "sha256": "x"}"""))
         val fs = FakeFileSystem()
         val file = "/s.bin".toPath()
@@ -167,7 +198,7 @@ class ApiContractTest {
     @Test
     fun downloadedSaveIsCheckedAgainstContentSha() = runTest {
         val good = "progress".encodeToByteArray()
-        t.enqueue(ovh.verbois.retrohub.bytes("abîmé".encodeToByteArray(), 200, "X-Content-SHA256" to sha256(good), "ETag" to "\"5\""))
+        t.enqueue(ovh.verbois.retrohub.bytes("damaged".encodeToByteArray(), 200, "X-Content-SHA256" to sha256(good), "ETag" to "\"5\""))
         t.enqueue(
             ovh.verbois.retrohub.bytes(good, 200, "X-Content-SHA256" to sha256(good), "ETag" to "\"5\"", "X-Save-Core" to "fceumm"),
         )

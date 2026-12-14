@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launch_unsupported_console">Diese Konsole lässt sich in der App noch nicht spielen.</string>
+    <string name="launch_core_missing">Der Emulator für %1$s fehlt in dieser Version der App. Installiere die neueste Version.</string>
+    <string name="launch_data_kept_free_space">Deine Daten bleiben erhalten. Schaffe Speicherplatz und starte das Spiel erneut.</string>
+    <string name="launch_bios_needs_internet">Verbinde dich einmal mit dem Internet, um die Dateien für %1$s zu installieren.</string>
+    <string name="launch_bios_failed">Die Dateien für %1$s konnten nicht installiert werden. Versuche es gleich noch einmal.</string>
+    <string name="launch_emulator_incomplete">Der Emulator ist unvollständig. Installiere die neueste Version der App.</string>
+    <string name="launch_files_failed">Die Dateien oder der Spielstand dieser Konsole lassen sich nicht vorbereiten. Synchronisiere die Bibliothek und prüfe ihre Ressourcen in den Servereinstellungen.</string>
+    <string name="launch_disc_failed">Das Spielabbild lässt sich nicht vorbereiten. Wähle eine andere Version im Katalog oder lade es erneut herunter.</string>
+    <string name="launch_save_other_version">Dein Spielstand stammt aus einer anderen Version des Spiels: Er bleibt erhalten. Aktualisiere das Spiel auf seiner Seite, um ihn wiederzufinden.</string>
+    <string name="launch_update_available">Es ist eine neue Version des Spiels verfügbar. Dein Fortschritt bleibt auf diesem Handy, bis das Spiel aktualisiert ist.</string>
+    <string name="launch_battery_saver">Akku schwach: Energiesparmodus für dieses Spiel.</string>
+    <string name="launch_account_changed">Das Konto hat sich geändert. Öffne das Spiel erneut über deine Bibliothek.</string>
+    <string name="launch_ps2_resources_missing">Importiere das BIOS und die PS2-Ressourcen in den Einstellungen deines Servers und synchronisiere dann die Bibliothek.</string>
+    <string name="launch_resources_need_connection">Stelle eine Verbindung her, um die Dateien dieser Konsole zu installieren.</string>
+    <string name="session_resumed">Letztes Spiel fortgesetzt</string>
+    <string name="session_restart_failed">Das Spiel konnte nicht neu starten. Beende die Partie und starte sie erneut.</string>
+    <string name="session_cannot_save_now">Dieser Emulator kann gerade nicht speichern. Versuche es gleich noch einmal.</string>
+    <string name="session_saved_slot">Spiel in Slot %1$d gespeichert</string>
+    <string name="session_restore_mods">Stelle die Mods dieses Spielstands wieder her, bevor du ihn lädst.</string>
+    <string name="session_other_emulator">Dieser Spielstand stammt von einem anderen Emulator (%1$s) und lässt sich hier nicht laden.</string>
+    <string name="session_other_emulator_version">Dieser Spielstand nutzt eine andere Version des Emulators. Dein Spielstand im Spiel bleibt verfügbar.</string>
+    <string name="session_other_game_version">Dieser Spielstand stammt aus einer anderen Version des Spiels. Aktualisiere das Spiel, um ihn wiederzufinden.</string>
+    <string name="session_slot_loaded">Slot %1$d geladen</string>
+    <string name="session_load_failed">Dieser Spielstand lässt sich mit dieser Version des Spiels nicht laden.</string>
+    <string name="session_copy_failed">Der Spielstand konnte nicht kopiert werden. Prüfe den freien Speicherplatz und speichere dann über das Spielmenü.</string>
+</resources>

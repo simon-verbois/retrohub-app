@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_invalid_address">Adresse invalide. Exemple : retrohub.mondomaine.fr</string>
+    <string name="account_update_server_avatar">Mettez le serveur à jour pour choisir une photo de profil.</string>
+    <string name="account_reopen_settings">Rouvrez les réglages de votre compte.</string>
+</resources>

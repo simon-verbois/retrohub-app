@@ -74,6 +74,7 @@ import ovh.verbois.retrohub.account.AuthState
 import ovh.verbois.retrohub.account.QrCameraException
 import ovh.verbois.retrohub.account.pairingCodeFromQr
 import ovh.verbois.retrohub.api.ApiException
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.resources.Res
 import ovh.verbois.retrohub.resources.action_start
 import ovh.verbois.retrohub.resources.qr_camera_permission
@@ -96,13 +97,13 @@ import ovh.verbois.retrohub.ui.theme.Palette
 
 private enum class Step { WELCOME, SERVER, LOGIN }
 
-/** Mise en forme d’un code d’appairage pendant la saisie : « ABCD-EFGH ». */
+/** Formats a pairing code while it is typed: "ABCD-EFGH". */
 fun formatPairingCode(input: String): String {
     val raw = input.uppercase().filter { it.isLetterOrDigit() }.take(8)
     return if (raw.length > 4) raw.take(4) + "-" + raw.drop(4) else raw
 }
 
-/** Premier lancement et reconnexion : serveur, puis code d’appairage ou mot de passe. */
+/** First launch and reconnection: server, then pairing code or password. */
 @Composable
 fun Onboarding(container: AppContainer, state: AuthState.SignedOut) {
     var step by remember { mutableStateOf(if (state.server != null && state.message != null) Step.LOGIN else Step.WELCOME) }
@@ -214,7 +215,7 @@ private fun Brand(modifier: Modifier, compact: Boolean) {
         Text("RetroHub", style = if (compact) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge)
         if (!compact) {
             Text(
-                "Votre collection rétro dans la poche.\nJouez hors ligne, reprenez sur le web.",
+                stringResource(Res.string.onboarding_tagline),
                 style = MaterialTheme.typography.bodyLarge,
                 color = Palette.TextDim,
                 textAlign = TextAlign.Center,
@@ -285,12 +286,12 @@ fun FieldColors() = OutlinedTextFieldDefaults.colors(
 private fun ServerStep(server: String, onChange: (String) -> Unit, checking: Boolean, error: String?, onContinue: () -> Unit) {
     val focus = remember { FocusRequester() }
     FormCard {
-        Text("Votre serveur", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(Res.string.onboarding_your_server), style = MaterialTheme.typography.headlineMedium)
         if (LocalConsoleStyle.current) {
             ControllerTextField(
                 server,
                 onChange,
-                "Adresse du serveur",
+                stringResource(Res.string.onboarding_server_address),
                 Modifier.fillMaxWidth().focusRequester(focus),
                 icon = Lucide.Globe,
                 keyboardType = KeyboardType.Uri,
@@ -300,7 +301,7 @@ private fun ServerStep(server: String, onChange: (String) -> Unit, checking: Boo
             )
         } else {
             Text(
-                "L’adresse de votre RetroHub, celle que vous ouvrez dans le navigateur.",
+                stringResource(Res.string.onboarding_server_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Palette.TextDim,
             )
@@ -308,8 +309,8 @@ private fun ServerStep(server: String, onChange: (String) -> Unit, checking: Boo
                 server,
                 onChange,
                 Modifier.fillMaxWidth().focusRequester(focus).testTag("server-field"),
-                label = { Text("Adresse du serveur") },
-                placeholder = { Text("retrohub.mondomaine.fr") },
+                label = { Text(stringResource(Res.string.onboarding_server_address)) },
+                placeholder = { Text(stringResource(Res.string.onboarding_server_placeholder)) },
                 leadingIcon = { Icon(Lucide.Globe, null) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
@@ -320,7 +321,7 @@ private fun ServerStep(server: String, onChange: (String) -> Unit, checking: Boo
         }
         error?.let { MessageBanner(it, MessageKind.ERROR, Modifier.fillMaxWidth()) }
         PrimaryButton(
-            "Continuer",
+            stringResource(Res.string.action_continue),
             onContinue,
             Modifier.fillMaxWidth(),
             loading = checking,
@@ -349,6 +350,8 @@ private fun LoginStep(container: AppContainer, server: String, message: String?,
     val focus = remember { FocusRequester() }
     val invalidQr = stringResource(Res.string.qr_invalid)
     val cameraDenied = stringResource(Res.string.qr_camera_permission)
+    val codeExpired = stringResource(Res.string.onboarding_code_expired)
+    val checkServer = stringResource(Res.string.onboarding_check_server)
     fun submit() {
         busy = true
         error = null
@@ -365,11 +368,11 @@ private fun LoginStep(container: AppContainer, server: String, message: String?,
                 container.settings.updateNow { it.copy(deviceName = device) }
                 container.afterSignIn()
             } catch (e: ApiException.Http) {
-                error = if (e.status == 400 && withCode) "Ce code n’est plus valable. Affichez un nouveau code sur le web." else e.message
+                error = if (e.status == 400 && withCode) codeExpired else e.message
             } catch (e: ApiException) {
                 error = e.message
             } catch (e: IllegalStateException) {
-                error = "Vérifiez d’abord l’adresse du serveur."
+                error = checkServer
                 onChangeServer()
             } finally {
                 busy = false
@@ -381,20 +384,20 @@ private fun LoginStep(container: AppContainer, server: String, message: String?,
     FormCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Relier ce téléphone", style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(Res.string.onboarding_link_phone), style = MaterialTheme.typography.headlineMedium)
                 Text(server, style = MaterialTheme.typography.bodySmall)
             }
-            GlassButton("Changer", onChangeServer, height = 38.dp)
+            GlassButton(stringResource(Res.string.onboarding_change), onChangeServer, height = 38.dp)
         }
         message?.let { MessageBanner(it, MessageKind.WARNING, Modifier.fillMaxWidth()) }
         val console = LocalConsoleStyle.current
         val codeTab = remember { FocusRequester() }
         val passwordTab = remember { FocusRequester() }
-        // Up from the first field always returns to the chosen tab, never to « Changer ».
+        // Up from the first field always returns to the chosen tab, never to "Change".
         val belowTabs = Modifier.focusProperties { up = if (withCode) codeTab else passwordTab }
         val scan: @Composable (Modifier) -> Unit = { modifier ->
             GlassButton(
-                if (console) "Code QR" else stringResource(if (scanning) Res.string.qr_opening else Res.string.qr_scan),
+                if (console) stringResource(Res.string.onboarding_qr_code) else stringResource(if (scanning) Res.string.qr_opening else Res.string.qr_scan),
                 {
                     if (!scanning) {
                         focusManager.clearFocus()
@@ -429,11 +432,11 @@ private fun LoginStep(container: AppContainer, server: String, message: String?,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            FilterChip("Code d’appairage", withCode, {
+            FilterChip(stringResource(Res.string.onboarding_pairing_code), withCode, {
                 withCode = true
                 error = null
             }, Modifier.focusRequester(codeTab))
-            FilterChip("Mot de passe", !withCode, {
+            FilterChip(stringResource(Res.string.onboarding_password), !withCode, {
                 withCode = false
                 error = null
             }, Modifier.focusRequester(passwordTab))
@@ -446,7 +449,7 @@ private fun LoginStep(container: AppContainer, server: String, message: String?,
                 ControllerTextField(
                     code,
                     { codeField = TextFieldValue(formatPairingCode(it)) },
-                    "Code d’appairage",
+                    stringResource(Res.string.onboarding_pairing_code),
                     Modifier.fillMaxWidth().focusRequester(focus).then(belowTabs),
                     icon = Lucide.KeyRound,
                     keyboardType = KeyboardType.Ascii,
@@ -456,19 +459,19 @@ private fun LoginStep(container: AppContainer, server: String, message: String?,
                 )
             } else {
                 Text(
-                    "Sur le web : Paramètres → Applications et appareils → Relier un appareil. Le code est valable 10 minutes.",
+                    stringResource(Res.string.onboarding_pairing_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Palette.TextDim,
                 )
                 OutlinedTextField(
                     codeField,
                     {
-                        // Le tiret s’insère tout seul ; le curseur reste en fin de saisie.
+                        // The dash is inserted automatically; the cursor stays at the end of the input.
                         val formatted = formatPairingCode(it.text)
                         codeField = TextFieldValue(formatted, TextRange(formatted.length))
                     },
                     Modifier.fillMaxWidth().focusRequester(focus).testTag("pairing-code-field"),
-                    label = { Text("Code d’appairage") },
+                    label = { Text(stringResource(Res.string.onboarding_pairing_code)) },
                     placeholder = { Text("ABCD-EFGH") },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
@@ -493,7 +496,7 @@ private fun LoginStep(container: AppContainer, server: String, message: String?,
                 {
                     username = it
                 },
-                "Nom du compte",
+                stringResource(Res.string.onboarding_account_name),
                 Modifier.fillMaxWidth().focusRequester(
                     focus,
                 ).then(belowTabs),
@@ -504,7 +507,7 @@ private fun LoginStep(container: AppContainer, server: String, message: String?,
             ControllerTextField(
                 password,
                 { password = it },
-                "Mot de passe",
+                stringResource(Res.string.onboarding_password),
                 Modifier.fillMaxWidth(),
                 icon = Lucide.KeyRound,
                 password = true,
@@ -516,7 +519,7 @@ private fun LoginStep(container: AppContainer, server: String, message: String?,
                 username,
                 { username = it },
                 Modifier.fillMaxWidth().focusRequester(focus).testTag("username-field"),
-                label = { Text("Nom du compte") },
+                label = { Text(stringResource(Res.string.onboarding_account_name)) },
                 leadingIcon = { Icon(Lucide.User, null) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
@@ -527,7 +530,7 @@ private fun LoginStep(container: AppContainer, server: String, message: String?,
                 password,
                 { password = it },
                 Modifier.fillMaxWidth().testTag("password-field"),
-                label = { Text("Mot de passe") },
+                label = { Text(stringResource(Res.string.onboarding_password)) },
                 leadingIcon = { Icon(Lucide.KeyRound, null) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
@@ -540,22 +543,24 @@ private fun LoginStep(container: AppContainer, server: String, message: String?,
         if (LocalConsoleStyle.current) {
             ControllerTextField(device, {
                 device = it.take(80)
-            }, "Nom de cet appareil", Modifier.fillMaxWidth(), icon = Lucide.Smartphone, tag = "device-name-field")
+            }, stringResource(Res.string.onboarding_device_name), Modifier.fillMaxWidth(), icon = Lucide.Smartphone, tag = "device-name-field")
         } else {
             OutlinedTextField(
                 device,
                 { device = it.take(80) },
                 Modifier.fillMaxWidth().testTag("device-name-field"),
-                label = { Text("Nom de cet appareil") },
+                label = { Text(stringResource(Res.string.onboarding_device_name)) },
                 leadingIcon = { Icon(Lucide.Smartphone, null) },
-                supportingText = { Text("Affiché à côté de vos sauvegardes et dans la liste des appareils.") },
+                supportingText = { Text(stringResource(Res.string.onboarding_device_name_hint)) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 colors = FieldColors(),
             )
         }
         error?.let { MessageBanner(it, MessageKind.ERROR, Modifier.fillMaxWidth()) }
-        PrimaryButton("Relier cet appareil", { submit() }, Modifier.fillMaxWidth(), loading = busy, enabled = ready, icon = Lucide.Link)
+        PrimaryButton(stringResource(Res.string.onboarding_link_device), {
+            submit()
+        }, Modifier.fillMaxWidth(), loading = busy, enabled = ready, icon = Lucide.Link)
     }
     AutoFocus(focus)
 }

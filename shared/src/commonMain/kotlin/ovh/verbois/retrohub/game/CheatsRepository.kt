@@ -3,7 +3,7 @@ package ovh.verbois.retrohub.game
 import kotlinx.serialization.builtins.ListSerializer
 import ovh.verbois.retrohub.data.KeyValueStore
 
-/** Codes de triche par jeu, gardés sur l’appareil. */
+/** Cheat codes per game, kept on the device. */
 class CheatsRepository(private val store: KeyValueStore) {
     suspend fun get(playGameId: String): List<Cheat> = store.get(key(playGameId), ListSerializer(Cheat.serializer())) ?: emptyList()
 

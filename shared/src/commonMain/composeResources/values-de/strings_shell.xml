@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_game_deleted">„%1$s“ wurde von diesem Gerät entfernt. Deine Spielstände bleiben erhalten.</string>
+    <string name="shell_game_locked">Dieses Spiel ist durch den Jugendschutz-Code geschützt.</string>
+    <string name="shell_launch_failed">Das Spiel konnte nicht gestartet werden. Versuche es erneut.</string>
+    <string name="shell_favorites_offline">Favoriten lassen sich nur mit Verbindung zum Server ändern.</string>
+    <string name="shell_favorites_failed">Favoriten konnten nicht geändert werden.</string>
+    <string name="shell_quit_title">RetroHub beenden?</string>
+    <string name="shell_quit_message">Dein Fortschritt bleibt erhalten.</string>
+    <string name="shell_quit_confirm">Beenden</string>
+    <string name="shell_update_title">Update verfügbar</string>
+    <string name="shell_update_message">Version %1$s ist verfügbar.</string>
+    <string name="shell_update_view">Ansehen</string>
+    <string name="shell_update_later">Später</string>
+    <string name="shell_settings_lock_reason">Die Einstellungen sind durch den Jugendschutz-Code geschützt.</string>
+    <string name="shell_settings_title">Einstellungen</string>
+    <string name="shell_settings_locked_title">Einstellungen gesperrt</string>
+    <string name="shell_settings_locked_message">Gib den Jugendschutz-Code ein, um sie zu ändern.</string>
+    <string name="shell_settings_locked_action">Code eingeben</string>
+    <string name="shell_status_signed_out">Abgemeldet</string>
+    <string name="shell_status_unreachable">Server nicht erreichbar</string>
+    <string name="shell_status_error">Synchronisierungsfehler</string>
+    <string name="shell_status_conflict">Ein Spielstand wartet auf deine Auswahl</string>
+    <string name="shell_status_maintenance">Server in Wartung</string>
+    <string name="shell_status_syncing">Synchronisierung läuft</string>
+    <string name="shell_status_pending">Synchronisierung ausstehend</string>
+    <string name="shell_status_synced">Alles ist synchronisiert</string>
+    <string name="shell_battery_phone">Akku des Telefons: %1$d %</string>
+    <string name="shell_battery_phone_charging">Akku des Telefons: %1$d %, wird geladen</string>
+    <string name="shell_battery_controller">Akku von %1$s: %2$d %</string>
+    <string name="shell_battery_controller_charging">Akku von %1$s: %2$d %, wird geladen</string>
+    <string name="shell_search_placeholder">Ein Spiel, eine Konsole…</string>
+    <string name="shell_search_close">Suche schließen</string>
+    <string name="shell_search">Suchen</string>
+    <string name="shell_search_none">Kein Spiel gefunden</string>
+    <string name="shell_downloaded">Heruntergeladen</string>
+</resources>

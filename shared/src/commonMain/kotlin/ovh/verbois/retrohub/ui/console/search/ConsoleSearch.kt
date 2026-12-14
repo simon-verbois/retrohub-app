@@ -42,7 +42,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.emulation.Consoles
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.EmptyState
 import ovh.verbois.retrohub.ui.components.LocalReducedMotion
@@ -78,13 +81,17 @@ private fun SearchContent(controller: UiController) {
     val games by controller.container.library.games.collectAsState()
     var query by remember { mutableStateOf("") }
     val found = remember(games, query) { searchGames(games, query) }
-    // An empty search suggests the games played lately, and only those; other games are not « recent ».
+    // An empty search suggests the games played lately, and only those; other games are not "recent".
     val played = query.isBlank() && found.any { it.lastPlayed != null }
     val results = if (played) found.filter { it.lastPlayed != null } else found
     val field = remember { FocusRequester() }
     val firstResult = remember { FocusRequester() }
     val close = { controller.searching = false }
-    ProvideHints(Hint(Pad.A, "Ouvrir"), Hint(Pad.Y, "Saisir"), Hint(Pad.B, "Fermer") { close() })
+    ProvideHints(
+        Hint(Pad.A, stringResource(Res.string.components_open)),
+        Hint(Pad.Y, stringResource(Res.string.console_search_hint_type)),
+        Hint(Pad.B, stringResource(Res.string.components_close)) { close() },
+    )
     var edit by remember { mutableStateOf(1) }
     Column(
         Modifier.fillMaxSize().testTag("console-search").background(ConsoleColors.Scrim)
@@ -110,7 +117,7 @@ private fun SearchContent(controller: UiController) {
         ConsoleTextField(
             query,
             { query = it.take(120) },
-            "Un jeu, une console…",
+            stringResource(Res.string.shell_search_placeholder),
             Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = PageInset).focusRequester(field),
             icon = Lucide.Search,
             imeAction = ImeAction.Search,
@@ -121,11 +128,10 @@ private fun SearchContent(controller: UiController) {
         )
         Text(
             when {
-                played -> "Joués récemment"
-                query.isBlank() -> "Quelques jeux"
+                played -> stringResource(Res.string.console_search_played)
+                query.isBlank() -> stringResource(Res.string.console_search_some)
                 results.isEmpty() -> ""
-                results.size == 1 -> "1 jeu"
-                else -> "${results.size} jeux"
+                else -> pluralStringResource(Res.plurals.home_games_count, results.size, results.size)
             },
             Modifier.fillMaxWidth().padding(horizontal = PageInset),
             style = MaterialTheme.typography.labelMedium,
@@ -133,7 +139,7 @@ private fun SearchContent(controller: UiController) {
         )
         if (results.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                EmptyState("Aucun jeu ne correspond à « $query ».", color = dim)
+                EmptyState(stringResource(Res.string.console_search_none, query), color = dim)
             }
         } else {
             val grid = rememberLazyGridState()

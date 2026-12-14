@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_download_waiting_wifi">Descarga a la espera de Wi-Fi. Para descargar con datos móviles: Ajustes → Descargas y almacenamiento.</string>
+    <string name="app_conflict_title">Una partida guardada espera tu decisión</string>
+    <string name="app_conflict_text">Ha avanzado en este teléfono y en otro sitio. Toca esta notificación para elegir la versión que quieres conservar.</string>
+</resources>

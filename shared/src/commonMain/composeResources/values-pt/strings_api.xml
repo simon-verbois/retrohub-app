@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="api_unauthorized_link">Vincule este dispositivo à sua conta.</string>
+    <string name="api_unauthorized_expired">Este dispositivo não está mais conectado. Vincule-o novamente à sua conta.</string>
+    <string name="api_choose_server">Escolha primeiro o seu servidor RetroHub.</string>
+    <string name="api_maintenance">O servidor está em manutenção. A sincronização será retomada sozinha.</string>
+    <string name="api_offline">Servidor inacessível. Verifique a conexão; seus jogos continuam disponíveis off-line.</string>
+    <string name="api_report_unconfirmed">O servidor não confirmou o relatório. Tente novamente ou use Compartilhar.</string>
+    <string name="api_no_server_here">Não há nenhum servidor RetroHub neste endereço.</string>
+    <string name="api_incompatible_server">Este servidor RetroHub (%1$s) não é compatível com esta versão do aplicativo. Atualize o aplicativo ou o servidor.</string>
+    <string name="api_no_live_updates">O servidor não oferece atualizações instantâneas.</string>
+    <string name="api_unexpected_response">Resposta inesperada do servidor. Atualize o aplicativo.</string>
+    <string name="api_unexpected_response_short">Resposta inesperada do servidor.</string>
+    <string name="api_request_refused">Solicitação recusada pelo servidor. Atualize o aplicativo.</string>
+    <string name="api_not_found">Não encontrado no servidor.</string>
+    <string name="api_save_too_large">O save é grande demais para o servidor. Ele fica neste dispositivo.</string>
+    <string name="api_too_many_attempts">Muitas tentativas. Tente novamente em um minuto.</string>
+    <string name="api_server_problem">O servidor está com um problema. Tente novamente mais tarde.</string>
+    <string name="api_refused_status">O servidor recusou a solicitação (%1$d).</string>
+</resources>

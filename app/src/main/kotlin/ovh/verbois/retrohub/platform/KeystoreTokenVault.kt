@@ -13,8 +13,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Jeton de l’appareil chiffré en AES-GCM avec une clé de l’Android Keystore (jamais exportable).
- * Le texte chiffré et son vecteur d’initialisation sont gardés dans des préférences privées.
+ * The device token, encrypted with AES-GCM using an Android Keystore key (never exportable).
+ * The ciphertext and its initialization vector are kept in private preferences.
  */
 class KeystoreTokenVault(context: Context) : TokenVault {
     private val prefs = context.getSharedPreferences("retrohub_vault", Context.MODE_PRIVATE)
@@ -27,7 +27,7 @@ class KeystoreTokenVault(context: Context) : TokenVault {
             cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP)))
             String(cipher.doFinal(Base64.decode(data, Base64.NO_WRAP)), Charsets.UTF_8)
         } catch (_: Exception) {
-            // Clé perdue (restauration, changement de verrouillage) : on redemandera la connexion.
+            // Key lost (restore, lock change): sign-in will be asked again.
             clear()
             null
         }

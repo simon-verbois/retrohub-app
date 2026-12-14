@@ -35,13 +35,16 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.CatalogueGame
 import ovh.verbois.retrohub.api.LibraryUpdate
 import ovh.verbois.retrohub.api.ServerJob
 import ovh.verbois.retrohub.api.SourceFile
+import ovh.verbois.retrohub.api.defaultVersionId
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.library.DownloadState
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.ChoiceRow
@@ -80,19 +83,19 @@ fun CatalogueGameScreen(controller: UiController, id: String) {
     var refresh by remember { mutableIntStateOf(0) }
     var files by remember { mutableStateOf<List<SourceFile>?>(null) }
     var fileId by remember { mutableStateOf<String?>(null) }
+    val pageFailed = stringResource(Res.string.catalogue_page_failed)
+    val notDownloadable = stringResource(Res.string.catalogue_not_downloadable)
     LaunchedEffect(id, online, refresh) {
         if (!online) return@LaunchedEffect
         try {
             val detail = container.api.catalogueGame(id)
             game = detail
             if (detail.versions.none { it.id == selected }) {
-                selected =
-                    detail.versionId ?: detail.versions.firstOrNull { container.settings.settings.value.preferFrench && "fr" in it.languages }?.id
-                        ?: detail.versions.firstOrNull()?.id
+                selected = detail.defaultVersionId(container.settings.settings.value.preferredVersionLanguage())
             }
             error = null
         } catch (failure: ApiException) {
-            error = failure.message ?: "La fiche ne se charge pas. Réessayez."
+            error = failure.message ?: pageFailed
         }
     }
     LaunchedEffect(jobId, jobRun, online, lifecycle) {
@@ -123,8 +126,11 @@ fun CatalogueGameScreen(controller: UiController, id: String) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (online && error == null) OrbitLoader(color = Palette.Accent)
-                Text(error ?: if (online) "Chargement…" else "Connectez le téléphone pour ouvrir cette fiche.", color = Palette.TextDim)
-                if (error != null) GlassButton("Réessayer", { refresh++ }, enabled = online)
+                Text(
+                    error ?: stringResource(if (online) Res.string.catalogue_loading else Res.string.catalogue_connect_to_open),
+                    color = Palette.TextDim,
+                )
+                if (error != null) GlassButton(stringResource(Res.string.catalogue_retry), { refresh++ }, enabled = online)
             }
         }
         return
@@ -163,7 +169,7 @@ fun CatalogueGameScreen(controller: UiController, id: String) {
         }
         if (detail.versions.isNotEmpty()) {
             SettingsGroup {
-                ChoiceRow("Version", detail.versions, version ?: detail.versions.first(), { entry ->
+                ChoiceRow(stringResource(Res.string.catalogue_version), detail.versions, version ?: detail.versions.first(), { entry ->
                     listOf(entry.label, entry.source, entry.languages.joinToString(", ").uppercase()).filter { it.isNotBlank() }.joinToString(" · ")
                 }, {
                     if (!busy && job?.active != true) {
@@ -177,9 +183,9 @@ fun CatalogueGameScreen(controller: UiController, id: String) {
         error?.let { MessageBanner(it, MessageKind.ERROR, Modifier.fillMaxWidth()) }
         val currentJob = job
         if (currentJob?.active == true) {
-            Text("Téléchargement sur le serveur · ${currentJob.progress.toInt()} %", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.catalogue_server_progress, currentJob.progress.toInt()), style = MaterialTheme.typography.titleMedium)
             ProgressLine(currentJob.progress / 100f, Modifier.fillMaxWidth())
-            GlassButton("Annuler sur le serveur", {
+            GlassButton(stringResource(Res.string.catalogue_cancel_on_server), {
                 scope.launch {
                     try {
                         container.api.cancelServerDownload(currentJob.id)
@@ -193,55 +199,73 @@ fun CatalogueGameScreen(controller: UiController, id: String) {
             }, enabled = online)
         } else if (version != null && version.available) {
             if (download is DownloadState.Running) {
-                Text("Téléchargement sur le téléphone · ${(download.fraction * 100).toInt()} %", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.catalogue_phone_progress, (download.fraction * 100).toInt()), style = MaterialTheme.typography.titleMedium)
                 ProgressLine(download.fraction, Modifier.fillMaxWidth())
-                GlassButton("Annuler sur le téléphone", { container.downloads.cancel(known.playGameId) })
+                GlassButton(stringResource(Res.string.catalogue_cancel_on_phone), { container.downloads.cancel(known.playGameId) })
             } else if (known?.downloaded == true && detail.versionId == version.id && !known.updateAvailable) {
-                PrimaryButton("Jouer", { controller.play(known) }, icon = Lucide.Play, enabled = known.supported)
+                PrimaryButton(stringResource(Res.string.catalogue_play), { controller.play(known) }, icon = Lucide.Play, enabled = known.supported)
             } else {
-                PrimaryButton("Télécharger sur le téléphone", {
+                PrimaryButton(stringResource(Res.string.catalogue_download_phone), {
                     confirmPhone = true
                 }, icon = Lucide.Download, enabled = online && !busy && Consoles[detail.console] != null, loading = busy)
             }
-            if (Consoles[detail.console] == null) Text("Cette console n’est pas encore jouable sur ce téléphone.", color = Palette.TextDim)
+            if (Consoles[detail.console] == null) Text(stringResource(Res.string.catalogue_console_unsupported), color = Palette.TextDim)
         } else if (version?.downloadable == true) {
             if (currentJob?.status ==
                 "failed"
             ) {
-                Text("Le serveur n’a pas pu télécharger ce jeu. Réessayez ou choisissez une autre version.", color = Palette.Warning)
+                Text(stringResource(Res.string.catalogue_server_failed), color = Palette.Warning)
             }
-            PrimaryButton(if (currentJob?.status == "failed") "Réessayer sur le serveur" else "Télécharger sur le serveur", {
-                busy = true
-                scope.launch {
-                    try {
-                        val choices = if (currentJob?.needsFileChoice ==
-                            true
-                        ) {
-                            container.api.serverJobFiles(currentJob.id)
-                        } else {
-                            container.api.sourceFiles(id, version.id)
+            PrimaryButton(
+                stringResource(
+                    if (currentJob?.status ==
+                        "failed"
+                    ) {
+                        Res.string.catalogue_retry_on_server
+                    } else {
+                        Res.string.catalogue_download_on_server
+                    },
+                ),
+                {
+                    busy = true
+                    scope.launch {
+                        try {
+                            val choices = if (currentJob?.needsFileChoice ==
+                                true
+                            ) {
+                                container.api.serverJobFiles(currentJob.id)
+                            } else {
+                                container.api.sourceFiles(id, version.id)
+                            }
+                            files = choices
+                            fileId = choices.firstOrNull()?.id
+                            error = null
+                        } catch (failure: ApiException) {
+                            error = failure.message
+                        } finally {
+                            busy = false
                         }
-                        files = choices
-                        fileId = choices.firstOrNull()?.id
-                        error = null
-                    } catch (failure: ApiException) {
-                        error = failure.message
-                    } finally {
-                        busy = false
                     }
-                }
-            }, icon = Lucide.Download, enabled = online && !busy, loading = busy)
+                },
+                icon = Lucide.Download,
+                enabled = online && !busy,
+                loading = busy,
+            )
         } else {
-            Text("Aucune version téléchargeable pour le moment.", color = Palette.TextDim)
+            Text(stringResource(Res.string.catalogue_no_version), color = Palette.TextDim)
         }
         if (detail.description.isNotBlank()) Text(detail.description, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
     }
     AutoFocus(first)
     if (confirmPhone && version != null) {
         ConfirmDialog(
-            "Télécharger cette version ?",
-            "${detail.title} · ${version.label}" + if (detail.versionId != version.id) "\nCette version sera aussi sélectionnée sur le serveur." else "",
-            "Télécharger",
+            stringResource(Res.string.catalogue_download_version_title),
+            stringResource(
+                if (detail.versionId != version.id) Res.string.catalogue_download_version_body_select else Res.string.catalogue_download_version_body,
+                detail.title,
+                version.label,
+            ),
+            stringResource(Res.string.download_confirm_action),
             onConfirm = {
                 confirmPhone = false
                 busy = true
@@ -253,7 +277,7 @@ fun CatalogueGameScreen(controller: UiController, id: String) {
                         if (ready?.downloadable == true) {
                             container.downloads.start(ready)
                         } else {
-                            error = "Ce jeu ne peut pas encore être téléchargé sur ce téléphone."
+                            error = notDownloadable
                         }
                     } catch (failure: ApiException) {
                         error = failure.message
@@ -266,13 +290,13 @@ fun CatalogueGameScreen(controller: UiController, id: String) {
         )
     }
     files?.let { choices ->
-        CatalogueDialog("Télécharger sur le serveur ?", { if (!busy) files = null }) {
+        CatalogueDialog(stringResource(Res.string.catalogue_server_download_title), { if (!busy) files = null }) {
             Text(detail.title, style = MaterialTheme.typography.titleMedium)
             Text(version?.label.orEmpty(), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
             if (choices.isNotEmpty()) {
                 SettingsGroup {
                     ChoiceRow(
-                        "Fichier",
+                        stringResource(Res.string.catalogue_file),
                         choices,
                         choices.firstOrNull {
                             it.id == fileId
@@ -285,7 +309,7 @@ fun CatalogueGameScreen(controller: UiController, id: String) {
                     )
                 }
             }
-            PrimaryButton("Télécharger", {
+            PrimaryButton(stringResource(Res.string.download_confirm_action), {
                 val chosen = version ?: return@PrimaryButton
                 busy = true
                 scope.launch {
@@ -309,7 +333,7 @@ fun CatalogueGameScreen(controller: UiController, id: String) {
                     }
                 }
             }, loading = busy, enabled = !busy && online)
-            GlassButton("Annuler", { files = null }, enabled = !busy)
+            GlassButton(stringResource(Res.string.action_cancel), { files = null }, enabled = !busy)
         }
     }
 }

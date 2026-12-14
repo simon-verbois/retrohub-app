@@ -23,8 +23,12 @@ object Notifications {
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL_DOWNLOADS, "Téléchargements", NotificationManager.IMPORTANCE_LOW))
-        manager.createNotificationChannel(NotificationChannel(CHANNEL_SYNC, "Synchronisation des sauvegardes", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_DOWNLOADS, context.getString(R.string.app_channel_downloads), NotificationManager.IMPORTANCE_LOW),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_SYNC, context.getString(R.string.app_channel_sync), NotificationManager.IMPORTANCE_DEFAULT),
+        )
     }
 
     fun allowed(context: Context): Boolean =

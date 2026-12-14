@@ -40,9 +40,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.account.Account
 import ovh.verbois.retrohub.emulation.HintsMode
-import ovh.verbois.retrohub.resources.Res
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.*
 import ovh.verbois.retrohub.ui.components.Wordmark
@@ -202,7 +203,7 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
                     ) {
                         Wordmark()
                         if (!online) {
-                            Icon(Lucide.WifiOff, "Hors connexion", Modifier.size(16.dp), tint = Palette.TextDim)
+                            Icon(Lucide.WifiOff, stringResource(Res.string.components_offline), Modifier.size(16.dp), tint = Palette.TextDim)
                         }
                         Spacer(Modifier.weight(1f))
                         StatusPill(controller.container.platform, transparent = true, compact = true)
@@ -265,7 +266,14 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
             val keyboardShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             if (showHints && !keyboardShown) {
                 val shown = hints.current.ifEmpty {
-                    if (page) listOf(Hint(Pad.A, "Choisir"), Hint(Pad.B, "Retour") { controller.back() }) else emptyList()
+                    if (page) {
+                        listOf(
+                            Hint(Pad.A, stringResource(Res.string.components_choose)),
+                            Hint(Pad.B, stringResource(Res.string.components_back)) { controller.back() },
+                        )
+                    } else {
+                        emptyList()
+                    }
                 }
                 HintBar(
                     shown,

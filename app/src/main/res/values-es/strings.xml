@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RetroHub</string>
+    <string name="app_channel_downloads">Descargas</string>
+    <string name="app_channel_sync">Sincronización de partidas guardadas</string>
+    <string name="app_download_ready_title">«%1$s» está listo</string>
+    <string name="app_download_ready_text">El juego está en el teléfono: se puede jugar incluso sin conexión.</string>
+    <string name="app_download_progress">Descargando «%1$s»</string>
+    <string name="app_game_preparing">Preparando el juego…</string>
+    <string name="app_game_core_changed">El emulador ha cambiado. Vuelve a iniciar el juego desde la biblioteca.</string>
+    <string name="app_game_start_failed">El juego no pudo iniciarse. Tu última partida guardada se conserva.</string>
+    <string name="app_game_stopped">El juego se ha detenido. Tu última partida guardada válida se conserva.</string>
+    <string name="app_engine_load_library">El emulador de esta consola no se carga en este teléfono.</string>
+    <string name="app_engine_load_game">Este juego no se inicia: puede que su archivo esté dañado. Elimínalo del teléfono y vuelve a descargarlo.</string>
+    <string name="app_engine_gl">Este teléfono no tiene la aceleración gráfica que necesita esta consola.</string>
+    <string name="app_engine_stopped">El emulador se ha detenido. Tu última partida guardada automática se conserva.</string>
+    <string name="app_engine_rotate_failed">No se pudo girar la imagen. Inténtalo de nuevo desde el menú del juego.</string>
+</resources>

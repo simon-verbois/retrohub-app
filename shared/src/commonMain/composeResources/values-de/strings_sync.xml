@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_rom_changed">Auf dem Server ist eine neue Version des Spiels verfügbar.</string>
+    <string name="sync_download_corrupted">Der Download ist beschädigt angekommen. Versuche es erneut.</string>
+    <string name="sync_download_too_big">Der Download ist größer als angekündigt. Aktualisiere die Liste und versuche es erneut.</string>
+    <string name="sync_local_kept">Die lokalen Daten bleiben erhalten. Prüfe den freien Speicherplatz und versuche die Synchronisierung erneut.</string>
+</resources>

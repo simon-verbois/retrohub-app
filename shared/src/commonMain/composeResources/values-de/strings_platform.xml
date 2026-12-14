@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platform_share_subject">RetroHub-Bericht %1$s</string>
+    <string name="platform_share_chooser">Bericht teilen</string>
+    <string name="platform_share_failed">Der Bericht konnte nicht geteilt werden. Prüfe den freien Speicher und versuche es erneut.</string>
+</resources>

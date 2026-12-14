@@ -116,6 +116,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    bundle {
+        // The interface language is chosen in the app: every language stays in the same split.
+        language { enableSplit = false }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

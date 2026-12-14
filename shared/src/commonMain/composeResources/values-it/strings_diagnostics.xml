@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_reconnect">Ricollega questo dispositivo prima di inviare la segnalazione.</string>
+    <string name="diagnostics_other_account">Questa segnalazione appartiene a un altro account.</string>
+    <string name="diagnostics_unsupported">Questo server non accetta ancora questo tipo di segnalazione. Usa Condividi.</string>
+</resources>

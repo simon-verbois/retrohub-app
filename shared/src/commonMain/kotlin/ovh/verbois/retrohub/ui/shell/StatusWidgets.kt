@@ -99,11 +99,7 @@ import ovh.verbois.retrohub.core.Platform
 import ovh.verbois.retrohub.core.PowerStatus
 import ovh.verbois.retrohub.core.formatBytes
 import ovh.verbois.retrohub.emulation.HintsMode
-import ovh.verbois.retrohub.resources.Res
-import ovh.verbois.retrohub.resources.action_cancel
-import ovh.verbois.retrohub.resources.download_confirm_action
-import ovh.verbois.retrohub.resources.download_confirm_description
-import ovh.verbois.retrohub.resources.download_confirm_title
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.sync.SyncPhase
 import ovh.verbois.retrohub.sync.SyncStatus
 import ovh.verbois.retrohub.ui.UiController
@@ -125,15 +121,17 @@ import kotlin.time.Clock
 
 internal val Pill = RoundedCornerShape(percent = 50)
 
+/** The icon, the color and the label of the account status, from the sync state. */
+@Composable
 internal fun profileStatus(sync: SyncStatus, online: Boolean): Triple<ImageVector, Color, String> = when {
-    !online || sync.phase == SyncPhase.SIGNED_OUT -> Triple(Lucide.X, Palette.TextFaint, "Déconnecté")
-    sync.phase == SyncPhase.OFFLINE -> Triple(Lucide.CircleAlert, Palette.Warning, "Serveur injoignable")
-    sync.phase == SyncPhase.ERROR -> Triple(Lucide.CircleAlert, Palette.Danger, "Erreur de synchronisation")
-    sync.conflicts > 0 -> Triple(Lucide.CircleAlert, Palette.Warning, "Une sauvegarde attend votre choix")
-    sync.phase == SyncPhase.MAINTENANCE -> Triple(Lucide.CircleAlert, Palette.Warning, "Serveur en maintenance")
-    sync.phase == SyncPhase.SYNCING -> Triple(Lucide.RefreshCw, Palette.Success, "Synchronisation en cours")
-    sync.pendingSaves > 0 || sync.pendingSessions > 0 -> Triple(Lucide.Clock, Palette.Warning, "Synchronisation en attente")
-    else -> Triple(Lucide.Check, Palette.Success, "Tout est synchronisé")
+    !online || sync.phase == SyncPhase.SIGNED_OUT -> Triple(Lucide.X, Palette.TextFaint, stringResource(Res.string.shell_status_signed_out))
+    sync.phase == SyncPhase.OFFLINE -> Triple(Lucide.CircleAlert, Palette.Warning, stringResource(Res.string.shell_status_unreachable))
+    sync.phase == SyncPhase.ERROR -> Triple(Lucide.CircleAlert, Palette.Danger, stringResource(Res.string.shell_status_error))
+    sync.conflicts > 0 -> Triple(Lucide.CircleAlert, Palette.Warning, stringResource(Res.string.shell_status_conflict))
+    sync.phase == SyncPhase.MAINTENANCE -> Triple(Lucide.CircleAlert, Palette.Warning, stringResource(Res.string.shell_status_maintenance))
+    sync.phase == SyncPhase.SYNCING -> Triple(Lucide.RefreshCw, Palette.Success, stringResource(Res.string.shell_status_syncing))
+    sync.pendingSaves > 0 || sync.pendingSessions > 0 -> Triple(Lucide.Clock, Palette.Warning, stringResource(Res.string.shell_status_pending))
+    else -> Triple(Lucide.Check, Palette.Success, stringResource(Res.string.shell_status_synced))
 }
 
 @Composable
@@ -173,6 +171,16 @@ fun StatusPill(platform: Platform, transparent: Boolean = false, compact: Boolea
         }
     }
     val local = now.toLocalDateTime(TimeZone.currentSystemDefault())
+    val phoneBattery = power.phone?.let { level ->
+        stringResource(if (level.charging) Res.string.shell_battery_phone_charging else Res.string.shell_battery_phone, level.percent)
+    }
+    val controllerBattery = power.controllers.firstOrNull()?.let { controller ->
+        stringResource(
+            if (controller.level.charging) Res.string.shell_battery_controller_charging else Res.string.shell_battery_controller,
+            controller.name,
+            controller.level.percent,
+        )
+    }
     Row(
         Modifier.heightIn(
             min = statusBubbleSize(),
@@ -198,11 +206,8 @@ fun StatusPill(platform: Platform, transparent: Boolean = false, compact: Boolea
                 },
             )
             Text(
-                "${level.percent} %",
-                Modifier.semantics {
-                    contentDescription =
-                        "Batterie du téléphone : ${level.percent} %" + if (level.charging) ", en charge" else ""
-                },
+                stringResource(Res.string.components_percent, level.percent),
+                Modifier.semantics { contentDescription = phoneBattery.orEmpty() },
                 style = if (compact) textStyle else MaterialTheme.typography.labelMedium,
                 maxLines = 1,
             )
@@ -213,8 +218,7 @@ fun StatusPill(platform: Platform, transparent: Boolean = false, compact: Boolea
             Box(Modifier.width(1.dp).height(14.dp).background(Palette.Line))
             Row(
                 Modifier.testTag("header-controller").semantics(mergeDescendants = true) {
-                    contentDescription =
-                        "Batterie de ${controller.name} : ${controller.level.percent} %" + if (controller.level.charging) ", en charge" else ""
+                    contentDescription = controllerBattery.orEmpty()
                 },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -225,7 +229,11 @@ fun StatusPill(platform: Platform, transparent: Boolean = false, compact: Boolea
                     Modifier.size(14.dp),
                     tint = if (controller.level.percent <= 20) Palette.Warning else Palette.Text,
                 )
-                Text("${controller.level.percent} %", style = if (compact) textStyle else MaterialTheme.typography.labelMedium, maxLines = 1)
+                Text(
+                    stringResource(Res.string.components_percent, controller.level.percent),
+                    style = if (compact) textStyle else MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
             }
         }
     }

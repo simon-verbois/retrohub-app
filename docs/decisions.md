@@ -78,10 +78,15 @@ nothing required otherwise.
 
 - Settings form a tree: **RetroHub account** (shared with the web), **This device**, **Consoles**
   (and each game's options), **About**.
-- Only `prefer_french` and `cores` go through `/account/preferences`, with a
+- Only `cores` goes through `/account/preferences`, with a
   read-merge-write (GET then PUT of the whole object) so the web's keys are never erased. The
   account wins on every sync. A core is only sent if the web can run it. Volume, theme and
   controls stay specific to each device.
+- The game language is a device setting in Language and region, never an account switch. Unless the
+  player picks one, it is the phone's language. It sets the emulator menu language (French or
+  English, the only two the core options map), the catalogue ordering (`prefer_language`, with the
+  legacy `prefer_french` also sent so older servers do not put French first) and the version
+  selected by default when a game has several.
 - Parental control: only the SHA-256 of the code is kept; it protects the settings and the chosen
   games, on this device only.
 - Touch controls: the in-game editor stores an offset and a scale per group (D-pad, buttons,

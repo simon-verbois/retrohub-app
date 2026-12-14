@@ -13,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** File des sessions hors ligne : lots de 200, retrait des sessions qui ont une réponse. */
+/** Offline session queue: batches of 200, sessions that got an answer are removed. */
 class SessionUploaderTest {
     private val t = TestApi()
     private val store = MemorySessionStore()

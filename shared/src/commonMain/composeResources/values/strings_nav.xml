@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_settings_root">Settings</string>
+    <string name="nav_settings_account">RetroHub account</string>
+    <string name="nav_settings_security">Security and devices</string>
+    <string name="nav_settings_sync">Sync</string>
+    <string name="nav_settings_appearance">Appearance</string>
+    <string name="nav_settings_display">Display</string>
+    <string name="nav_settings_controls">Controls</string>
+    <string name="nav_settings_audio">Audio</string>
+    <string name="nav_settings_performance">Performance</string>
+    <string name="nav_settings_language">Language and region</string>
+    <string name="nav_settings_storage">Downloads and storage</string>
+    <string name="nav_settings_parental">Parental controls</string>
+    <string name="nav_settings_consoles">Consoles</string>
+    <string name="nav_settings_console">Console</string>
+    <string name="nav_settings_advanced">Advanced settings</string>
+    <string name="nav_settings_remap">Controller buttons</string>
+    <string name="nav_settings_game">Game options</string>
+    <string name="nav_settings_mods">Mods</string>
+    <string name="nav_settings_about">About</string>
+    <string name="nav_settings_changelog">What’s new</string>
+    <string name="nav_section_home">Home</string>
+    <string name="nav_section_favorites">Favorites</string>
+    <string name="nav_section_downloads">Downloaded</string>
+    <string name="nav_section_catalogue">Catalogue</string>
+    <string name="nav_section_search">Search</string>
+    <string name="nav_section_user">Profile</string>
+</resources>

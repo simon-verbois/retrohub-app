@@ -29,11 +29,14 @@ import okio.FileSystem
 import okio.Path
 import okio.Path.Companion.toOkioPath
 import okio.Path.Companion.toPath
+import org.jetbrains.compose.resources.getString
 import ovh.verbois.retrohub.BuildConfig
+import ovh.verbois.retrohub.R
 import ovh.verbois.retrohub.api.ApiJson
 import ovh.verbois.retrohub.core.BatteryLevel
 import ovh.verbois.retrohub.core.ControllerBattery
 import ovh.verbois.retrohub.core.DeviceClass
+import ovh.verbois.retrohub.core.InterfaceLanguage
 import ovh.verbois.retrohub.core.Platform
 import ovh.verbois.retrohub.core.PowerStatus
 import ovh.verbois.retrohub.core.TokenVault
@@ -41,6 +44,10 @@ import ovh.verbois.retrohub.core.UpdateInstall
 import ovh.verbois.retrohub.core.sha256
 import ovh.verbois.retrohub.game.GameActivity
 import ovh.verbois.retrohub.game.LaunchPlan
+import ovh.verbois.retrohub.resources.Res
+import ovh.verbois.retrohub.resources.platform_share_chooser
+import ovh.verbois.retrohub.resources.platform_share_failed
+import ovh.verbois.retrohub.resources.platform_share_subject
 import ovh.verbois.retrohub.work.DownloadWorker
 import ovh.verbois.retrohub.work.SyncWorker
 import java.io.File
@@ -53,6 +60,26 @@ class AndroidPlatform(private val context: Context) : Platform {
     override val canScanQrCode: Boolean get() = qrScanner != null &&
         context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)
     override suspend fun scanQrCode(): String? = qrScanner?.invoke()
+    private val interfaceLocale = InterfaceLocale(context)
+    private val interfaceLanguageState = MutableStateFlow(interfaceLocale.current())
+    override val interfaceLanguage: StateFlow<InterfaceLanguage?> = interfaceLanguageState
+
+    /** Set by the main activity: recreates it so that every string is read again in the new language. */
+    internal var recreateUi: (() -> Unit)? = null
+
+    override fun setInterfaceLanguage(language: InterfaceLanguage?) {
+        if (language == interfaceLanguageState.value) return
+        interfaceLocale.set(language)
+        interfaceLanguageState.value = language
+        // Android 13+ recreates the activities itself; before that, the main activity does it.
+        if (Build.VERSION.SDK_INT < 33) recreateUi?.invoke()
+    }
+
+    /** Re-reads the language, which the system settings can change while the app is closed (Android 13+). */
+    fun refreshInterfaceLanguage() {
+        interfaceLanguageState.value = interfaceLocale.current()
+    }
+
     override val name = "android"
     override val appVersion: String = BuildConfig.VERSION_NAME
     override val defaultDeviceName: String =
@@ -100,8 +127,8 @@ class AndroidPlatform(private val context: Context) : Platform {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         connectivity.registerNetworkCallback(
             NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(),
-            // On suit l’ensemble des réseaux utilisables : juste après onLost, activeNetwork peut
-            // encore désigner le réseau perdu, ce qui laisserait l’application croire qu’elle est en ligne.
+            // All usable networks are tracked: right after onLost, activeNetwork may
+            // still point at the lost network, which would make the app believe it is online.
             object : ConnectivityManager.NetworkCallback() {
                 private val networks = java.util.concurrent.ConcurrentHashMap.newKeySet<Network>()
 
@@ -278,23 +305,25 @@ class AndroidPlatform(private val context: Context) : Platform {
         application.container.scope.launch(Dispatchers.IO) {
             try {
                 val dir = File(context.cacheDir, "reports").apply { mkdirs() }
-                val file = File(dir, "retrohub-rapport.txt")
+                val file = File(dir, "retrohub-report.txt")
                 file.writeText(summary)
                 val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".reports", file)
                 val send = Intent(Intent.ACTION_SEND)
                     .setType("text/plain")
                     .putExtra(Intent.EXTRA_STREAM, uri)
-                    .putExtra(Intent.EXTRA_SUBJECT, "Rapport RetroHub ${BuildConfig.VERSION_NAME}")
+                    .putExtra(Intent.EXTRA_SUBJECT, getString(Res.string.platform_share_subject, BuildConfig.VERSION_NAME))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                val chooser = getString(Res.string.platform_share_chooser)
                 withContext(Dispatchers.Main) {
-                    context.startActivity(Intent.createChooser(send, "Partager le rapport").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    context.startActivity(Intent.createChooser(send, chooser).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
+                val failed = getString(Res.string.platform_share_failed)
                 withContext(Dispatchers.Main) {
                     android.widget.Toast.makeText(
                         context,
-                        "Le rapport n’a pas pu être partagé. Vérifiez l’espace libre et réessayez.",
+                        failed,
                         android.widget.Toast.LENGTH_LONG,
                     ).show()
                 }

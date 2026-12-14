@@ -66,6 +66,7 @@ import ovh.verbois.retrohub.AppContainer
 import ovh.verbois.retrohub.emulation.HintsMode
 import ovh.verbois.retrohub.emulation.InterfaceOrientation
 import ovh.verbois.retrohub.emulation.PerformanceProfile
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.resources.Res
 import ovh.verbois.retrohub.resources.action_back
 import ovh.verbois.retrohub.resources.action_continue
@@ -203,11 +204,12 @@ fun SetupWizard(container: AppContainer, username: String) {
                                         PlayStyle.BOTH,
                                         wide,
                                     )
+                                    val orientationLabels = InterfaceOrientation.entries.associateWith { stringResource(it.label) }
                                     ChoiceRow(
-                                        "Orientation de l’interface",
+                                        stringResource(Res.string.onboarding_interface_orientation),
                                         InterfaceOrientation.entries,
                                         settings.interfaceOrientation,
-                                        { it.label },
+                                        { orientationLabels.getValue(it) },
                                         { value -> repo.update { it.copy(interfaceOrientation = value) } },
                                         icon = Lucide.Smartphone,
                                         recommended = InterfaceOrientation.SYSTEM,
@@ -270,7 +272,7 @@ fun SetupWizard(container: AppContainer, username: String) {
                                 }
 
                                 else -> {
-                                    // Nothing to choose here: the focus goes to « Découvrir ma bibliothèque ».
+                                    // Nothing to choose here: the focus goes to "Explore my library".
                                     AutoFocus(next)
                                     Column(
                                         Modifier.fillMaxWidth().padding(vertical = 16.dp),

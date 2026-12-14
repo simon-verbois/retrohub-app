@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launch_unsupported_console">Este console ainda não pode ser jogado no aplicativo.</string>
+    <string name="launch_core_missing">O emulador de %1$s não está nesta versão do aplicativo. Instale a versão mais recente.</string>
+    <string name="launch_data_kept_free_space">Seus dados foram mantidos. Libere espaço e inicie o jogo novamente.</string>
+    <string name="launch_bios_needs_internet">Conecte-se uma vez à Internet para instalar os arquivos do %1$s.</string>
+    <string name="launch_bios_failed">Não foi possível instalar os arquivos do %1$s. Tente novamente em instantes.</string>
+    <string name="launch_emulator_incomplete">O emulador está incompleto. Instale a versão mais recente do aplicativo.</string>
+    <string name="launch_files_failed">Não foi possível preparar os arquivos ou o save deste console. Sincronize a biblioteca e verifique os recursos nas configurações do servidor.</string>
+    <string name="launch_disc_failed">Não foi possível preparar o disco do jogo. Escolha outra versão no catálogo ou baixe-o novamente.</string>
+    <string name="launch_save_other_version">Seu save vem de outra versão do jogo: ele foi mantido. Atualize o jogo pela página dele para recuperá-lo.</string>
+    <string name="launch_update_available">Há uma nova versão do jogo. Seu progresso fica neste celular até o jogo ser atualizado.</string>
+    <string name="launch_battery_saver">Bateria baixa: configurações de economia para este jogo.</string>
+    <string name="launch_account_changed">A conta mudou. Abra o jogo novamente pela sua biblioteca.</string>
+    <string name="launch_ps2_resources_missing">Importe a BIOS e os recursos do PS2 nas configurações do seu servidor e depois sincronize a biblioteca.</string>
+    <string name="launch_resources_need_connection">Conecte-se para instalar os arquivos deste console.</string>
+    <string name="session_resumed">Seu último jogo foi retomado</string>
+    <string name="session_restart_failed">O jogo não conseguiu reiniciar. Saia da partida e inicie-a novamente.</string>
+    <string name="session_cannot_save_now">Este emulador não pode salvar agora. Tente novamente em instantes.</string>
+    <string name="session_saved_slot">Jogo salvo no slot %1$d</string>
+    <string name="session_restore_mods">Restaure os mods deste save antes de carregá-lo.</string>
+    <string name="session_other_emulator">Este save vem de outro emulador (%1$s) e não pode ser carregado aqui.</string>
+    <string name="session_other_emulator_version">Este save usa outra versão do emulador. O save dentro do jogo continua disponível.</string>
+    <string name="session_other_game_version">Este save vem de outra versão do jogo. Atualize o jogo para recuperá-lo.</string>
+    <string name="session_slot_loaded">Slot %1$d carregado</string>
+    <string name="session_load_failed">Este save não carrega com esta versão do jogo.</string>
+    <string name="session_copy_failed">Não foi possível copiar o save. Verifique o espaço livre e salve pelo menu do jogo.</string>
+</resources>

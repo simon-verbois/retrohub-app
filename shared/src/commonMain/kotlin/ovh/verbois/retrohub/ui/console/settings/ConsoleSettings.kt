@@ -52,7 +52,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.emulation.Consoles
+import ovh.verbois.retrohub.resources.Res
+import ovh.verbois.retrohub.resources.components_back
+import ovh.verbois.retrohub.resources.console_settings_hint_adjust
+import ovh.verbois.retrohub.resources.console_settings_hint_browse
+import ovh.verbois.retrohub.resources.console_settings_hint_choose
+import ovh.verbois.retrohub.resources.nav_settings_root
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.ConsoleTone
 import ovh.verbois.retrohub.ui.components.LocalRowFocus
@@ -73,22 +80,23 @@ import ovh.verbois.retrohub.ui.console.kit.remembered
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.nav.SettingsPage
 import ovh.verbois.retrohub.ui.settings.SettingsPageBody
+import ovh.verbois.retrohub.ui.settings.settingsPageTitle
 
 /** Sections of the settings list, in order. */
-internal val ConsoleSettingsSections: List<Triple<SettingsPage, String, ImageVector>> = listOf(
-    Triple(SettingsPage.ACCOUNT, "Compte", Lucide.UserRound),
-    Triple(SettingsPage.SECURITY, "Sécurité et appareils", Lucide.Shield),
-    Triple(SettingsPage.SYNC, "Synchronisation", Lucide.RefreshCw),
-    Triple(SettingsPage.APPEARANCE, "Apparence", Lucide.Palette),
-    Triple(SettingsPage.DISPLAY, "Affichage", Lucide.Monitor),
-    Triple(SettingsPage.CONTROLS, "Commandes", Lucide.Gamepad2),
-    Triple(SettingsPage.AUDIO, "Audio", Lucide.Volume2),
-    Triple(SettingsPage.PERFORMANCE, "Performances", Lucide.Gauge),
-    Triple(SettingsPage.STORAGE, "Stockage", Lucide.HardDrive),
-    Triple(SettingsPage.PARENTAL, "Contrôle parental", Lucide.Lock),
-    Triple(SettingsPage.GAME_LOCALE, "Langue et région", Lucide.Languages),
-    Triple(SettingsPage.CONSOLES, "Consoles", Lucide.Layers),
-    Triple(SettingsPage.ABOUT, "À propos", Lucide.BadgeInfo),
+internal val ConsoleSettingsSections: List<Pair<SettingsPage, ImageVector>> = listOf(
+    SettingsPage.ACCOUNT to Lucide.UserRound,
+    SettingsPage.SECURITY to Lucide.Shield,
+    SettingsPage.SYNC to Lucide.RefreshCw,
+    SettingsPage.APPEARANCE to Lucide.Palette,
+    SettingsPage.DISPLAY to Lucide.Monitor,
+    SettingsPage.CONTROLS to Lucide.Gamepad2,
+    SettingsPage.AUDIO to Lucide.Volume2,
+    SettingsPage.PERFORMANCE to Lucide.Gauge,
+    SettingsPage.STORAGE to Lucide.HardDrive,
+    SettingsPage.PARENTAL to Lucide.Lock,
+    SettingsPage.GAME_LOCALE to Lucide.Languages,
+    SettingsPage.CONSOLES to Lucide.Layers,
+    SettingsPage.ABOUT to Lucide.BadgeInfo,
 )
 
 /**
@@ -133,11 +141,11 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
         Unit
     }
     ProvideHints(
-        Hint(Pad.A, "Choisir"),
-        Hint(Pad.DPAD, if (inDetail) "Régler" else "Parcourir"),
-        Hint(Pad.B, "Retour") { if (inDetail) backToList() else controller.back() },
+        Hint(Pad.A, stringResource(Res.string.console_settings_hint_choose)),
+        Hint(Pad.DPAD, stringResource(if (inDetail) Res.string.console_settings_hint_adjust else Res.string.console_settings_hint_browse)),
+        Hint(Pad.B, stringResource(Res.string.components_back)) { if (inDetail) backToList() else controller.back() },
     )
-    ConsolePage("Paramètres", Modifier.testTag("console-settings")) {
+    ConsolePage(stringResource(Res.string.nav_settings_root), Modifier.testTag("console-settings")) {
         Row(
             Modifier.fillMaxSize().padding(start = PageInset - 12.dp, end = PageInset).onFocusChanged {
                 cold.has = it.hasFocus
@@ -172,7 +180,8 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
                     .focusGroup().padding(vertical = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
-                ConsoleSettingsSections.forEach { (target, label, icon) ->
+                ConsoleSettingsSections.forEach { (target, icon) ->
+                    val label = settingsPageTitle(target)
                     val chosen = target == section
                     FocusSurface(
                         {
@@ -298,14 +307,11 @@ private class ColdFocus {
 @Composable
 private fun ConsoleSettingsSubPage(controller: UiController, page: SettingsPage, console: String?) {
     val games by controller.container.library.games.collectAsState()
-    val title = when {
-        page == SettingsPage.CONSOLE && console != null -> Consoles.name(console)
-        page == SettingsPage.CONSOLE_ADVANCED && console != null -> "Avancé · ${Consoles[console]?.shortName ?: console}"
-        page == SettingsPage.REMAP && console != null -> "Manette · ${Consoles[console]?.shortName ?: ""}"
-        page == SettingsPage.MODS -> "Mods · ${games.firstOrNull { it.id == console }?.title.orEmpty()}"
-        else -> page.title
-    }
-    ProvideHints(Hint(Pad.A, "Choisir"), Hint(Pad.B, "Retour") { controller.back() })
+    val title = settingsPageTitle(page, console, games.firstOrNull { it.id == console }?.title.orEmpty())
+    ProvideHints(
+        Hint(Pad.A, stringResource(Res.string.console_settings_hint_choose)),
+        Hint(Pad.B, stringResource(Res.string.components_back)) { controller.back() },
+    )
     val first = remember { androidx.compose.ui.focus.FocusRequester() }
     // Back from a deeper page puts the focus on the row that opened it, not on the first one.
     val rows = rememberFocusMemory()

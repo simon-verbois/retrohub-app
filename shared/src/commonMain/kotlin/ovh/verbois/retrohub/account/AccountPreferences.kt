@@ -4,38 +4,30 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.RetroHubApi
 import ovh.verbois.retrohub.data.SettingsRepository
 import ovh.verbois.retrohub.emulation.Consoles
 
 /**
- * Préférences du compte partagées avec le web : « Privilégier les versions françaises »,
- * l’intervalle de sauvegarde automatique et l’émulateur par console (quand il existe aussi sur le
- * web). PUT /settings remplace tout l’objet : on relit, on modifie une clé, on renvoie le reste
- * intact (commandes de manette, volume et thème du web compris).
+ * Account preferences shared with the web: the emulator per console (when it also exists on the
+ * web). PUT /settings replaces the whole object: read it again, change one key, send the rest back
+ * untouched (gamepad bindings, volume and the web's theme included).
  */
 class AccountPreferences(
     private val api: RetroHubApi,
     private val settings: SettingsRepository,
     private val scope: CoroutineScope,
-    /** Cœurs du navigateur par console (GET /native/consoles), les seuls acceptés par le web. */
+    /** Browser cores per console (GET /native/consoles), the only ones the web accepts. */
     private val webCores: suspend () -> Map<String, List<String>>,
 ) {
-    /** Lecture du compte (à chaque synchronisation) : le compte fait foi pour ces réglages. */
+    /** Reads the account (at every sync): the account is authoritative for these settings. */
     suspend fun pull() {
         val remote = api.preferences()
         settings.updateNow { current -> merge(current, remote) }
     }
 
-    fun setPreferFrench(value: Boolean) {
-        settings.update { it.copy(preferFrench = value) }
-        push { JsonObject(it + ("prefer_french" to JsonPrimitive(value))) }
-    }
-
-    /** Émulateur choisi : partagé seulement si le web sait aussi le faire tourner. */
+    /** Chosen emulator: shared only if the web can run it too. */
     fun setCore(console: String, core: String) {
         settings.update { it.withConsole(console) { c -> c.copy(core = core) } }
         scope.launch {
@@ -48,22 +40,17 @@ class AccountPreferences(
         }
     }
 
-    private fun push(change: (JsonObject) -> JsonObject) {
-        scope.launch { pushNow(change) }
-    }
-
     private suspend fun pushNow(change: (JsonObject) -> JsonObject) {
         try {
             api.putPreferences(JsonObject(change(api.preferences())))
         } catch (_: ApiException) {
-            // Hors ligne ou refusé : le réglage local reste, le compte sera relu à la prochaine synchro.
+            // Offline or refused: the local setting stays, the account is read again at the next sync.
         }
     }
 
     companion object {
         fun merge(current: ovh.verbois.retrohub.emulation.AppSettings, remote: JsonObject): ovh.verbois.retrohub.emulation.AppSettings {
             var next = current
-            remote["prefer_french"]?.jsonPrimitive?.booleanOrNull?.let { next = next.copy(preferFrench = it) }
             (remote["cores"] as? JsonObject)?.forEach { (console, value) ->
                 val core = (value as? JsonPrimitive)?.content ?: return@forEach
                 if (Consoles[console]?.cores?.contains(core) == true) next = next.withConsole(console) { it.copy(core = core) }

@@ -25,10 +25,10 @@ import ovh.verbois.retrohub.emulation.RenderPreset
 import java.io.File
 
 /**
- * Chaque cœur de chaque console est embarqué, pour la bonne architecture, et ses dépendances se
- * résolvent sur l’appareil. LibretroDroid ouvre les cœurs avec dlopen ; System.load n’est utilisé
- * ici que pour les cœurs sans JNI_OnLoad (celui de Dolphin attend la classe Java de l’application
- * Dolphin officielle, qui n’est jamais appelée par dlopen).
+ * Every core of every console is bundled, for the right architecture, and its dependencies
+ * resolve on the device. LibretroDroid opens cores with dlopen; System.load is only used here for
+ * cores without JNI_OnLoad (Dolphin's expects the official Dolphin app's Java class, which dlopen
+ * never calls).
  */
 @RunWith(AndroidJUnit4::class)
 class CoresTest {

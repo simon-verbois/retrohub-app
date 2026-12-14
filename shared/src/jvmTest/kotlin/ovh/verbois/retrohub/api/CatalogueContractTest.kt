@@ -35,6 +35,32 @@ class CatalogueContractTest {
             assertEquals(value, request.url.queryParameter(key))
         }
         assertEquals(null, request.url.queryParameter("library"))
+        // Without a preferred language: no priority, even for a server that used to put French first.
+        assertEquals("false", request.url.queryParameter("prefer_french"))
+        assertEquals(null, request.url.queryParameter("prefer_language"))
+    }
+
+    @Test
+    fun theCatalogueAsksForThePreferredLanguageFirst() = runTest {
+        t.enqueue(json("""{"items":[],"total":0,"page":1,"limit":24}"""))
+        t.api.catalogue(CatalogueQuery(preferLanguage = "de"))
+        val german = t.take()
+        assertEquals("de", german.url.queryParameter("prefer_language"))
+        assertEquals("false", german.url.queryParameter("prefer_french"))
+        t.enqueue(json("""{"items":[],"total":0,"page":1,"limit":24}"""))
+        t.api.catalogue(CatalogueQuery(preferLanguage = "fr"))
+        val french = t.take()
+        assertEquals("fr", french.url.queryParameter("prefer_language"))
+        assertEquals("true", french.url.queryParameter("prefer_french"))
+    }
+
+    @Test
+    fun theDefaultVersionFollowsTheServerThenTheLanguage() {
+        val versions = listOf(CatalogueVersion("a", "A", listOf("en")), CatalogueVersion("b", "B", listOf("de")))
+        val game = CatalogueGame(id = "g", title = "Jeu", console = "nes", versions = versions)
+        assertEquals("b", game.defaultVersionId("de"))
+        assertEquals("a", game.defaultVersionId("fr"))
+        assertEquals("b", game.copy(versionId = "b").defaultVersionId("en"))
     }
 
     @Test

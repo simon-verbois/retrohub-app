@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.emulation.BootMode
 import ovh.verbois.retrohub.emulation.ConsoleSettings
@@ -60,6 +61,58 @@ import ovh.verbois.retrohub.resources.console_ds_portrait_description
 import ovh.verbois.retrohub.resources.console_ds_swap_description
 import ovh.verbois.retrohub.resources.console_orientation_description
 import ovh.verbois.retrohub.resources.console_widescreen_description
+import ovh.verbois.retrohub.resources.settings_console_advanced_description
+import ovh.verbois.retrohub.resources.settings_console_analog
+import ovh.verbois.retrohub.resources.settings_console_boot
+import ovh.verbois.retrohub.resources.settings_console_core_customized
+import ovh.verbois.retrohub.resources.settings_console_core_hidden
+import ovh.verbois.retrohub.resources.settings_console_core_unavailable
+import ovh.verbois.retrohub.resources.settings_console_emulator
+import ovh.verbois.retrohub.resources.settings_console_emulator_description
+import ovh.verbois.retrohub.resources.settings_console_hd_description
+import ovh.verbois.retrohub.resources.settings_console_legacy
+import ovh.verbois.retrohub.resources.settings_console_legacy_description
+import ovh.verbois.retrohub.resources.settings_console_orientation
+import ovh.verbois.retrohub.resources.settings_console_original_description
+import ovh.verbois.retrohub.resources.settings_console_remap_description
+import ovh.verbois.retrohub.resources.settings_console_reset
+import ovh.verbois.retrohub.resources.settings_console_reset_description
+import ovh.verbois.retrohub.resources.settings_console_touch_layout
+import ovh.verbois.retrohub.resources.settings_console_touch_layout_description
+import ovh.verbois.retrohub.resources.settings_console_visual
+import ovh.verbois.retrohub.resources.settings_console_visual_description
+import ovh.verbois.retrohub.resources.settings_console_widescreen
+import ovh.verbois.retrohub.resources.settings_customized
+import ovh.verbois.retrohub.resources.settings_ds_landscape
+import ovh.verbois.retrohub.resources.settings_ds_layouts
+import ovh.verbois.retrohub.resources.settings_ds_portrait
+import ovh.verbois.retrohub.resources.settings_ds_swap
+import ovh.verbois.retrohub.resources.settings_generation
+import ovh.verbois.retrohub.resources.settings_hidden
+import ovh.verbois.retrohub.resources.settings_key_dpad_down
+import ovh.verbois.retrohub.resources.settings_key_dpad_left
+import ovh.verbois.retrohub.resources.settings_key_dpad_right
+import ovh.verbois.retrohub.resources.settings_key_dpad_up
+import ovh.verbois.retrohub.resources.settings_key_unknown
+import ovh.verbois.retrohub.resources.settings_like_app
+import ovh.verbois.retrohub.resources.settings_page_console_advanced
+import ovh.verbois.retrohub.resources.settings_page_remap
+import ovh.verbois.retrohub.resources.settings_per_device
+import ovh.verbois.retrohub.resources.settings_remap_button
+import ovh.verbois.retrohub.resources.settings_remap_changed
+import ovh.verbois.retrohub.resources.settings_remap_default
+import ovh.verbois.retrohub.resources.settings_remap_key
+import ovh.verbois.retrohub.resources.settings_remap_no_gamepad
+import ovh.verbois.retrohub.resources.settings_remap_original
+import ovh.verbois.retrohub.resources.settings_remap_pick
+import ovh.verbois.retrohub.resources.settings_remap_press
+import ovh.verbois.retrohub.resources.settings_section_controls
+import ovh.verbois.retrohub.resources.settings_touch_reset
+import ovh.verbois.retrohub.resources.settings_touch_reset_description
+import ovh.verbois.retrohub.resources.settings_turbo
+import ovh.verbois.retrohub.resources.settings_turbo_description
+import ovh.verbois.retrohub.resources.settings_unavailable
+import ovh.verbois.retrohub.resources.settings_visible_consoles
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.ChoiceRow
 import ovh.verbois.retrohub.ui.components.ConsoleTone
@@ -85,36 +138,38 @@ internal fun ConsolesPage(controller: UiController) {
     val cores = remember { controller.container.platform.availableCores() }
     VisibleConsoles(controller)
     Consoles.all.groupBy { it.generation }.toSortedMap().forEach { (generation, consoles) ->
-        SectionLabel("Génération $generation")
+        SectionLabel(stringResource(Res.string.settings_generation, generation))
         SettingsGroup {
             consoles.forEachIndexed { index, spec ->
                 if (index > 0) GroupDivider()
                 val custom = settings.consoles[spec.id]?.let { it != ConsoleSettings() } == true
+                val unavailable = spec.cores.none { it in cores }
+                val hidden = spec.id in settings.hiddenConsoles
                 if (ovh.verbois.retrohub.ui.components.LocalConsoleStyle.current) {
                     // Console look: the console's icon, and only what the player can act on.
                     SettingRow(
                         spec.name,
                         icon = ovh.verbois.retrohub.ui.icons.ConsoleIcons.forConsole(spec.id),
                         value = when {
-                            spec.cores.none { it in cores } -> "Indisponible"
-                            spec.id in settings.hiddenConsoles -> "Masquée"
-                            custom -> "Personnalisée"
+                            unavailable -> stringResource(Res.string.settings_unavailable)
+                            hidden -> stringResource(Res.string.settings_hidden)
+                            custom -> stringResource(Res.string.settings_customized)
                             else -> null
                         },
                         onClick = { controller.nav.go(Route.Settings(SettingsPage.CONSOLE, spec.id)) },
                     ) { Icon(ovh.verbois.retrohub.ui.icons.Lucide.ChevronRight, null, Modifier.size(18.dp)) }
                     return@forEachIndexed
                 }
+                val core = coreLabel(settings.console(spec.id).core ?: spec.cores.first())
                 SettingRow(
                     spec.name,
                     subtitle =
-                    coreLabel(settings.console(spec.id).core ?: spec.cores.first()) +
-                        when {
-                            spec.cores.none { it in cores } -> " · indisponible dans cette version"
-                            spec.id in settings.hiddenConsoles -> " · masquée"
-                            custom -> " · personnalisé"
-                            else -> ""
-                        },
+                    when {
+                        unavailable -> stringResource(Res.string.settings_console_core_unavailable, core)
+                        hidden -> stringResource(Res.string.settings_console_core_hidden, core)
+                        custom -> stringResource(Res.string.settings_console_core_customized, core)
+                        else -> core
+                    },
                     onClick = { controller.nav.go(Route.Settings(SettingsPage.CONSOLE, spec.id)) },
                 ) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(Color(spec.color)))
@@ -133,7 +188,7 @@ private fun VisibleConsoles(controller: UiController) {
     val toggle = { id: String, shown: Boolean ->
         repo.update { it.copy(hiddenConsoles = if (shown) it.hiddenConsoles + id else it.hiddenConsoles - id) }
     }
-    SectionLabel("Consoles affichées")
+    SectionLabel(stringResource(Res.string.settings_visible_consoles))
     if (!LocalConsoleStyle.current) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Consoles.all.forEach { spec ->
@@ -195,9 +250,6 @@ private fun VisibleConsoles(controller: UiController) {
     }
 }
 
-/** Valeur « comme le reste de l’application » dans un choix facultatif. */
-private const val DEFAULT_LABEL = "Comme l’application"
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ConsolePage(controller: UiController, id: String) {
@@ -210,61 +262,76 @@ internal fun ConsolePage(controller: UiController, id: String) {
     val core = console.core ?: spec.cores.first()
     val presets = listOf(RenderPreset.ORIGINAL, RenderPreset.HIGH_DEFINITION)
     val choices = if (CoreOptions.hasLegacyPicture(spec, console)) presets + listOf(null) else presets
+    // A choice of "same as the application" for the optional values below.
+    val likeApp = stringResource(Res.string.settings_like_app)
+    val presetLabels = labelsBy(choices) { stringResource(it?.label ?: Res.string.settings_console_legacy) }
+    val presetDescriptions = labelsBy(choices) {
+        stringResource(
+            when (it) {
+                RenderPreset.ORIGINAL -> Res.string.settings_console_original_description
+                RenderPreset.HIGH_DEFINITION, RenderPreset.AUTOMATIC -> Res.string.settings_console_hd_description
+                null -> Res.string.settings_console_legacy_description
+            },
+        )
+    }
+    val orientationLabels = rememberLabels(Orientation.entries) { it.label }
     SettingsGroup {
         ChoiceRow(
-            "Expérience visuelle",
+            stringResource(Res.string.settings_console_visual),
             choices,
             CoreOptions.selectedPreset(spec, console),
-            { it?.label ?: "Personnalisé (ancien)" },
+            presetLabels,
             { v -> update { it.copy(renderPreset = v) } },
-            subtitle = "Choisit le style de rendu des jeux.",
+            subtitle = stringResource(Res.string.settings_console_visual_description),
             icon = Lucide.Monitor,
-            describe = {
-                when (it) {
-                    RenderPreset.ORIGINAL -> "Reproduit le rendu d’époque."
-                    RenderPreset.HIGH_DEFINITION, RenderPreset.AUTOMATIC -> "Optimise l’image pour votre appareil."
-                    null -> "Vos réglages précédents."
-                }
-            },
+            describe = presetDescriptions,
             recommended = RenderPreset.HIGH_DEFINITION,
         )
         GroupDivider()
         ChoiceRow(
-            "Orientation",
+            stringResource(Res.string.settings_console_orientation),
             listOf<Orientation?>(null) + Orientation.entries,
             console.orientation,
-            { it?.label ?: DEFAULT_LABEL },
+            { it?.let(orientationLabels) ?: likeApp },
             { v -> update { it.copy(orientation = v) } },
             subtitle = stringResource(Res.string.console_orientation_description),
             icon = Lucide.Smartphone,
         )
         if (CoreOptions.supportsWidescreen(id, core)) {
             GroupDivider()
-            SwitchRow("Écran large (16:9)", console.widescreen == true, { v ->
+            SwitchRow(stringResource(Res.string.settings_console_widescreen), console.widescreen == true, { v ->
                 update { it.copy(widescreen = v) }
             }, subtitle = stringResource(Res.string.console_widescreen_description), icon = Lucide.Maximize)
         }
         if (CoreOptions.supportsBoot(core)) {
             GroupDivider()
-            ChoiceRow("Démarrage", BootMode.entries, console.boot ?: CoreOptions.defaultBoot(id), { it.label }, { v ->
-                update { it.copy(boot = v) }
-            }, subtitle = stringResource(Res.string.console_boot_description), icon = Lucide.Power, recommended = CoreOptions.defaultBoot(id))
+            ChoiceRow(
+                stringResource(Res.string.settings_console_boot),
+                BootMode.entries,
+                console.boot ?: CoreOptions.defaultBoot(id),
+                rememberLabels(BootMode.entries) { it.label },
+                { v -> update { it.copy(boot = v) } },
+                subtitle = stringResource(Res.string.console_boot_description),
+                icon = Lucide.Power,
+                recommended = CoreOptions.defaultBoot(id),
+            )
         }
         if (spec.cores.size > 1) {
             GroupDivider()
-            ChoiceRow("Émulateur", spec.cores, core, ::coreLabel, { v ->
+            ChoiceRow(stringResource(Res.string.settings_console_emulator), spec.cores, core, ::coreLabel, { v ->
                 container.preferences.setCore(id, v)
-            }, subtitle = "Choisit le moteur qui lance les jeux.", icon = Lucide.Cpu, recommended = spec.cores.first())
+            }, subtitle = stringResource(Res.string.settings_console_emulator_description), icon = Lucide.Cpu, recommended = spec.cores.first())
         }
     }
     if (spec.dualScreen) {
-        SectionLabel("Disposition des écrans")
+        val layoutLabels = rememberLabels(DsLayout.entries) { it.label }
+        SectionLabel(stringResource(Res.string.settings_ds_layouts))
         SettingsGroup {
             ChoiceRow(
-                "En portrait",
+                stringResource(Res.string.settings_ds_portrait),
                 DsLayout.entries,
                 console.dsLayoutPortrait ?: GameLayouts.defaultDsLayout(true),
-                { it.label },
+                layoutLabels,
                 { v -> update { it.copy(dsLayoutPortrait = v) } },
                 stringResource(Res.string.console_ds_portrait_description),
                 Lucide.Rows2,
@@ -272,59 +339,65 @@ internal fun ConsolePage(controller: UiController, id: String) {
             )
             GroupDivider()
             ChoiceRow(
-                "En paysage",
+                stringResource(Res.string.settings_ds_landscape),
                 DsLayout.entries,
                 console.dsLayoutLandscape ?: GameLayouts.defaultDsLayout(false),
-                { it.label },
+                layoutLabels,
                 { v -> update { it.copy(dsLayoutLandscape = v) } },
                 stringResource(Res.string.console_ds_landscape_description),
                 Lucide.Columns2,
                 recommended = GameLayouts.defaultDsLayout(false),
             )
             GroupDivider()
-            SwitchRow("Inverser les écrans", console.dsSwapScreens == true, { v ->
+            SwitchRow(stringResource(Res.string.settings_ds_swap), console.dsSwapScreens == true, { v ->
                 update { it.copy(dsSwapScreens = v) }
             }, stringResource(Res.string.console_ds_swap_description), Lucide.RotateCw)
         }
     }
-    SectionLabel("Commandes")
+    val touchLabels = rememberLabels(TouchPreset.entries) { it.label }
+    val perDevice = stringResource(Res.string.settings_per_device, touchLabels(settings.touchPreset))
+    SectionLabel(stringResource(Res.string.settings_section_controls))
     SettingsGroup {
         ChoiceRow(
-            "Disposition tactile",
+            stringResource(Res.string.settings_console_touch_layout),
             listOf<TouchPreset?>(null) + TouchPreset.entries,
             console.touchPreset,
-            { it?.label ?: "Selon l’appareil (${settings.touchPreset.label})" },
+            { it?.let(touchLabels) ?: perDevice },
             { value -> update { it.copy(touchPreset = value) } },
-            subtitle = "Règle la place des boutons à l’écran.",
+            subtitle = stringResource(Res.string.settings_console_touch_layout_description),
             icon = Lucide.Hand,
         )
         GroupDivider()
         if (CoreOptions.supportsAnalog(id)) {
-            SwitchRow("Manette analogique (DualShock)", console.analog == true, { v ->
+            SwitchRow(stringResource(Res.string.settings_console_analog), console.analog == true, { v ->
                 update { it.copy(analog = v) }
             }, stringResource(Res.string.console_analog_description), Lucide.Joystick)
             GroupDivider()
         }
         NavigationRow(
-            "Boutons de la manette",
+            stringResource(Res.string.settings_page_remap),
             Lucide.Gamepad2,
             { controller.nav.go(Route.Settings(SettingsPage.REMAP, id)) },
-            subtitle = "Réaffecte les touches de la manette.",
-            value = if (console.remap.isEmpty()) "Disposition d’origine" else "${console.remap.size} bouton(s) changé(s)",
+            subtitle = stringResource(Res.string.settings_console_remap_description),
+            value = if (console.remap.isEmpty()) {
+                stringResource(Res.string.settings_remap_original)
+            } else {
+                pluralStringResource(Res.plurals.settings_remap_changed, console.remap.size, console.remap.size)
+            },
         )
         if (console.touchLayout.isNotEmpty()) {
             GroupDivider()
             SettingRow(
-                "Rétablir la place des commandes tactiles",
-                subtitle = "Replace les boutons à leur position d’origine.",
+                stringResource(Res.string.settings_touch_reset),
+                subtitle = stringResource(Res.string.settings_touch_reset_description),
                 icon = Lucide.Move,
                 onClick = { update { it.copy(touchLayout = emptyMap()) } },
             )
         }
     }
     val turboKeys = remember(id) { turboCandidates(spec.pad) }
-    SectionLabel("Tir automatique")
-    Text("Répète les boutons choisis quand ils sont maintenus.", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
+    SectionLabel(stringResource(Res.string.settings_turbo))
+    Text(stringResource(Res.string.settings_turbo_description), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         turboKeys.forEach { (key, label) ->
             val on = key.name in console.turbo
@@ -334,31 +407,32 @@ internal fun ConsolePage(controller: UiController, id: String) {
     SettingsGroup {
         if (settings.consoles[id] != null) {
             SettingRow(
-                "Rétablir les réglages conseillés",
-                subtitle = "Remet les choix d’origine de cette console.",
+                stringResource(Res.string.settings_console_reset),
+                subtitle = stringResource(Res.string.settings_console_reset_description),
                 icon = Lucide.RotateCcw,
                 onClick = { repo.update { it.copy(consoles = it.consoles - id) } },
             )
             GroupDivider()
         }
-        NavigationRow("Réglages avancés", Lucide.SlidersHorizontal, {
+        NavigationRow(stringResource(Res.string.settings_page_console_advanced), Lucide.SlidersHorizontal, {
             controller.nav.go(Route.Settings(SettingsPage.CONSOLE_ADVANCED, id))
-        }, "Ajuste le rendu et la fluidité.")
+        }, stringResource(Res.string.settings_console_advanced_description))
     }
 }
 
-/** Boutons d’action d’une manette, avec le libellé de la console. */
+/** The action buttons of a controller, with the console's own label. */
 private fun turboCandidates(layout: ovh.verbois.retrohub.emulation.PadLayout): List<Pair<PadKey, String>> {
     val spec = padSpec(layout)
     return spec.face.map { it.key to it.label } + spec.shoulders.map { it.key to it.label }
 }
 
-/** Libellé d’une touche de manette Android (codes KeyEvent). */
+/** Label of an Android controller key (KeyEvent codes). */
+@Composable
 fun keyLabel(code: Int): String = when (code) {
-    19 -> "Croix haut"
-    20 -> "Croix bas"
-    21 -> "Croix gauche"
-    22 -> "Croix droite"
+    19 -> stringResource(Res.string.settings_key_dpad_up)
+    20 -> stringResource(Res.string.settings_key_dpad_down)
+    21 -> stringResource(Res.string.settings_key_dpad_left)
+    22 -> stringResource(Res.string.settings_key_dpad_right)
     96 -> "A"
     97 -> "B"
     98 -> "C"
@@ -374,7 +448,7 @@ fun keyLabel(code: Int): String = when (code) {
     108 -> "Start"
     109 -> "Select"
     110 -> "Guide"
-    else -> "Touche $code"
+    else -> stringResource(Res.string.settings_key_unknown, code)
 }
 
 private val RemapKeys =
@@ -414,11 +488,7 @@ internal fun RemapPage(controller: UiController, id: String) {
         onDispose { controller.keyCapture = null }
     }
     Text(
-        if (gamepad) {
-            "Choisissez un bouton, puis appuyez sur la touche voulue."
-        } else {
-            "Aucune manette branchée."
-        },
+        stringResource(if (gamepad) Res.string.settings_remap_pick else Res.string.settings_remap_no_gamepad),
         style = MaterialTheme.typography.bodyMedium,
         color = Palette.TextDim,
     )
@@ -427,12 +497,12 @@ internal fun RemapPage(controller: UiController, id: String) {
             if (index > 0) GroupDivider()
             val code = console.remap[key.name]
             SettingRow(
-                "Bouton $label",
+                stringResource(Res.string.settings_remap_button, label),
                 subtitle =
                 when {
-                    waiting == key -> "Appuyez sur une touche de la manette…"
-                    code != null -> "Touche ${keyLabel(code)}"
-                    else -> "Touche d’origine"
+                    waiting == key -> stringResource(Res.string.settings_remap_press)
+                    code != null -> stringResource(Res.string.settings_remap_key, keyLabel(code))
+                    else -> stringResource(Res.string.settings_remap_default)
                 },
                 icon = if (waiting == key) Lucide.Keyboard else Lucide.Gamepad2,
                 onClick = if (gamepad) ({ waiting = if (waiting == key) null else key }) else null,
@@ -440,6 +510,8 @@ internal fun RemapPage(controller: UiController, id: String) {
         }
     }
     if (console.remap.isNotEmpty()) {
-        GlassButton("Disposition d’origine", { repo.update { it.withConsole(id) { c -> c.copy(remap = emptyMap()) } } }, icon = Lucide.RotateCcw)
+        GlassButton(stringResource(Res.string.settings_remap_original), {
+            repo.update { it.withConsole(id) { c -> c.copy(remap = emptyMap()) } }
+        }, icon = Lucide.RotateCcw)
     }
 }

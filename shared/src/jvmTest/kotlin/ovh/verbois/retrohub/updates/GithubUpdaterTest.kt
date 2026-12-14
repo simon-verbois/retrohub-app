@@ -20,7 +20,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Recherche de la dernière version GitHub, téléchargement vérifié et rejets (URL étrangère, brouillon, empreinte). */
+/** Latest GitHub release lookup, verified download and rejections (foreign URL, draft, checksum). */
 class GithubUpdaterTest {
     private val t = TestApi()
     private val fs = FakeFileSystem()

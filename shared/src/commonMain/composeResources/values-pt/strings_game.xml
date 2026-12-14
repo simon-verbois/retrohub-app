@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_play">Jogar</string>
+    <string name="game_conflict_loading">A carregar os jogos guardados…</string>
+    <string name="game_conflict_ok_title">Tudo em ordem</string>
+    <string name="game_conflict_ok_message">Os teus jogos guardados estão atualizados. Bom jogo!</string>
+    <string name="game_conflict_race">Chegou agora outro jogo guardado ao servidor: escolhe de novo.</string>
+    <string name="game_conflict_offline">Ligação perdida. Poderás escolher quando a rede voltar; nada foi alterado.</string>
+    <string name="game_conflict_failed">Não foi possível guardar a tua escolha. Tenta novamente.</string>
+    <string name="game_conflict_title">Dois jogos guardados diferentes</string>
+    <string name="game_conflict_subtitle">%1$s · %2$s</string>
+    <string name="game_conflict_hint">Escolhe o jogo guardado a manter: o outro será substituído.</string>
+    <string name="game_conflict_this_game">Este jogo</string>
+    <string name="game_conflict_on_phone">Neste telemóvel</string>
+    <string name="game_conflict_on_server">No servidor</string>
+    <string name="game_conflict_device_phone">este telemóvel</string>
+    <string name="game_conflict_device_web">a web</string>
+    <string name="game_conflict_keep">Manter este</string>
+    <string name="game_conflict_newest">Mais recente</string>
+    <string name="game_conflict_date_unknown">Data do jogo guardado desconhecida</string>
+    <plurals name="game_conflict_others">
+        <item quantity="one">%1$d outra ranhura para escolher a seguir.</item>
+        <item quantity="other">%1$d outras ranhuras para escolher a seguir.</item>
+    </plurals>
+    <string name="game_slot_sram">Jogo guardado</string>
+    <string name="game_slot_auto">Gravação automática</string>
+    <string name="game_slot_number">Ranhura %1$d</string>
+    <string name="game_progression_missing_title">Jogo não encontrado</string>
+    <string name="game_progression_missing_message">Este jogo já não está na tua biblioteca.</string>
+    <string name="game_progression_chosen">Progresso escolhido: %1$s</string>
+    <string name="game_progression_install_started">A instalação desta versão começou no servidor. Escolhe-a dentro de instantes.</string>
+    <string name="game_progression_failed">Não foi possível guardar a tua escolha.</string>
+    <string name="game_progression_title">Que progresso retomar?</string>
+    <string name="game_progression_body">“%1$s” existe em várias versões, cada uma com os seus jogos guardados. Nada é eliminado: poderás mudar mais tarde.</string>
+    <string name="game_progression_newest">A mais recente</string>
+    <string name="game_progression_to_install">Por instalar</string>
+    <string name="game_progression_last_save">último jogo guardado %1$s em %2$s</string>
+    <string name="game_progression_web">a web</string>
+    <string name="game_progression_played">%1$s de jogo</string>
+    <plurals name="game_progression_saves">
+        <item quantity="one">%1$d jogo guardado</item>
+        <item quantity="other">%1$d jogos guardados</item>
+    </plurals>
+    <string name="game_launch_title">Que jogo guardado retomar?</string>
+    <string name="game_launch_message">Existem vários progressos disponíveis. Escolhe o que queres manter para continuar.</string>
+    <string name="game_launch_choose">Escolher</string>
+</resources>

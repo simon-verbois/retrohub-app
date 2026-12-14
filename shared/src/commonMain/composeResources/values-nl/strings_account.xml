@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="account_invalid_address">Ongeldig adres. Voorbeeld: retrohub.mijndomein.nl</string>
+    <string name="account_update_server_avatar">Werk de server bij om een profielfoto te kiezen.</string>
+    <string name="account_reopen_settings">Open de accountinstellingen opnieuw.</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mobile_account_menu">Account en menu · %1$s</string>
+    <string name="mobile_change_section">Sectie wisselen</string>
+    <string name="mobile_hint_select">Selecteren</string>
+    <string name="mobile_hint_sections">Secties</string>
+    <string name="mobile_hint_profile">Profiel</string>
+    <string name="mobile_profile_playtime">Speeltijd</string>
+    <string name="mobile_profile_total">Totaal</string>
+    <string name="mobile_profile_no_game">Geen spel gespeeld</string>
+    <string name="mobile_profile_games_played">Gespeelde games</string>
+    <string name="mobile_profile_saves">Opslagbestanden</string>
+    <plurals name="mobile_profile_conflicts">
+        <item quantity="one">Een opslagbestand om te kiezen</item>
+        <item quantity="other">%1$d opslagbestanden om te kiezen</item>
+    </plurals>
+    <string name="mobile_profile_pending">Wacht op verzending</string>
+    <string name="mobile_profile_account">Account</string>
+    <string name="mobile_profile_my_account">Mijn account</string>
+    <string name="mobile_profile_storage">Opslag</string>
+    <string name="mobile_download_running">Download bezig</string>
+</resources>

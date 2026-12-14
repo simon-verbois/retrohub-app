@@ -27,9 +27,11 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.AppContainer
 import ovh.verbois.retrohub.account.AuthState
 import ovh.verbois.retrohub.api.FEATURE_LIBRARY_EVENTS
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.components.AnimatedBackground
 import ovh.verbois.retrohub.ui.components.LocalServer
 import ovh.verbois.retrohub.ui.components.PinDialog
@@ -43,7 +45,7 @@ import ovh.verbois.retrohub.ui.onboarding.Onboarding
 import ovh.verbois.retrohub.ui.onboarding.SetupWizard
 import ovh.verbois.retrohub.ui.theme.RetroHubTheme
 
-/** Point d’entrée de l’interface partagée (Android aujourd’hui, iOS demain). */
+/** Entry point of the shared interface (Android today, iOS tomorrow). */
 @Composable
 fun RetroHubRoot(container: AppContainer, onExit: () -> Unit = {}, onController: (UiController) -> Unit = {}) {
     val scope = rememberCoroutineScope()
@@ -104,9 +106,9 @@ fun RetroHubRoot(container: AppContainer, onExit: () -> Unit = {}, onController:
                     InterfaceStyle(portrait) {
                         if (controller.exitRequested) {
                             ovh.verbois.retrohub.ui.components.ConfirmDialog(
-                                "Quitter RetroHub ?",
-                                "Votre progression est conservée.",
-                                "Quitter",
+                                stringResource(Res.string.shell_quit_title),
+                                stringResource(Res.string.shell_quit_message),
+                                stringResource(Res.string.shell_quit_confirm),
                                 onConfirm = {
                                     controller.exitRequested = false
                                     onExit()
@@ -118,18 +120,28 @@ fun RetroHubRoot(container: AppContainer, onExit: () -> Unit = {}, onController:
                         when (val state = auth) {
                             AuthState.Loading -> Box(Modifier.fillMaxSize())
 
-                            is AuthState.SignedOut -> StandaloneHints(!portrait, listOf(Hint(Pad.A, "Choisir"), Hint(Pad.B, "Retour"))) {
+                            is AuthState.SignedOut -> StandaloneHints(
+                                !portrait,
+                                listOf(Hint(Pad.A, stringResource(Res.string.components_choose)), Hint(Pad.B, stringResource(Res.string.components_back))),
+                            ) {
                                 Onboarding(container, state)
                             }
 
                             is AuthState.SignedIn ->
                                 if (!settings.setupDone) {
-                                    StandaloneHints(!portrait, listOf(Hint(Pad.A, "Choisir"), Hint(Pad.START, "Continuer"), Hint(Pad.B, "Retour"))) {
+                                    StandaloneHints(
+                                        !portrait,
+                                        listOf(
+                                            Hint(Pad.A, stringResource(Res.string.components_choose)),
+                                            Hint(Pad.START, stringResource(Res.string.components_continue)),
+                                            Hint(Pad.B, stringResource(Res.string.components_back)),
+                                        ),
+                                    ) {
                                         SetupWizard(container, state.account.username)
                                     }
                                 } else {
                                     LaunchedEffect(Unit) {
-                                        // La bibliothèque locale se charge vite ; on attend qu’elle soit là.
+                                        // The local library loads quickly; wait until it is there.
                                         container.library.games.first { it.isNotEmpty() }
                                         controller.autoStart()
                                     }
@@ -137,16 +149,16 @@ fun RetroHubRoot(container: AppContainer, onExit: () -> Unit = {}, onController:
                                     AppShell(controller, state.account) { route -> AppScreen(controller, route) }
                                     controller.updateOffer?.let { release ->
                                         ovh.verbois.retrohub.ui.components.ConfirmDialog(
-                                            "Mise à jour disponible",
-                                            "La version ${release.version} est disponible.",
-                                            "Voir",
+                                            stringResource(Res.string.shell_update_title),
+                                            stringResource(Res.string.shell_update_message, release.version),
+                                            stringResource(Res.string.shell_update_view),
                                             onConfirm = { controller.openUpdates() },
                                             onDismiss = { controller.updateOffer = null },
-                                            dismiss = "Plus tard",
+                                            dismiss = stringResource(Res.string.shell_update_later),
                                         )
                                     }
                                     controller.pinRequest?.let { (reason, action) ->
-                                        PinDialog(settings.pinHash, reason, onUnlocked = {
+                                        PinDialog(settings.pinHash, stringResource(reason), onUnlocked = {
                                             controller.pinRequest = null
                                             action()
                                         }, onDismiss = { controller.pinRequest = null })

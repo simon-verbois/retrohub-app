@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_tagline">Je retrocollectie in je zak.\nSpeel offline en ga verder op het web.</string>
+    <string name="onboarding_your_server">Je server</string>
+    <string name="onboarding_server_address">Serveradres</string>
+    <string name="onboarding_server_hint">Het adres van je RetroHub, dat je in de browser opent.</string>
+    <string name="onboarding_server_placeholder">retrohub.mijndomein.nl</string>
+    <string name="onboarding_code_expired">Deze code is niet meer geldig. Toon een nieuwe code op het web.</string>
+    <string name="onboarding_check_server">Controleer eerst het serveradres.</string>
+    <string name="onboarding_link_phone">Deze telefoon koppelen</string>
+    <string name="onboarding_change">Wijzigen</string>
+    <string name="onboarding_qr_code">QR-code</string>
+    <string name="onboarding_pairing_code">Koppelcode</string>
+    <string name="onboarding_password">Wachtwoord</string>
+    <string name="onboarding_pairing_hint">Op het web: Instellingen → Apps en apparaten → Een apparaat koppelen. De code is 10 minuten geldig.</string>
+    <string name="onboarding_account_name">Accountnaam</string>
+    <string name="onboarding_device_name">Naam van dit apparaat</string>
+    <string name="onboarding_device_name_hint">Wordt getoond naast je saves en in de lijst met apparaten.</string>
+    <string name="onboarding_link_device">Dit apparaat koppelen</string>
+    <string name="onboarding_interface_orientation">Schermstand van de interface</string>
+</resources>

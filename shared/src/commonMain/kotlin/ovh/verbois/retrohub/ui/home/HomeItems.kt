@@ -1,9 +1,13 @@
 package ovh.verbois.retrohub.ui.home
 
+import androidx.compose.runtime.Composable
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.core.parseInstant
 import ovh.verbois.retrohub.emulation.AppSettings
 import ovh.verbois.retrohub.emulation.HomeOrder
 import ovh.verbois.retrohub.library.Game
+import ovh.verbois.retrohub.resources.*
 import kotlin.time.Instant
 
 /** Only preferences that change the home model invalidate its background computation. */
@@ -17,8 +21,20 @@ data class HomePreferences(
 }
 
 /** Indexes are built once with the library, never while handling a direction or confirmation. */
-class HomeColumn(val key: String, val title: String, val games: List<Game>, val console: String? = null) {
+class HomeColumn(
+    val key: String,
+    /** The plain title: a console name, or the English name of a built-in column (see [titleRes]). */
+    val title: String,
+    val games: List<Game>,
+    val console: String? = null,
+    /** The title in the player's language, for the built-in columns (Catalogue, Recent, Favorites). */
+    val titleRes: StringResource? = null,
+) {
     val indices: Map<String, Int> = games.mapIndexed { index, game -> game.id to index }.toMap()
+
+    /** The title to show, in the current language. */
+    val label: String
+        @Composable get() = titleRes?.let { stringResource(it) } ?: title
 }
 
 class HomeLibrary(val games: List<Game>, val columns: List<HomeColumn>, val favorites: List<Game> = games.filter { it.favorite }) {
@@ -35,7 +51,7 @@ data class HomeSelection(val column: HomeColumn, val categoryIndex: Int, val gam
     val game: Game? get() = column.games.getOrNull(gameIndex)
 }
 
-/** Games in the « Récents » column. */
+/** Games in the "Recent" column. */
 const val RECENT_GAMES = 15
 
 fun homeLibrary(games: List<Game>, preferences: HomePreferences): HomeLibrary {
@@ -48,9 +64,9 @@ fun homeLibrary(games: List<Game>, preferences: HomePreferences): HomeLibrary {
     return HomeLibrary(
         ordered,
         listOfNotNull(
-            HomeColumn("catalogue", "Catalogue", emptyList()),
-            HomeColumn("recent", "Récents", recent),
-            HomeColumn("favorites", "Favoris", favorites).takeIf { favorites.isNotEmpty() },
+            HomeColumn("catalogue", "Catalogue", emptyList(), titleRes = Res.string.home_column_catalogue),
+            HomeColumn("recent", "Recent", recent, titleRes = Res.string.home_column_recent),
+            HomeColumn("favorites", "Favorites", favorites, titleRes = Res.string.home_column_favorites).takeIf { favorites.isNotEmpty() },
         ) + consoles,
         favorites,
     )

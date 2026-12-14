@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="launch_unsupported_console">Cette console ne se joue pas encore dans l’application.</string>
+    <string name="launch_core_missing">L’émulateur %1$s manque dans cette version de l’application. Installez la dernière version.</string>
+    <string name="launch_data_kept_free_space">Vos données sont conservées. Libérez de l’espace puis relancez le jeu.</string>
+    <string name="launch_bios_needs_internet">Connectez-vous une fois à Internet pour installer les fichiers de la %1$s.</string>
+    <string name="launch_bios_failed">Les fichiers de la %1$s ne se sont pas installés. Réessayez dans un instant.</string>
+    <string name="launch_emulator_incomplete">L’émulateur n’est pas complet. Installez la dernière version de l’application.</string>
+    <string name="launch_files_failed">Les fichiers ou la sauvegarde de cette console ne se préparent pas. Synchronisez la bibliothèque et vérifiez ses ressources dans les réglages du serveur.</string>
+    <string name="launch_disc_failed">Le disque du jeu ne se prépare pas. Choisissez une autre version dans le catalogue ou téléchargez-le de nouveau.</string>
+    <string name="launch_save_other_version">Votre sauvegarde vient d’une autre version du jeu : elle est conservée. Mettez le jeu à jour depuis sa fiche pour la retrouver.</string>
+    <string name="launch_update_available">Une nouvelle version du jeu est disponible. Votre progression reste sur ce téléphone tant que le jeu n’est pas à jour.</string>
+    <string name="launch_battery_saver">Batterie faible : réglages économes pour cette partie.</string>
+    <string name="launch_account_changed">Le compte a changé. Rouvrez le jeu depuis votre bibliothèque.</string>
+    <string name="launch_ps2_resources_missing">Importez le BIOS et les ressources PS2 dans les réglages de votre serveur, puis synchronisez la bibliothèque.</string>
+    <string name="launch_resources_need_connection">Connectez-vous pour installer les fichiers de cette console.</string>
+    <string name="session_resumed">Reprise de votre dernière partie</string>
+    <string name="session_restart_failed">Le jeu n’a pas pu redémarrer. Quittez la partie puis relancez-la.</string>
+    <string name="session_cannot_save_now">Cet émulateur ne peut pas sauvegarder à cet instant. Réessayez dans un moment.</string>
+    <string name="session_saved_slot">Partie sauvegardée dans l’emplacement %1$d</string>
+    <string name="session_restore_mods">Rétablissez les mods de cette sauvegarde avant de la charger.</string>
+    <string name="session_other_emulator">Cette sauvegarde vient d’un autre émulateur (%1$s) et ne peut pas être chargée ici.</string>
+    <string name="session_other_emulator_version">Cette sauvegarde utilise une autre version de l’émulateur. Votre sauvegarde dans le jeu reste disponible.</string>
+    <string name="session_other_game_version">Cette sauvegarde vient d’une autre version du jeu. Mettez le jeu à jour pour la retrouver.</string>
+    <string name="session_slot_loaded">Emplacement %1$d chargé</string>
+    <string name="session_load_failed">Cette sauvegarde ne se charge pas avec cette version du jeu.</string>
+    <string name="session_copy_failed">La sauvegarde n’a pas pu être copiée. Vérifiez l’espace libre puis sauvegardez depuis le menu du jeu.</string>
+</resources>

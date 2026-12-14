@@ -12,6 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import org.jetbrains.compose.resources.stringResource
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.CenteredMessage
@@ -21,7 +23,7 @@ import ovh.verbois.retrohub.ui.components.PageHeader
 import ovh.verbois.retrohub.ui.components.PrimaryButton
 import ovh.verbois.retrohub.ui.icons.Lucide
 
-private const val SETTINGS_LOCK_REASON = "Les réglages sont protégés par le code parental."
+private val SETTINGS_LOCK_REASON = Res.string.shell_settings_lock_reason
 
 /** True while the parental code still protects the settings; asks for it once. */
 @Composable
@@ -38,9 +40,16 @@ fun settingsLocked(controller: UiController): Boolean {
 @Composable
 fun SettingsLockedPage(controller: UiController) {
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Réglages", { controller.nav.back() })
-        CenteredMessage("Réglages verrouillés", "Entrez le code parental pour les modifier.", Lucide.Lock) {
-            PrimaryButton("Entrer le code", { controller.pinRequest = SETTINGS_LOCK_REASON to { controller.settingsUnlocked = true } })
+        PageHeader(stringResource(Res.string.shell_settings_title), { controller.nav.back() })
+        CenteredMessage(
+            stringResource(Res.string.shell_settings_locked_title),
+            stringResource(Res.string.shell_settings_locked_message),
+            Lucide.Lock,
+        ) {
+            PrimaryButton(
+                stringResource(Res.string.shell_settings_locked_action),
+                { controller.pinRequest = SETTINGS_LOCK_REASON to { controller.settingsUnlocked = true } },
+            )
         }
     }
 }

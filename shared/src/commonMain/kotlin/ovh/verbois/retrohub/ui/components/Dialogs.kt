@@ -18,15 +18,18 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.onboarding.FieldColors
 import ovh.verbois.retrohub.ui.theme.Palette
 
-/** Un champ du formulaire d’une boîte de dialogue. */
+/** One field of a dialog form. */
 data class DialogField(val label: String, val initial: String = "", val secret: Boolean = false, val digits: Boolean = false, val singleLine: Boolean = true)
 
 /**
- * Boîte de dialogue à champs (code parental, mot de passe, code de triche…). [onConfirm] reçoit
- * les valeurs et renvoie un message d’erreur à afficher, ou null si c’est bon.
+ * Dialog with fields (parental code, password, cheat code…). [onConfirm] receives the values and
+ * returns an error message to show, or null when all is well.
  */
 @Composable
 fun FormDialog(title: String, text: String?, fields: List<DialogField>, confirm: String, onConfirm: suspend (List<String>) -> String?, onDismiss: () -> Unit) {
@@ -45,7 +48,13 @@ fun FormDialog(title: String, text: String?, fields: List<DialogField>, confirm:
         title,
         onDismiss,
         footer = {
-            ActionButtons(confirm, { if (!busy) submit++ }, secondary = "Annuler", onSecondary = onDismiss, loading = busy)
+            ActionButtons(
+                confirm,
+                { if (!busy) submit++ },
+                secondary = stringResource(Res.string.components_cancel),
+                onSecondary = onDismiss,
+                loading = busy,
+            )
         },
     ) {
         text?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim) }
@@ -79,20 +88,20 @@ fun FormDialog(title: String, text: String?, fields: List<DialogField>, confirm:
     }
 }
 
-/** Demande le code parental ; [onUnlocked] est appelé quand il est bon. */
+/** Asks for the parental code; [onUnlocked] is called when it is right. */
 @Composable
 fun PinDialog(hash: String, reason: String, onUnlocked: () -> Unit, onDismiss: () -> Unit) {
     FormDialog(
-        "Code parental",
+        stringResource(Res.string.components_pin_title),
         reason,
-        listOf(DialogField("Code", secret = true, digits = true)),
-        "Déverrouiller",
+        listOf(DialogField(stringResource(Res.string.components_pin_field), secret = true, digits = true)),
+        stringResource(Res.string.components_pin_unlock),
         onConfirm = { (pin) ->
             if (ovh.verbois.retrohub.core.Pin.matches(pin, hash)) {
                 onUnlocked()
                 null
             } else {
-                "Ce n’est pas le bon code."
+                getString(Res.string.components_pin_wrong)
             }
         },
         onDismiss = onDismiss,

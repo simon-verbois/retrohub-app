@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Referenced through the embedded scanner library resource aliases. -->
+    <string name="qr_camera_prompt">Inquadra il codice QR di associazione. Indietro per annullare.</string>
+    <string name="zxing_msg_camera_framework_bug" tools:ignore="UnusedResources">Impossibile aprire la fotocamera. Chiudi le altre app che la usano e riprova.</string>
+    <string name="zxing_button_ok" tools:ignore="UnusedResources">Indietro</string>
+    <string name="zxing_msg_default_status" tools:ignore="UnusedResources">Inquadra il codice QR.</string>
+</resources>

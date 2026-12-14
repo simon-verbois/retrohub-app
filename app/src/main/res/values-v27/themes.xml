@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- L’interface et le jeu s’étendent sous l’encoche (API 27+) : un seul fond, sans bande. -->
+    <!-- The interface and the game extend under the notch (API 27+): a single background, no band. -->
     <style name="Theme.RetroHub" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/console_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

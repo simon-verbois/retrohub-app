@@ -5,7 +5,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
 
-/** Une fiche du catalogue, gardée pour le hors ligne. [json] contient la fiche complète du serveur. */
+/** A catalogue entry, kept for offline use. [json] holds the server's complete entry. */
 @Entity(tableName = "games", indices = [Index("console"), Index("playGameId")])
 data class GameEntity(
     @PrimaryKey val id: String,
@@ -19,7 +19,7 @@ data class GameEntity(
     val json: String,
 )
 
-/** Une ROM téléchargée sur l’appareil (par play_game_id). */
+/** A ROM downloaded on the device (by play_game_id). */
 @Entity(tableName = "local_roms")
 data class LocalRomEntity(
     @PrimaryKey val playGameId: String,
@@ -34,9 +34,9 @@ data class LocalRomEntity(
 )
 
 /**
- * Un emplacement de sauvegarde local et sa révision de base (dernière révision serveur
- * téléchargée ou envoyée). La copie a changé localement quand [localSha] ≠ [baseSha].
- * Un conflit garde la version du serveur à côté (conflict*) jusqu’au choix du joueur.
+ * A local save slot and its base revision (last server revision downloaded or uploaded).
+ * The copy changed locally when [localSha] ≠ [baseSha]. A conflict keeps the server's version
+ * alongside (conflict*) until the player chooses.
  */
 @Serializable
 @Entity(tableName = "local_saves", primaryKeys = ["gameId", "kind", "slot"])
@@ -68,10 +68,10 @@ data class LocalSave(
     val pendingUpload: Boolean get() = changedLocally && !inConflict
 }
 
-/** Une session de jeu en attente d’envoi au serveur. */
+/** A play session waiting to be sent to the server. */
 @Entity(tableName = "play_sessions")
 data class PlaySessionEntity(@PrimaryKey val clientId: String, val gameId: String, val startedAt: String, val endedAt: String, val playedSeconds: Long)
 
-/** Réglages et petites valeurs (JSON), partagés par toutes les plateformes. */
+/** Settings and small values (JSON), shared by all platforms. */
 @Entity(tableName = "settings")
 data class KeyValueEntity(@PrimaryKey val key: String, val value: String)

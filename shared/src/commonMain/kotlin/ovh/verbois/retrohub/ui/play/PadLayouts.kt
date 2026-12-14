@@ -6,23 +6,23 @@ import ovh.verbois.retrohub.emulation.PadLayout
 import ovh.verbois.retrohub.emulation.Stick
 import ovh.verbois.retrohub.ui.theme.Palette
 
-/** Un bouton de façade : touche libretro envoyée, libellé de la manette d’origine, position. */
+/** A face button: the libretro key sent, the original pad's label, the position. */
 data class FaceButton(
     val key: PadKey,
     val label: String,
-    /** Position dans le groupe, de -1 à 1 (x vers la droite, y vers le bas). */
+    /** Position in the group, from -1 to 1 (x to the right, y downwards). */
     val x: Float,
     val y: Float,
     val color: Color = Color.White,
     val big: Boolean = false,
 )
 
-/** Boutons C de la N64 et C-stick de la GameCube : directions du stick droit. */
+/** N64 C buttons and GameCube C-stick: directions of the right stick. */
 data class StickButton(val stick: Stick, val dx: Float, val dy: Float, val label: String, val x: Float, val y: Float, val color: Color)
 
 data class Shoulder(val key: PadKey, val label: String, val left: Boolean, val row: Int = 0)
 
-/** Commandes tactiles d’une console, fidèles à sa manette (positions libretro, voir docs/cores.md). */
+/** A console's touch controls, true to its pad (libretro positions, see docs/cores.md). */
 data class PadSpec(
     val dpad: Boolean = true,
     val leftStick: Boolean = false,

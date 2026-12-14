@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_settings_root">Ajustes</string>
+    <string name="nav_settings_account">Cuenta de RetroHub</string>
+    <string name="nav_settings_security">Seguridad y dispositivos</string>
+    <string name="nav_settings_sync">Sincronización</string>
+    <string name="nav_settings_appearance">Apariencia</string>
+    <string name="nav_settings_display">Pantalla</string>
+    <string name="nav_settings_controls">Controles</string>
+    <string name="nav_settings_audio">Audio</string>
+    <string name="nav_settings_performance">Rendimiento</string>
+    <string name="nav_settings_language">Idioma y región</string>
+    <string name="nav_settings_storage">Descargas y almacenamiento</string>
+    <string name="nav_settings_parental">Control parental</string>
+    <string name="nav_settings_consoles">Consolas</string>
+    <string name="nav_settings_console">Consola</string>
+    <string name="nav_settings_advanced">Ajustes avanzados</string>
+    <string name="nav_settings_remap">Botones del mando</string>
+    <string name="nav_settings_game">Opciones del juego</string>
+    <string name="nav_settings_mods">Mods</string>
+    <string name="nav_settings_about">Acerca de</string>
+    <string name="nav_settings_changelog">Novedades</string>
+    <string name="nav_section_home">Inicio</string>
+    <string name="nav_section_favorites">Favoritos</string>
+    <string name="nav_section_downloads">Descargados</string>
+    <string name="nav_section_catalogue">Catálogo</string>
+    <string name="nav_section_search">Buscar</string>
+    <string name="nav_section_user">Perfil</string>
+</resources>

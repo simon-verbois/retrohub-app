@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.getString
 import ovh.verbois.retrohub.api.AccountAvatar
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.ApiSession
@@ -17,8 +18,9 @@ import ovh.verbois.retrohub.api.TokenRequest
 import ovh.verbois.retrohub.api.TokenResponse
 import ovh.verbois.retrohub.core.Platform
 import ovh.verbois.retrohub.data.KeyValueStore
+import ovh.verbois.retrohub.resources.*
 
-/** Ce que l’application garde du compte relié (le jeton, lui, est dans le coffre de la plateforme). */
+/** What the app keeps of the linked account (the token itself is in the platform's vault). */
 @Serializable
 data class Account(
     val server: String,
@@ -34,7 +36,7 @@ data class Account(
 sealed interface AuthState {
     data object Loading : AuthState
 
-    /** Aucun compte relié, ou jeton oublié après un 401 ([message] explique pourquoi). */
+    /** No linked account, or the token was forgotten after a 401 ([message] says why). */
     data class SignedOut(val server: String? = null, val message: String? = null) : AuthState
 
     data class SignedIn(val account: Account) : AuthState
@@ -45,7 +47,7 @@ class AccountRepository(private val platform: Platform, private val store: KeyVa
     private val state = MutableStateFlow<AuthState>(AuthState.Loading)
     val auth: StateFlow<AuthState> = state.asStateFlow()
 
-    /** Branché après la construction de l’API (dépendance circulaire évitée). */
+    /** Wired after the API is built (avoids a circular dependency). */
     lateinit var api: RetroHubApi
 
     private var cachedToken: String? = null
@@ -70,10 +72,10 @@ class AccountRepository(private val platform: Platform, private val store: KeyVa
             }
     }
 
-    /** Vérifie l’adresse avec /native/status et la retient pour la connexion. */
+    /** Checks the address with /native/status and remembers it for sign-in. */
     suspend fun checkServer(input: String): ServerStatus {
         val address =
-            ServerAddress.normalize(input) ?: throw ApiException.UnsupportedServer("Adresse invalide. Exemple : retrohub.mondomaine.fr")
+            ServerAddress.normalize(input) ?: throw ApiException.UnsupportedServer(getString(Res.string.account_invalid_address))
         val status = api.status(address)
         pendingServer = address
         store.putString(LAST_SERVER, address)
@@ -85,7 +87,7 @@ class AccountRepository(private val platform: Platform, private val store: KeyVa
         private set
 
     suspend fun signInWithPassword(username: String, password: String, deviceName: String): Account {
-        val address = pendingServer ?: error("Serveur non vérifié")
+        val address = pendingServer ?: error("Server not verified")
         return finish(
             address,
             api.login(
@@ -103,7 +105,7 @@ class AccountRepository(private val platform: Platform, private val store: KeyVa
     }
 
     suspend fun signInWithCode(code: String, deviceName: String): Account {
-        val address = pendingServer ?: error("Serveur non vérifié")
+        val address = pendingServer ?: error("Server not verified")
         return finish(
             address,
             api.pair(
@@ -140,7 +142,7 @@ class AccountRepository(private val platform: Platform, private val store: KeyVa
         account
     }
 
-    /** Nouveau nom de cet appareil, déjà accepté par le serveur. */
+    /** New name of this device, already accepted by the server. */
     suspend fun renamed(name: String) = accountLock.withLock {
         val current = account ?: return@withLock
         val updated = current.copy(deviceName = name)
@@ -156,8 +158,8 @@ class AccountRepository(private val platform: Platform, private val store: KeyVa
     }
 
     suspend fun chooseAvatar(avatarId: String?, supported: Boolean, owner: Account) {
-        if (!supported) throw ApiException.UnsupportedServer("Mettez le serveur à jour pour choisir une photo de profil.")
-        if (!sameAccount(account, owner)) throw ApiException.Unauthorized("Rouvrez les réglages de votre compte.")
+        if (!supported) throw ApiException.UnsupportedServer(getString(Res.string.account_update_server_avatar))
+        if (!sameAccount(account, owner)) throw ApiException.Unauthorized(getString(Res.string.account_reopen_settings))
         val chosen = api.updateAvatar(avatarId)
         acceptAvatar(owner, chosen.avatar)
     }
@@ -173,7 +175,7 @@ class AccountRepository(private val platform: Platform, private val store: KeyVa
     private fun sameAccount(current: Account?, owner: Account): Boolean =
         current != null && current.server == owner.server && current.userId == owner.userId && current.deviceId == owner.deviceId
 
-    /** Vrai si le compte relié n’est plus celui des données locales (elles doivent être vidées). */
+    /** True when the linked account is no longer the one the local data belongs to (it must be cleared). */
     var accountChanged: Boolean = false
         private set
 
@@ -181,7 +183,7 @@ class AccountRepository(private val platform: Platform, private val store: KeyVa
         accountChanged = false
     }
 
-    /** Déconnexion volontaire : le jeton est révoqué si possible ; les sauvegardes locales restent. */
+    /** Voluntary sign-out: the token is revoked when possible; local saves stay. */
     suspend fun signOut() {
         runCatching { api.revokeOwnToken() }
         forget(null)

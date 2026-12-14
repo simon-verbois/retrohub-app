@@ -69,8 +69,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.library.DownloadState
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.catalogue.CatalogueFilters
 import ovh.verbois.retrohub.ui.catalogue.CataloguePrefetch
@@ -108,8 +110,8 @@ private const val CARD_REST_MS = 350L
 private const val HEADER_ITEMS = 3
 
 /**
- * The Catalogue page that opens under the categories, like a PS5 hub: « Parcourir par console » as a row of
- * cards, then « Tous les jeux » as a grid. Closed it only previews the row of cards.
+ * The Catalogue page that opens under the categories, like a PS5 hub: "Browse by console" as a row of
+ * cards, then "All games" as a grid. Closed it only previews the row of cards.
  */
 @Composable
 internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, open: State<Float>, pageOpen: Boolean, entryFocus: FocusRequester) {
@@ -185,7 +187,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                SectionTitle("PARCOURIR PAR CONSOLE", null)
+                SectionTitle(stringResource(Res.string.console_home_browse).uppercase(), null)
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 LazyRow(
@@ -231,7 +233,10 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
             if (gridShown) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(Modifier.graphicsLayer { alpha = open.value }) {
-                        SectionTitle("TOUS LES JEUX", if (feed.loaded && feed.total > 0) groupThousands(feed.total) else null)
+                        SectionTitle(
+                            stringResource(Res.string.console_home_all_games).uppercase(),
+                            if (feed.loaded && feed.total > 0) groupThousands(feed.total) else null,
+                        )
                     }
                 }
                 itemsIndexed(tiles, key = { _, tile -> tile.id }) { index, tile ->
@@ -269,7 +274,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                             },
                         subtitle = Consoles.name(tile.console),
                         // Coming down from the console cards, or back up to the first row, the grid locks on its title:
-                        // « Tous les jeux » at the top, the covers rows aligned under it, like a finger swipe would leave it.
+                        // "All games" at the top, the covers rows aligned under it, like a finger swipe would leave it.
                         // Below the first row the selection keeps its screen row and the games scroll under it, as in the Catalogue.
                         onFocus = { gained ->
                             if (gained && controller.nav.contentRoute == Route.Home) {
@@ -294,7 +299,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                 when {
                     !online -> item(span = { GridItemSpan(maxLineSpan) }) {
                         Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                            EmptyState("Le catalogue s’affiche avec une connexion au serveur.", color = Palette.TextDim)
+                            EmptyState(stringResource(Res.string.console_catalogue_offline), color = Palette.TextDim)
                         }
                     }
 
@@ -305,7 +310,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(feed.error.orEmpty(), style = MaterialTheme.typography.bodyMedium)
-                            ConsoleButton("Réessayer", { reload++ }, icon = Lucide.RefreshCw)
+                            ConsoleButton(stringResource(Res.string.components_retry), { reload++ }, icon = Lucide.RefreshCw)
                         }
                     }
 
@@ -313,7 +318,7 @@ internal fun HomeCataloguePage(controller: UiController, geometry: HomeLayout, o
 
                     tiles.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
                         Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                            EmptyState("Aucun jeu sur le serveur.", color = Palette.TextDim)
+                            EmptyState(stringResource(Res.string.console_catalogue_none_server), color = Palette.TextDim)
                         }
                     }
                 }
@@ -330,7 +335,7 @@ private fun SectionTitle(title: String, trailing: String?) {
     }
 }
 
-/** A card of the row « Parcourir par console ». */
+/** A card of the "Browse by console" row. */
 @Composable
 private fun ConsoleCard(console: String, modifier: Modifier, enabled: Boolean, onFocus: (Boolean) -> Unit, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
@@ -372,7 +377,7 @@ private fun ConsoleCard(console: String, modifier: Modifier, enabled: Boolean, o
     }
 }
 
-/** 21690 → « 21 690 » (non-breaking spaces). */
+/** 21690 → "21 690" (non-breaking spaces). */
 private fun groupThousands(value: Int): String = value.toString().reversed().chunked(3).joinToString("\u00A0").reversed()
 
 /** Widens a child past the horizontal padding of its parent, so it reaches the screen edges. */

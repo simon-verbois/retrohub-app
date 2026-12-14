@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** La base Room sur l’appareil : catalogue, ROM locales, sauvegardes, sessions, réglages. */
+/** The Room database on the device: catalogue, local ROMs, saves, sessions, settings. */
 @RunWith(AndroidJUnit4::class)
 class RoomDaoTest {
     private val db =

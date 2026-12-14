@@ -33,7 +33,7 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
     override fun initialize(): AppDatabase
 }
 
-/** Pilote SQLite embarqué : même comportement sur Android, iOS et la JVM de test. */
+/** Bundled SQLite driver: the same behavior on Android, iOS and the test JVM. */
 fun RoomDatabase.Builder<AppDatabase>.configured(): AppDatabase = setDriver(BundledSQLiteDriver())
     .setQueryCoroutineContext(Dispatchers.IO)
     .build()

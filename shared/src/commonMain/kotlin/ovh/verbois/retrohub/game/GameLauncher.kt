@@ -5,6 +5,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toPath
+import org.jetbrains.compose.resources.getString
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.core.DeviceClass
 import ovh.verbois.retrohub.core.parseInstant
@@ -17,6 +18,8 @@ import ovh.verbois.retrohub.emulation.GameLayouts
 import ovh.verbois.retrohub.library.DownloadManager
 import ovh.verbois.retrohub.library.Game
 import ovh.verbois.retrohub.library.LibraryRepository
+import ovh.verbois.retrohub.mods.userMessage
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.sync.SaveStore
 import ovh.verbois.retrohub.sync.SaveSync
 import ovh.verbois.retrohub.sync.file
@@ -30,13 +33,13 @@ sealed interface LaunchCheck {
 
     data class Conflicts(val saves: List<LocalSave>, val gameId: String? = saves.firstOrNull()?.gameId) : LaunchCheck
 
-    /** Lancement impossible pour l’instant ; [message] dit au joueur quoi faire. */
+    /** Launch impossible for now; [message] tells the player what to do. */
     data class Blocked(val message: String) : LaunchCheck
 }
 
 /**
- * Prépare le lancement d’un jeu (docs/native-api.md, « Avant de lancer un jeu ») : catalogue à
- * jour, sauvegardes récupérées ou conflit, BIOS, puis choix des sauvegardes compatibles.
+ * Prepares a game launch (docs/native-api.md, "Before launching a game"): up-to-date catalogue,
+ * saves fetched or conflict, BIOS, then the choice of compatible saves.
  */
 class GameLauncher(
     private val library: LibraryRepository,
@@ -56,10 +59,10 @@ class GameLauncher(
 ) {
     suspend fun prepare(start: Game, chosen: AppSettings, online: Boolean, portrait: Boolean, fresh: Boolean = false): LaunchCheck =
         withContext(Dispatchers.IO) {
-            // Batterie faible : les réglages économes s’appliquent à cette partie, sans changer le profil.
+            // Low battery: power-saving settings apply to this game, without changing the profile.
             val saver = chosen.batterySaver && chosen.performance != ovh.verbois.retrohub.emulation.PerformanceProfile.BATTERY && batteryLow()
             val settings = if (saver) chosen.copy(performance = ovh.verbois.retrohub.emulation.PerformanceProfile.BATTERY) else chosen
-            val spec = start.spec ?: return@withContext LaunchCheck.Blocked("Cette console ne se joue pas encore dans l’application.")
+            val spec = start.spec ?: return@withContext LaunchCheck.Blocked(getString(Res.string.launch_unsupported_console))
             saves.prepareGame(start.playGameId, start.console)
             var game = start
             if (online) {
@@ -78,9 +81,7 @@ class GameLauncher(
             val cores = availableCores()
             val core = if (chosen in cores) chosen else spec.cores.firstOrNull { it in cores }
             if (core == null) {
-                return@withContext LaunchCheck.Blocked(
-                    "L’émulateur ${spec.name} manque dans cette version de l’application. Installez la dernière version.",
-                )
+                return@withContext LaunchCheck.Blocked(getString(Res.string.launch_core_missing, spec.name))
             }
 
             val native = spec.id in setOf("3ds", "ps2", "psp")
@@ -91,7 +92,7 @@ class GameLauncher(
             val modRuntime = try {
                 if (spec.id == "3ds") mods?.runtime(game, ovh.verbois.retrohub.mods.ModEnvironment(spec.id, core, build, titleId, rom.sha256), online) else null
             } catch (error: ovh.verbois.retrohub.mods.ModProblem) {
-                return@withContext LaunchCheck.Blocked(error.message!!)
+                return@withContext LaunchCheck.Blocked(error.userMessage())
             }
             if (modRuntime != null) {
                 game = game.copy(remote = game.remote.copy(playGameId = modRuntime.saveGameId, saves = modRuntime.saves))
@@ -105,7 +106,7 @@ class GameLauncher(
                     saves.checkpointGame(game.playGameId)
                 } catch (error: Exception) {
                     if (error is kotlinx.coroutines.CancellationException) throw error
-                    return@withContext LaunchCheck.Blocked("Vos données sont conservées. Libérez de l’espace puis relancez le jeu.")
+                    return@withContext LaunchCheck.Blocked(getString(Res.string.launch_data_kept_free_space))
                 }
             }
 
@@ -123,14 +124,12 @@ class GameLauncher(
             game.remote.bios?.let { bios ->
                 if (!downloads.biosInstalled(spec.id, bios)) {
                     if (!online) {
-                        return@withContext LaunchCheck.Blocked(
-                            "Connectez-vous une fois à Internet pour installer les fichiers de la ${spec.name}.",
-                        )
+                        return@withContext LaunchCheck.Blocked(getString(Res.string.launch_bios_needs_internet, spec.name))
                     }
                     try {
                         downloads.ensureBios(spec.id, bios)
                     } catch (error: ApiException) {
-                        return@withContext LaunchCheck.Blocked("Les fichiers de la ${spec.name} ne se sont pas installés. Réessayez dans un instant.")
+                        return@withContext LaunchCheck.Blocked(getString(Res.string.launch_bios_failed, spec.name))
                     }
                 }
             }
@@ -138,7 +137,7 @@ class GameLauncher(
             if (native &&
                 build == null
             ) {
-                return@withContext LaunchCheck.Blocked("L’émulateur n’est pas complet. Installez la dernière version de l’application.")
+                return@withContext LaunchCheck.Blocked(getString(Res.string.launch_emulator_incomplete))
             }
             val owner = launchOwner
             val local = saves.forGame(game.playGameId)
@@ -179,16 +178,16 @@ class GameLauncher(
                     if (error is kotlinx.coroutines.CancellationException) throw error
                     return@withContext LaunchCheck.Blocked(
                         if (error is ovh.verbois.retrohub.mods.ModProblem) {
-                            error.message!!
-                        } else if (error is IllegalArgumentException && error.message?.startsWith("Importez") == true) {
+                            error.userMessage()
+                        } else if (error is SystemResourceProblem) {
                             error.message!!
                         } else {
-                            "Les fichiers ou la sauvegarde de cette console ne se préparent pas. Synchronisez la bibliothèque et vérifiez ses ressources dans les réglages du serveur."
+                            getString(Res.string.launch_files_failed)
                         },
                     )
                 }
             }
-            // GameCube : les fichiers .gci de ce jeu sont remis dans le dossier de cartes de Dolphin.
+            // GameCube: this game's .gci files are put back in Dolphin's card folder.
             val gameCode = if (spec.id == "gamecube") runCatching { GameCubeSaves.gameCode(fs, rom.path.toPath()) }.getOrNull() else null
             val dolphinUser = coreSaves / "User"
             if (gameCode != null && sram != null && sramCompatible) {
@@ -198,9 +197,7 @@ class GameLauncher(
                 GameContent.prepare(fs, rom.path.toPath(), rom.sha256, spec.id)
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                return@withContext LaunchCheck.Blocked(
-                    "Le disque du jeu ne se prépare pas. Choisissez une autre version dans le catalogue ou téléchargez-le de nouveau.",
-                )
+                return@withContext LaunchCheck.Blocked(getString(Res.string.launch_disc_failed))
             }
             val plan =
                 LaunchPlan(
@@ -217,7 +214,7 @@ class GameLauncher(
                     systemDir = (if (native) coreSaves else paths.system).toString(),
                     savesDir = coreSaves.toString(),
                     sramPath = saves.file(game.playGameId, "sram", 0).toString(),
-                    // La SRAM GameCube n’est pas chargée par le cœur : ce sont les fichiers GCI ci-dessus.
+                    // The core does not load the GameCube SRAM: the GCI files above are used instead.
                     loadSram = sram != null && sramCompatible && spec.id != "gamecube" && !native,
                     statePath = state?.let { saves.file(it).toString() },
                     options = CoreOptions.build(spec, core, settings, deviceClass, portrait) + if (spec.id == "3ds") {
@@ -252,15 +249,9 @@ class GameLauncher(
                     dolphinUserDir = if (gameCode != null) dolphinUser.toString() else null,
                     notice =
                     when {
-                        !sramCompatible ->
-                            "Votre sauvegarde vient d’une autre version du jeu : elle est conservée. " +
-                                "Mettez le jeu à jour depuis sa fiche pour la retrouver."
-
-                        game.updateAvailable ->
-                            "Une nouvelle version du jeu est disponible. Votre progression reste sur ce téléphone tant que le jeu n’est pas à jour."
-
-                        saver -> "Batterie faible : réglages économes pour cette partie."
-
+                        !sramCompatible -> getString(Res.string.launch_save_other_version)
+                        game.updateAvailable -> getString(Res.string.launch_update_available)
+                        saver -> getString(Res.string.launch_battery_saver)
                         else -> null
                     },
                     integerScale = consoleSettings.integerScale == true && Consoles.nativeSize(spec.id) != null,
@@ -290,7 +281,7 @@ class GameLauncher(
                     cheats = cheats(sourceGame.playGameId),
                     modFingerprint = modRuntime?.plan?.fingerprint,
                 )
-            if (native && saveOwner() != launchOwner) return@withContext LaunchCheck.Blocked("Le compte a changé. Rouvrez le jeu depuis votre bibliothèque.")
+            if (native && saveOwner() != launchOwner) return@withContext LaunchCheck.Blocked(getString(Res.string.launch_account_changed))
             saves.registerNativeRuntime(game.playGameId, spec.id, core, coreSaves.toString(), rom.sha256, titleId)
             return@withContext LaunchCheck.Ready(plan)
         }

@@ -10,15 +10,18 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import ovh.verbois.retrohub.AppContainer
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.game.LaunchCheck
 import ovh.verbois.retrohub.library.Game
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.home.*
 import ovh.verbois.retrohub.ui.nav.Navigator
 import ovh.verbois.retrohub.ui.nav.Route
 
-/** État partagé de l’interface : navigation, fond, messages et lancement des jeux. */
+/** Shared state of the interface: navigation, background, messages and game launching. */
 class UiController(val container: AppContainer, private val scope: CoroutineScope) {
     val nav = Navigator()
     val home: StateFlow<HomeLibrary> = combine(
@@ -120,16 +123,16 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
     var launchIssue by mutableStateOf<Route?>(null)
     var portrait by mutableStateOf(false)
 
-    /** Demande du code parental en cours : la raison affichée et ce qu’on fera une fois déverrouillé. */
-    var pinRequest by mutableStateOf<Pair<String, () -> Unit>?>(null)
+    /** Pending parental code request: the reason shown and what to do once unlocked. */
+    var pinRequest by mutableStateOf<Pair<StringResource, () -> Unit>?>(null)
 
-    /** Réglages déverrouillés jusqu’à la fermeture de l’application. */
+    /** Settings unlocked until the application is closed. */
     var settingsUnlocked by mutableStateOf(false)
 
-    /** Capture de la prochaine touche de manette (page « Boutons de la manette ») : code natif. */
+    /** Capture of the next controller key (the controller buttons page): native code. */
     var keyCapture by mutableStateOf<((Int) -> Unit)?>(null)
 
-    /** Jeu choisi sur l’accueil : la bibliothèque et la recherche y renvoient (plus de page de fiche). */
+    /** Game chosen on the home: the library and the search lead back to it (no more game page). */
     var homeGame by mutableStateOf<String?>(null)
 
     var homeCategoryLane by mutableStateOf(false)
@@ -158,7 +161,7 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
         columns.getOrNull((index + step).coerceIn(0, columns.lastIndex))?.let { selectHomeColumn(it.key) }
     }
 
-    /** Menu du jeu choisi, qui descend de son titre (appui long ou bouton □ de la manette). */
+    /** Menu of the chosen game, dropping down from its title (long press or the square button). */
     var gameMenu by mutableStateOf(false)
     fun returnHome() {
         autoStarted = true
@@ -202,7 +205,7 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
     fun deleteDownload(game: Game) {
         scope.launch {
             container.downloads.delete(game.playGameId)
-            show("« ${game.title} » a été supprimé de cet appareil. Vos sauvegardes sont conservées.")
+            show(Res.string.shell_game_deleted, game.title)
         }
     }
 
@@ -220,6 +223,7 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
     private var autoStarted = false
     private var toastJob: Job? = null
 
+    /** Shows a message already resolved in the current language. */
     fun show(message: String) {
         toast = message
         toastJob?.cancel()
@@ -230,7 +234,12 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
             }
     }
 
-    /** Boutons « système » de la manette, valables partout dans l’interface. */
+    /** Shows a message from the string resources, resolved in the current language. */
+    fun show(message: StringResource, vararg args: Any) {
+        scope.launch { show(getString(message, *args)) }
+    }
+
+    /** The controller’s "system" buttons, valid everywhere in the interface. */
     enum class Button { B, Y, LB, RB, START, SELECT }
 
     fun onButton(button: Button): Boolean = when {
@@ -332,18 +341,18 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
         }
     }
 
-    /** Jouer : vérifie tout ce qui peut l’être, corrige ce qui peut l’être, puis lance. */
+    /** Play: checks everything that can be checked, fixes what can be fixed, then launches. */
     fun play(game: Game, fresh: Boolean = false) {
         if (launching != null) return
         val settings = container.settings.settings.value
         if (settings.pinHash.isNotEmpty() && game.playGameId in settings.lockedGames && pinRequest == null) {
-            pinRequest = "Ce jeu est protégé par le code parental." to { launch(game, fresh) }
+            pinRequest = Res.string.shell_game_locked to { launch(game, fresh) }
             return
         }
         launch(game, fresh)
     }
 
-    /** Au démarrage, si le joueur l’a demandé : relance le dernier jeu joué, s’il est sur le téléphone. */
+    /** At startup, if the player asked for it: relaunches the last game played, if it is on the phone. */
     fun autoStart() {
         if (autoStarted) return
         autoStarted = true
@@ -381,11 +390,11 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
                     is LaunchCheck.Blocked -> show(check.message)
                 }
             } catch (error: ApiException) {
-                show(error.message ?: "Lancement impossible. Réessayez.")
+                error.message?.let { show(it) } ?: show(Res.string.shell_launch_failed)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                show("Lancement impossible. Réessayez.")
+                show(Res.string.shell_launch_failed)
             } finally {
                 launching = null
             }
@@ -404,9 +413,9 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
             try {
                 container.library.setFavorite(game, !game.favorite)
             } catch (error: ApiException.Offline) {
-                show("Les favoris se modifient avec une connexion au serveur.")
+                show(Res.string.shell_favorites_offline)
             } catch (error: ApiException) {
-                show(error.message ?: "Impossible de modifier les favoris.")
+                error.message?.let { show(it) } ?: show(Res.string.shell_favorites_failed)
             }
         }
     }

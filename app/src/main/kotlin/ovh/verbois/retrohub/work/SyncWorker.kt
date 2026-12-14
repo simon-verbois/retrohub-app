@@ -20,8 +20,8 @@ import ovh.verbois.retrohub.sync.SyncOutcome
 import java.util.concurrent.TimeUnit
 
 /**
- * Synchronisation en tâche de fond, dès que le réseau est là : catalogue, sauvegardes en attente,
- * sessions hors ligne. En maintenance, elle se replanifie après le délai annoncé par le serveur.
+ * Background sync as soon as the network is there: catalogue, pending saves, offline sessions.
+ * During maintenance, it reschedules itself after the delay the server announced.
  */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
@@ -47,7 +47,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         const val NAME = "retrohub-sync"
         const val PERIODIC = "retrohub-periodic-sync"
 
-        /** Synchro toutes les [hours] heures quand le réseau est là ; 0 = aucune. */
+        /** Syncs every [hours] hours when the network is there; 0 = never. */
         fun schedulePeriodic(context: Context, hours: Int) {
             val manager = WorkManager.getInstance(context)
             if (hours <= 0) {

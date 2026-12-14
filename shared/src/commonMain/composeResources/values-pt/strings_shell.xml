@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_game_deleted">“%1$s” foi removido deste dispositivo. Os teus jogos guardados foram mantidos.</string>
+    <string name="shell_game_locked">Este jogo está protegido pelo código parental.</string>
+    <string name="shell_launch_failed">Não foi possível iniciar o jogo. Tenta novamente.</string>
+    <string name="shell_favorites_offline">Os favoritos só podem ser alterados com ligação ao servidor.</string>
+    <string name="shell_favorites_failed">Não foi possível alterar os favoritos.</string>
+    <string name="shell_quit_title">Sair do RetroHub?</string>
+    <string name="shell_quit_message">O teu progresso é mantido.</string>
+    <string name="shell_quit_confirm">Sair</string>
+    <string name="shell_update_title">Atualização disponível</string>
+    <string name="shell_update_message">A versão %1$s está disponível.</string>
+    <string name="shell_update_view">Ver</string>
+    <string name="shell_update_later">Mais tarde</string>
+    <string name="shell_settings_lock_reason">As definições estão protegidas pelo código parental.</string>
+    <string name="shell_settings_title">Definições</string>
+    <string name="shell_settings_locked_title">Definições bloqueadas</string>
+    <string name="shell_settings_locked_message">Introduz o código parental para as alterar.</string>
+    <string name="shell_settings_locked_action">Introduzir o código</string>
+    <string name="shell_status_signed_out">Sessão terminada</string>
+    <string name="shell_status_unreachable">Servidor inacessível</string>
+    <string name="shell_status_error">Erro de sincronização</string>
+    <string name="shell_status_conflict">Um jogo guardado aguarda a tua escolha</string>
+    <string name="shell_status_maintenance">Servidor em manutenção</string>
+    <string name="shell_status_syncing">A sincronizar</string>
+    <string name="shell_status_pending">Sincronização pendente</string>
+    <string name="shell_status_synced">Tudo está sincronizado</string>
+    <string name="shell_battery_phone">Bateria do telemóvel: %1$d%</string>
+    <string name="shell_battery_phone_charging">Bateria do telemóvel: %1$d%, a carregar</string>
+    <string name="shell_battery_controller">Bateria de %1$s: %2$d%</string>
+    <string name="shell_battery_controller_charging">Bateria de %1$s: %2$d%, a carregar</string>
+    <string name="shell_search_placeholder">Um jogo, uma consola…</string>
+    <string name="shell_search_close">Fechar a pesquisa</string>
+    <string name="shell_search">Pesquisar</string>
+    <string name="shell_search_none">Nenhum jogo encontrado</string>
+    <string name="shell_downloaded">Transferido</string>
+</resources>

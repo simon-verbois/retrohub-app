@@ -26,9 +26,46 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.core.UpdateLevel
 import ovh.verbois.retrohub.core.updateLevel
 import ovh.verbois.retrohub.emulation.Consoles
+import ovh.verbois.retrohub.resources.Res
+import ovh.verbois.retrohub.resources.action_back
+import ovh.verbois.retrohub.resources.settings_off
+import ovh.verbois.retrohub.resources.settings_on
+import ovh.verbois.retrohub.resources.settings_page_about
+import ovh.verbois.retrohub.resources.settings_page_appearance
+import ovh.verbois.retrohub.resources.settings_page_audio
+import ovh.verbois.retrohub.resources.settings_page_consoles
+import ovh.verbois.retrohub.resources.settings_page_controls
+import ovh.verbois.retrohub.resources.settings_page_display
+import ovh.verbois.retrohub.resources.settings_page_game
+import ovh.verbois.retrohub.resources.settings_page_game_locale
+import ovh.verbois.retrohub.resources.settings_page_parental
+import ovh.verbois.retrohub.resources.settings_page_performance
+import ovh.verbois.retrohub.resources.settings_page_security
+import ovh.verbois.retrohub.resources.settings_page_storage
+import ovh.verbois.retrohub.resources.settings_page_sync
+import ovh.verbois.retrohub.resources.settings_root_about_description
+import ovh.verbois.retrohub.resources.settings_root_about_update
+import ovh.verbois.retrohub.resources.settings_root_account
+import ovh.verbois.retrohub.resources.settings_root_account_description
+import ovh.verbois.retrohub.resources.settings_root_appearance_description
+import ovh.verbois.retrohub.resources.settings_root_audio_description
+import ovh.verbois.retrohub.resources.settings_root_consoles
+import ovh.verbois.retrohub.resources.settings_root_consoles_description
+import ovh.verbois.retrohub.resources.settings_root_controls_description
+import ovh.verbois.retrohub.resources.settings_root_display_description
+import ovh.verbois.retrohub.resources.settings_root_locale_description
+import ovh.verbois.retrohub.resources.settings_root_parental_description
+import ovh.verbois.retrohub.resources.settings_root_performance_description
+import ovh.verbois.retrohub.resources.settings_root_security_description
+import ovh.verbois.retrohub.resources.settings_root_storage_description
+import ovh.verbois.retrohub.resources.settings_root_sync_description
+import ovh.verbois.retrohub.resources.settings_section_account
+import ovh.verbois.retrohub.resources.settings_section_application
+import ovh.verbois.retrohub.resources.settings_section_device
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.GameArt
@@ -44,7 +81,7 @@ import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.nav.SettingsPage
 import ovh.verbois.retrohub.ui.theme.Palette
 
-/** Libellés des cœurs, pour le joueur. */
+/** Player-facing names of the cores. */
 fun coreLabel(core: String): String = when (core) {
     "fceumm" -> "FCEUmm"
     "snes9x" -> "Snes9x"
@@ -63,19 +100,13 @@ fun coreLabel(core: String): String = when (core) {
 }
 
 /**
- * Les réglages, en arbre : ce qui est partagé avec le compte (et donc le web), ce qui ne vaut que
- * pour cet appareil, les consoles et les jeux, puis l’application.
+ * The settings, as a tree: what is shared with the account (and so the web), what only applies to this
+ * device, the consoles and games, then the application.
  */
 @Composable
 fun SettingsScreen(controller: UiController, page: SettingsPage, console: String?) {
     val first = remember { FocusRequester() }
-    val title =
-        when {
-            page == SettingsPage.CONSOLE && console != null -> Consoles.name(console)
-            page == SettingsPage.CONSOLE_ADVANCED && console != null -> "Avancé · ${Consoles[console]?.shortName ?: console}"
-            page == SettingsPage.REMAP && console != null -> "Manette · ${Consoles[console]?.shortName ?: ""}"
-            else -> page.title
-        }
+    val title = settingsPageTitle(page, console)
     Column(Modifier.fillMaxSize()) {
         if (page == SettingsPage.GAME) {
             GameOptionsHeader(controller, console.orEmpty(), Modifier.focusRequester(first))
@@ -136,6 +167,7 @@ private fun GameOptionsHeader(controller: UiController, id: String, backModifier
     val games by controller.container.library.games.collectAsState()
     val game = games.firstOrNull { it.id == id }
     val fontScale = LocalDensity.current.fontScale
+    val optionsTitle = stringResource(Res.string.settings_page_game)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val stacked = maxWidth < 360.dp || fontScale > 1.3f
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -144,7 +176,7 @@ private fun GameOptionsHeader(controller: UiController, id: String, backModifier
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RoundButton(Lucide.ArrowLeft, "Retour", { controller.nav.back() }, backModifier, size = 48.dp)
+                RoundButton(Lucide.ArrowLeft, stringResource(Res.string.action_back), { controller.nav.back() }, backModifier, size = 48.dp)
                 if (game !=
                     null
                 ) {
@@ -159,7 +191,7 @@ private fun GameOptionsHeader(controller: UiController, id: String, backModifier
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        if (stacked) "Options du jeu" else game?.title ?: "Options du jeu",
+                        if (stacked) optionsTitle else game?.title ?: optionsTitle,
                         Modifier.semantics {
                             heading()
                         },
@@ -180,59 +212,106 @@ private fun RootPage(controller: UiController) {
     val status by container.serverStatus.collectAsState()
     val account = container.account.account
     val go = { page: SettingsPage -> controller.nav.go(Route.Settings(page)) }
-    SectionLabel("Compte RetroHub")
+    SectionLabel(stringResource(Res.string.settings_section_account))
     SettingsGroup {
         NavigationRow(
-            "Compte et préférences de jeu",
+            stringResource(Res.string.settings_root_account),
             Lucide.UserRound,
             { go(SettingsPage.ACCOUNT) },
-            subtitle = "Profil et préférences partagées avec le web.",
+            subtitle = stringResource(Res.string.settings_root_account_description),
             value = account?.let { "${it.username} · ${it.serverName}" },
         )
         GroupDivider()
-        NavigationRow("Sécurité et appareils", Lucide.Shield, { go(SettingsPage.SECURITY) }, "Mot de passe et appareils reliés.")
-        GroupDivider()
-        NavigationRow("Synchronisation", Lucide.RefreshCw, { go(SettingsPage.SYNC) }, "Échanges de sauvegardes avec le serveur.")
-    }
-    SectionLabel("Cet appareil")
-    SettingsGroup {
-        NavigationRow("Apparence", Lucide.Palette, { go(SettingsPage.APPEARANCE) }, "Thème, texte et organisation de l’accueil.")
-        GroupDivider()
-        NavigationRow("Affichage", Lucide.Monitor, { go(SettingsPage.DISPLAY) }, "Orientation et position de l’image.")
-        GroupDivider()
-        NavigationRow("Commandes", Lucide.Gamepad2, { go(SettingsPage.CONTROLS) }, "Manettes et boutons tactiles.")
-        GroupDivider()
-        NavigationRow("Audio", Lucide.Volume2, { go(SettingsPage.AUDIO) }, "Son et réactivité audio en jeu.")
-        GroupDivider()
-        NavigationRow("Performances", Lucide.Gauge, {
-            go(SettingsPage.PERFORMANCE)
-        }, "Qualité, autonomie et reprise de partie.", value = settings.performance.label)
-        GroupDivider()
-        NavigationRow("Téléchargements et stockage", Lucide.HardDrive, { go(SettingsPage.STORAGE) }, "Réseau, espace libre et jeux hors ligne.")
+        NavigationRow(
+            stringResource(Res.string.settings_page_security),
+            Lucide.Shield,
+            { go(SettingsPage.SECURITY) },
+            stringResource(Res.string.settings_root_security_description),
+        )
         GroupDivider()
         NavigationRow(
-            "Contrôle parental",
-            Lucide.Lock,
-            { go(SettingsPage.PARENTAL) },
-            subtitle = "Protège les jeux et les réglages par code.",
-            value = if (settings.pinHash.isEmpty()) "Désactivé" else "Activé",
+            stringResource(Res.string.settings_page_sync),
+            Lucide.RefreshCw,
+            { go(SettingsPage.SYNC) },
+            stringResource(Res.string.settings_root_sync_description),
         )
     }
-    SectionLabel("Consoles")
+    SectionLabel(stringResource(Res.string.settings_section_device))
     SettingsGroup {
-        NavigationRow("Langue et région", Lucide.Languages, { go(SettingsPage.GAME_LOCALE) }, "Choix communs aux consoles compatibles.")
+        NavigationRow(
+            stringResource(Res.string.settings_page_appearance),
+            Lucide.Palette,
+            { go(SettingsPage.APPEARANCE) },
+            stringResource(Res.string.settings_root_appearance_description),
+        )
         GroupDivider()
-        NavigationRow("Réglages des consoles", Lucide.Layers, { go(SettingsPage.CONSOLES) }, "Rendu et commandes par console.")
+        NavigationRow(
+            stringResource(Res.string.settings_page_display),
+            Lucide.Monitor,
+            { go(SettingsPage.DISPLAY) },
+            stringResource(Res.string.settings_root_display_description),
+        )
+        GroupDivider()
+        NavigationRow(
+            stringResource(Res.string.settings_page_controls),
+            Lucide.Gamepad2,
+            { go(SettingsPage.CONTROLS) },
+            stringResource(Res.string.settings_root_controls_description),
+        )
+        GroupDivider()
+        NavigationRow(
+            stringResource(Res.string.settings_page_audio),
+            Lucide.Volume2,
+            { go(SettingsPage.AUDIO) },
+            stringResource(Res.string.settings_root_audio_description),
+        )
+        GroupDivider()
+        NavigationRow(stringResource(Res.string.settings_page_performance), Lucide.Gauge, {
+            go(SettingsPage.PERFORMANCE)
+        }, stringResource(Res.string.settings_root_performance_description), value = stringResource(settings.performance.label))
+        GroupDivider()
+        NavigationRow(
+            stringResource(Res.string.settings_page_storage),
+            Lucide.HardDrive,
+            { go(SettingsPage.STORAGE) },
+            stringResource(Res.string.settings_root_storage_description),
+        )
+        GroupDivider()
+        NavigationRow(
+            stringResource(Res.string.settings_page_parental),
+            Lucide.Lock,
+            { go(SettingsPage.PARENTAL) },
+            subtitle = stringResource(Res.string.settings_root_parental_description),
+            value = stringResource(if (settings.pinHash.isEmpty()) Res.string.settings_off else Res.string.settings_on),
+        )
     }
-    SectionLabel("Application")
+    SectionLabel(stringResource(Res.string.settings_page_consoles))
+    SettingsGroup {
+        NavigationRow(
+            stringResource(Res.string.settings_page_game_locale),
+            Lucide.Languages,
+            { go(SettingsPage.GAME_LOCALE) },
+            stringResource(Res.string.settings_root_locale_description),
+        )
+        GroupDivider()
+        NavigationRow(
+            stringResource(Res.string.settings_root_consoles),
+            Lucide.Layers,
+            { go(SettingsPage.CONSOLES) },
+            stringResource(Res.string.settings_root_consoles_description),
+        )
+    }
+    SectionLabel(stringResource(Res.string.settings_section_application))
     SettingsGroup {
         val android = status?.apps?.android
         val update = updateLevel(container.platform.appVersion, android?.latestVersion, android?.minVersion)
         NavigationRow(
-            "À propos",
+            stringResource(Res.string.settings_page_about),
             Lucide.BadgeInfo,
             { go(SettingsPage.ABOUT) },
-            if (update != UpdateLevel.NONE) "Mise à jour disponible" else "Version, nouveautés et rapports.",
+            stringResource(
+                if (update != UpdateLevel.NONE) Res.string.settings_root_about_update else Res.string.settings_root_about_description,
+            ),
             value = container.platform.appVersion,
         )
     }

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_game_deleted">“%1$s” is van dit apparaat verwijderd. Je opslagbestanden blijven bewaard.</string>
+    <string name="shell_game_locked">Deze game is beveiligd met de ouderlijke code.</string>
+    <string name="shell_launch_failed">De game kan niet worden gestart. Probeer het opnieuw.</string>
+    <string name="shell_favorites_offline">Favorieten kun je alleen wijzigen met een verbinding met de server.</string>
+    <string name="shell_favorites_failed">Favorieten kunnen niet worden gewijzigd.</string>
+    <string name="shell_quit_title">RetroHub afsluiten?</string>
+    <string name="shell_quit_message">Je voortgang blijft bewaard.</string>
+    <string name="shell_quit_confirm">Afsluiten</string>
+    <string name="shell_update_title">Update beschikbaar</string>
+    <string name="shell_update_message">Versie %1$s is beschikbaar.</string>
+    <string name="shell_update_view">Bekijken</string>
+    <string name="shell_update_later">Later</string>
+    <string name="shell_settings_lock_reason">De instellingen zijn beveiligd met de ouderlijke code.</string>
+    <string name="shell_settings_title">Instellingen</string>
+    <string name="shell_settings_locked_title">Instellingen vergrendeld</string>
+    <string name="shell_settings_locked_message">Voer de ouderlijke code in om ze te wijzigen.</string>
+    <string name="shell_settings_locked_action">Code invoeren</string>
+    <string name="shell_status_signed_out">Afgemeld</string>
+    <string name="shell_status_unreachable">Server onbereikbaar</string>
+    <string name="shell_status_error">Synchronisatiefout</string>
+    <string name="shell_status_conflict">Een opslagbestand wacht op je keuze</string>
+    <string name="shell_status_maintenance">Server in onderhoud</string>
+    <string name="shell_status_syncing">Bezig met synchroniseren</string>
+    <string name="shell_status_pending">Synchronisatie in afwachting</string>
+    <string name="shell_status_synced">Alles is gesynchroniseerd</string>
+    <string name="shell_battery_phone">Batterij van de telefoon: %1$d%</string>
+    <string name="shell_battery_phone_charging">Batterij van de telefoon: %1$d%, wordt opgeladen</string>
+    <string name="shell_battery_controller">Batterij van %1$s: %2$d%</string>
+    <string name="shell_battery_controller_charging">Batterij van %1$s: %2$d%, wordt opgeladen</string>
+    <string name="shell_search_placeholder">Een game, een console…</string>
+    <string name="shell_search_close">Zoeken sluiten</string>
+    <string name="shell_search">Zoeken</string>
+    <string name="shell_search_none">Geen game gevonden</string>
+    <string name="shell_downloaded">Gedownload</string>
+</resources>

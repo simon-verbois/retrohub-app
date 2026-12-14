@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.FEATURE_GAME_MODS
 import ovh.verbois.retrohub.api.ModSelection
@@ -20,6 +21,52 @@ import ovh.verbois.retrohub.core.formatBytes
 import ovh.verbois.retrohub.mods.ModLocalState
 import ovh.verbois.retrohub.mods.ModPlanner
 import ovh.verbois.retrohub.mods.ModProblem
+import ovh.verbois.retrohub.resources.Res
+import ovh.verbois.retrohub.resources.action_cancel
+import ovh.verbois.retrohub.resources.settings_close
+import ovh.verbois.retrohub.resources.settings_delete
+import ovh.verbois.retrohub.resources.settings_enabled
+import ovh.verbois.retrohub.resources.settings_mods_apply
+import ovh.verbois.retrohub.resources.settings_mods_available
+import ovh.verbois.retrohub.resources.settings_mods_confirm_default
+import ovh.verbois.retrohub.resources.settings_mods_confirm_gameplay
+import ovh.verbois.retrohub.resources.settings_mods_confirm_local
+import ovh.verbois.retrohub.resources.settings_mods_confirm_original
+import ovh.verbois.retrohub.resources.settings_mods_confirm_profile
+import ovh.verbois.retrohub.resources.settings_mods_disable_all
+import ovh.verbois.retrohub.resources.settings_mods_disable_all_description
+import ovh.verbois.retrohub.resources.settings_mods_disable_version_description
+import ovh.verbois.retrohub.resources.settings_mods_downloading
+import ovh.verbois.retrohub.resources.settings_mods_enable_version_description
+import ovh.verbois.retrohub.resources.settings_mods_error_install
+import ovh.verbois.retrohub.resources.settings_mods_error_maintenance
+import ovh.verbois.retrohub.resources.settings_mods_error_offline
+import ovh.verbois.retrohub.resources.settings_mods_error_profile_changed
+import ovh.verbois.retrohub.resources.settings_mods_error_server
+import ovh.verbois.retrohub.resources.settings_mods_history
+import ovh.verbois.retrohub.resources.settings_mods_incompatible
+import ovh.verbois.retrohub.resources.settings_mods_incompatible_description
+import ovh.verbois.retrohub.resources.settings_mods_install_server
+import ovh.verbois.retrohub.resources.settings_mods_install_server_description
+import ovh.verbois.retrohub.resources.settings_mods_installed
+import ovh.verbois.retrohub.resources.settings_mods_keep_local
+import ovh.verbois.retrohub.resources.settings_mods_loading
+import ovh.verbois.retrohub.resources.settings_mods_none
+import ovh.verbois.retrohub.resources.settings_mods_original_game
+import ovh.verbois.retrohub.resources.settings_mods_preparing
+import ovh.verbois.retrohub.resources.settings_mods_refresh
+import ovh.verbois.retrohub.resources.settings_mods_refresh_description
+import ovh.verbois.retrohub.resources.settings_mods_reinstall
+import ovh.verbois.retrohub.resources.settings_mods_reinstall_description
+import ovh.verbois.retrohub.resources.settings_mods_remove
+import ovh.verbois.retrohub.resources.settings_mods_remove_description
+import ovh.verbois.retrohub.resources.settings_mods_remove_text
+import ovh.verbois.retrohub.resources.settings_mods_remove_title
+import ovh.verbois.retrohub.resources.settings_mods_restore_description
+import ovh.verbois.retrohub.resources.settings_mods_sync_profile
+import ovh.verbois.retrohub.resources.settings_mods_sync_profile_description
+import ovh.verbois.retrohub.resources.settings_mods_unavailable
+import ovh.verbois.retrohub.resources.settings_offline_badge
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.*
 import ovh.verbois.retrohub.ui.icons.Lucide
@@ -38,30 +85,12 @@ internal fun ModsPage(controller: UiController, gameId: String) {
     val transfers by repository.progress.collectAsState()
     val scope = rememberCoroutineScope()
     var state by remember(gameId) { mutableStateOf(ModLocalState()) }
-    var error by remember(gameId) { mutableStateOf<String?>(null) }
+    var error by remember(gameId) { mutableStateOf<Exception?>(null) }
     var loading by remember(gameId) { mutableStateOf(true) }
     var work by remember(gameId) { mutableStateOf<Job?>(null) }
     var confirm by remember(gameId) { mutableStateOf<Pair<List<ModSelection>, Boolean>?>(null) }
     var removing by remember(gameId) { mutableStateOf<ModSelection?>(null) }
     val busy = work?.isActive == true
-
-    fun message(failure: Exception): String = when (failure) {
-        is ModProblem -> failure.message!!
-
-        is ApiException.Offline -> "Le serveur est injoignable. Les mods déjà installés restent disponibles."
-
-        is ApiException.Maintenance -> "Le serveur est en maintenance. Réessayez dans un instant."
-
-        is ApiException.SaveConflict -> "Le profil a changé sur un autre appareil. Actualisez les mods puis choisissez le profil à garder."
-
-        is ApiException.Http -> if (failure.status == 409) {
-            "Le profil a changé sur un autre appareil. Actualisez les mods puis choisissez le profil à garder."
-        } else {
-            "Le serveur n’a pas pu préparer les mods. Réessayez après actualisation."
-        }
-
-        else -> "L’installation n’a pas abouti. Vérifiez l’espace libre puis réessayez."
-    }
 
     fun run(action: suspend () -> Unit) {
         if (work?.isActive == true || controller.launching != null) return
@@ -73,7 +102,7 @@ internal fun ModsPage(controller: UiController, gameId: String) {
             } catch (failure: CancellationException) {
                 throw failure
             } catch (failure: Exception) {
-                error = message(failure)
+                error = failure
             } finally {
                 work = null
             }
@@ -86,7 +115,7 @@ internal fun ModsPage(controller: UiController, gameId: String) {
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
-            error = message(failure)
+            error = failure
         }
     }
     LaunchedEffect(gameId, online, available) {
@@ -96,7 +125,7 @@ internal fun ModsPage(controller: UiController, gameId: String) {
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
-            error = message(failure)
+            error = failure
         } finally {
             loading = false
         }
@@ -104,29 +133,38 @@ internal fun ModsPage(controller: UiController, gameId: String) {
 
     Column(Modifier.fillMaxWidth().testTag("game-mods"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(game.title, style = MaterialTheme.typography.titleMedium)
-        if (!online) Text("Hors ligne", color = Palette.TextDim, style = MaterialTheme.typography.labelLarge)
-        if (loading) Text("Chargement des mods…", color = Palette.TextDim)
+        if (!online) Text(stringResource(Res.string.settings_offline_badge), color = Palette.TextDim, style = MaterialTheme.typography.labelLarge)
+        if (loading) Text(stringResource(Res.string.settings_mods_loading), color = Palette.TextDim)
         if (!available && online) {
-            SettingsGroup { SettingRow("Mods indisponibles sur ce serveur", icon = Lucide.Info) }
+            SettingsGroup { SettingRow(stringResource(Res.string.settings_mods_unavailable), icon = Lucide.Info) }
         }
-        error?.let { text ->
+        error?.let { failure ->
             SettingsGroup {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(text, color = Palette.Danger)
-                    GlassButton("Fermer", { error = null }, icon = Lucide.X)
+                    Text(failureText(failure), color = Palette.Danger)
+                    GlassButton(stringResource(Res.string.settings_close), { error = null }, icon = Lucide.X)
                 }
             }
         }
         if (busy) {
             val transfer = transfers[game.id]
             val fraction = transfer?.takeIf { it.total > 0 }?.let { it.received.toFloat() / it.total }
-            PrimaryButton(if (fraction == null) "Préparation…" else "Téléchargement ${(fraction * 100).toInt()} %", {}, loading = true, progress = fraction)
-            GlassButton("Annuler", { work?.cancel() }, icon = Lucide.X)
+            PrimaryButton(
+                if (fraction == null) {
+                    stringResource(Res.string.settings_mods_preparing)
+                } else {
+                    stringResource(Res.string.settings_mods_downloading, (fraction * 100).toInt())
+                },
+                {},
+                loading = true,
+                progress = fraction,
+            )
+            GlassButton(stringResource(Res.string.action_cancel), { work?.cancel() }, icon = Lucide.X)
         }
         SettingsGroup {
             SettingRow(
-                "Actualiser",
-                subtitle = "Recharge les mods du serveur.",
+                stringResource(Res.string.settings_mods_refresh),
+                subtitle = stringResource(Res.string.settings_mods_refresh_description),
                 icon = Lucide.RefreshCw,
                 onClick = if (busy || !online || !available) {
                     null
@@ -141,8 +179,8 @@ internal fun ModsPage(controller: UiController, gameId: String) {
             if (state.active?.releases?.isNotEmpty() == true) {
                 GroupDivider()
                 SettingRow(
-                    "Réinstaller le profil",
-                    subtitle = "Réinstalle les mods du profil actif.",
+                    stringResource(Res.string.settings_mods_reinstall),
+                    subtitle = stringResource(Res.string.settings_mods_reinstall_description),
                     icon = Lucide.Download,
                     onClick = if (busy) {
                         null
@@ -156,8 +194,8 @@ internal fun ModsPage(controller: UiController, gameId: String) {
                 )
                 GroupDivider()
                 SettingRow(
-                    "Désactiver tous les mods",
-                    subtitle = "Retire les mods du profil actif.",
+                    stringResource(Res.string.settings_mods_disable_all),
+                    subtitle = stringResource(Res.string.settings_mods_disable_all_description),
                     icon = Lucide.Power,
                     onClick = if (busy) {
                         null
@@ -174,8 +212,8 @@ internal fun ModsPage(controller: UiController, gameId: String) {
             if (state.pending) {
                 GroupDivider()
                 SettingRow(
-                    if (state.profileConflict) "Garder le profil de cet appareil" else "Profil à synchroniser",
-                    subtitle = "Synchronise vos mods actifs avec le serveur.",
+                    stringResource(if (state.profileConflict) Res.string.settings_mods_keep_local else Res.string.settings_mods_sync_profile),
+                    subtitle = stringResource(Res.string.settings_mods_sync_profile_description),
                     icon = Lucide.RefreshCw,
                     onClick = if (busy || !online || !available) {
                         null
@@ -192,8 +230,8 @@ internal fun ModsPage(controller: UiController, gameId: String) {
             if (remote != null && (state.profileConflict || state.recoveryRequired || remote.selections != state.active?.profile?.selections.orEmpty())) {
                 GroupDivider()
                 SettingRow(
-                    "Installer le profil du serveur",
-                    subtitle = "Applique les mods actifs sur le serveur.",
+                    stringResource(Res.string.settings_mods_install_server),
+                    subtitle = stringResource(Res.string.settings_mods_install_server_description),
                     icon = Lucide.Download,
                     onClick = if (busy) {
                         null
@@ -211,7 +249,7 @@ internal fun ModsPage(controller: UiController, gameId: String) {
 
         val releases = (state.catalogue?.releases.orEmpty() + state.installed).distinctBy { it.selection }
         if (!loading && releases.isEmpty() && (available || !online)) {
-            SettingsGroup { SettingRow("Aucun mod disponible", icon = Lucide.Layers) }
+            SettingsGroup { SettingRow(stringResource(Res.string.settings_mods_none), icon = Lucide.Layers) }
         }
         for ((_, versions) in releases.groupBy { it.selection.id }) {
             SectionLabel(versions.first().name)
@@ -227,18 +265,20 @@ internal fun ModsPage(controller: UiController, gameId: String) {
                     SettingRow(
                         label,
                         Modifier.testTag("mod-${release.selection.id}-${release.selection.variant}"),
-                        subtitle = when {
-                            reason != null -> "Explique pourquoi ce mod est indisponible."
-                            enabled -> "Désactive cette version."
-                            else -> "Active cette version du mod."
-                        },
+                        subtitle = stringResource(
+                            when {
+                                reason != null -> Res.string.settings_mods_incompatible_description
+                                enabled -> Res.string.settings_mods_disable_version_description
+                                else -> Res.string.settings_mods_enable_version_description
+                            },
+                        ),
                         icon = if (enabled) Lucide.Check else Lucide.Layers,
                         value = when {
-                            reason != null -> "Non compatible"
-                            enabled -> "Activé"
-                            installed -> "Installé"
+                            reason != null -> stringResource(Res.string.settings_mods_incompatible)
+                            enabled -> stringResource(Res.string.settings_enabled)
+                            installed -> stringResource(Res.string.settings_mods_installed)
                             size > 0 -> formatBytes(size)
-                            else -> "Disponible"
+                            else -> stringResource(Res.string.settings_mods_available)
                         },
                         onClick = if (busy) {
                             null
@@ -254,7 +294,7 @@ internal fun ModsPage(controller: UiController, gameId: String) {
                                             } == true
                                             confirm = repository.selecting(state, release.selection, !enabled) to localVariant
                                         } catch (failure: Exception) {
-                                            error = message(failure)
+                                            error = failure
                                         }
                                     }
                                 }
@@ -264,8 +304,8 @@ internal fun ModsPage(controller: UiController, gameId: String) {
                     if (release.author.isNotBlank()) SettingRow(release.author, value = release.license.takeIf { it.isNotBlank() })
                     if (installed && !enabled) {
                         SettingRow(
-                            "Supprimer de l’appareil",
-                            subtitle = "Efface les fichiers de cette version.",
+                            stringResource(Res.string.settings_mods_remove),
+                            subtitle = stringResource(Res.string.settings_mods_remove_description),
                             icon = Lucide.Trash2,
                             onClick = if (busy) {
                                 null
@@ -288,16 +328,17 @@ internal fun ModsPage(controller: UiController, gameId: String) {
             )
             .distinctBy { it.toSet() }.take(20)
         if (history.isNotEmpty()) {
-            SectionLabel("Profils précédents")
+            SectionLabel(stringResource(Res.string.settings_mods_history))
             SettingsGroup {
                 history.forEachIndexed { index, selections ->
                     if (index > 0) GroupDivider()
+                    val original = stringResource(Res.string.settings_mods_original_game)
                     SettingRow(
                         selections.joinToString(" + ") { selection ->
                             val release = releasesFor(state).firstOrNull { it.selection == selection }
                             "${release?.name ?: selection.id} ${selection.version} ${release?.variantLabel.orEmpty()}".trim()
-                        }.ifEmpty { "Jeu original" },
-                        subtitle = "Restaure cette combinaison de mods.",
+                        }.ifEmpty { original },
+                        subtitle = stringResource(Res.string.settings_mods_restore_description),
                         icon = Lucide.RotateCcw,
                         onClick = if (busy) null else ({ confirm = selections to false }),
                     )
@@ -308,15 +349,17 @@ internal fun ModsPage(controller: UiController, gameId: String) {
     confirm?.let { (selections, localVariant) ->
         val gameplay = selections.mapNotNull { selection -> releasesFor(state).firstOrNull { it.selection == selection } }
             .any { r -> r.components.any { it.installer != ModPlanner.TEXTURES } }
-        val explanation = when {
-            localVariant -> "Cette qualité s’applique à cet appareil."
-            gameplay -> "Ce profil utilise sa propre progression. La progression du jeu original est conservée."
-            else -> "La progression dans le jeu est conservée. Les sauvegardes instantanées demandent les mêmes mods."
-        }
+        val explanation = stringResource(
+            when {
+                localVariant -> Res.string.settings_mods_confirm_local
+                gameplay -> Res.string.settings_mods_confirm_gameplay
+                else -> Res.string.settings_mods_confirm_default
+            },
+        )
         ConfirmDialog(
-            if (selections.isEmpty()) "Revenir au jeu original ?" else "Activer ce profil ?",
+            stringResource(if (selections.isEmpty()) Res.string.settings_mods_confirm_original else Res.string.settings_mods_confirm_profile),
             explanation,
-            "Appliquer",
+            stringResource(Res.string.settings_mods_apply),
             onConfirm = {
                 confirm = null
                 run { repository.apply(game, selections, online, localVariant) }
@@ -326,9 +369,9 @@ internal fun ModsPage(controller: UiController, gameId: String) {
     }
     removing?.let { selection ->
         ConfirmDialog(
-            "Supprimer ce mod de l’appareil ?",
-            "Les sauvegardes sont conservées. Un retour à cette version pourra demander un téléchargement.",
-            "Supprimer",
+            stringResource(Res.string.settings_mods_remove_title),
+            stringResource(Res.string.settings_mods_remove_text),
+            stringResource(Res.string.settings_delete),
             onConfirm = {
                 removing = null
                 run { repository.uninstall(game, selection) }
@@ -340,3 +383,20 @@ internal fun ModsPage(controller: UiController, gameId: String) {
 }
 
 private fun releasesFor(state: ModLocalState) = state.catalogue?.releases.orEmpty() + state.installed + state.history.flatMap { it.releases }
+
+/** The explanation of a failed mod operation: a [ModProblem] carries its own, the others map to a general message. */
+@Composable
+private fun failureText(failure: Exception): String = when (failure) {
+    is ModProblem -> if (failure.argument == null) stringResource(failure.reason.text) else stringResource(failure.reason.text, failure.argument)
+
+    is ApiException.Offline -> stringResource(Res.string.settings_mods_error_offline)
+
+    is ApiException.Maintenance -> stringResource(Res.string.settings_mods_error_maintenance)
+
+    is ApiException.SaveConflict -> stringResource(Res.string.settings_mods_error_profile_changed)
+
+    is ApiException.Http ->
+        stringResource(if (failure.status == 409) Res.string.settings_mods_error_profile_changed else Res.string.settings_mods_error_server)
+
+    else -> stringResource(Res.string.settings_mods_error_install)
+}

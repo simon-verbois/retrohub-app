@@ -65,7 +65,7 @@ class ModRepository(
         return try {
             fs.read(path) { ApiJson.decodeFromString(ModLocalState.serializer(), readUtf8()) }
         } catch (error: Exception) {
-            throw ModProblem("Le profil de mods ne se lit plus. Reconnectez-vous au serveur pour le récupérer.")
+            throw ModProblem(ModReason.PROFILE_UNREADABLE)
         }
     }
 
@@ -80,12 +80,12 @@ class ModRepository(
     }
 
     private fun checkOwner(account: String) {
-        if (owner() != account) throw ModProblem("Le compte a changé. Rouvrez les mods de ce jeu.")
+        if (owner() != account) throw ModProblem(ModReason.ACCOUNT_CHANGED)
     }
 
     private fun stopped(game: Game, state: ModLocalState) {
         val ids = listOf(game.playGameId) + state.history.mapNotNull { it.profile.saveContextId } + listOfNotNull(state.active?.profile?.saveContextId)
-        if (ids.any(activeGame)) throw ModProblem("Quittez la partie avant de modifier ses mods.")
+        if (ids.any(activeGame)) throw ModProblem(ModReason.LEAVE_GAME)
     }
 
     private suspend fun refreshLocked(account: String, game: Game, state: ModLocalState): ModLocalState {
@@ -99,7 +99,7 @@ class ModRepository(
             catalogue.releases.distinctBy { it.selection }.size != catalogue.releases.size || catalogue.profile.revision < 0 ||
             catalogue.profileHistory.size > 100
         ) {
-            throw ModProblem("Mettez l’application à jour pour lire les mods de ce serveur.")
+            throw ModProblem(ModReason.UPDATE_APP_FOR_SERVER)
         }
         val pinned = (state.installed + state.history.flatMap { it.releases } + state.active?.releases.orEmpty()).associateBy { it.selection }
         for (release in catalogue.releases) {
@@ -108,7 +108,7 @@ class ModRepository(
                 previous.core != release.core || previous.coreBuilds != release.coreBuilds || previous.requires != release.requires ||
                 previous.conflicts != release.conflicts
             ) {
-                throw ModProblem("Une version du mod a changé sur le serveur. Demandez sa publication sous un nouveau numéro de version.")
+                throw ModProblem(ModReason.VERSION_CHANGED)
             }
         }
         val pendingBase = state.pendingBaseRevision ?: state.catalogue?.profile?.revision ?: 0
@@ -133,7 +133,7 @@ class ModRepository(
         }
     }
 
-    fun compatibility(game: Game, release: ModRelease): String? = ModPlanner.compatibility(release, environment(game))
+    fun compatibility(game: Game, release: ModRelease): ModProblem? = ModPlanner.compatibility(release, environment(game))
 
     /** Add dependencies automatically; conflicts and overlapping destinations require a player choice. */
     fun selecting(state: ModLocalState, selection: ModSelection, enabled: Boolean): List<ModSelection> {
@@ -143,10 +143,10 @@ class ModRepository(
         val visiting = mutableSetOf<ModSelection>()
         fun add(value: ModSelection) {
             if (!visiting.add(value)) return
-            val release = available.firstOrNull { it.selection == value } ?: throw ModProblem("Un mod nécessaire manque sur le serveur.")
+            val release = available.firstOrNull { it.selection == value } ?: throw ModProblem(ModReason.REQUIRED_MISSING_ON_SERVER)
             release.requires.forEach(::add)
             val previous = selected.firstOrNull { it.id == value.id }
-            if (previous != null && previous != value) throw ModProblem("Deux mods demandent des versions différentes du même mod.")
+            if (previous != null && previous != value) throw ModProblem(ModReason.VERSION_CLASH)
             if (value !in selected) selected += value
         }
         add(selection)
@@ -162,7 +162,7 @@ class ModRepository(
             val plan = ModPlanner.plan(selections, available, environment(game))
             val store = files(account)
             if (!downloadAllowed() && plan.releases.flatMap { it.components }.mapNotNull { it.artifact }.any { !store.availableOffline(it) }) {
-                throw ModProblem("Connectez-vous au Wi-Fi ou autorisez les données mobiles dans les paramètres de téléchargement.")
+                throw ModProblem(ModReason.NETWORK_POLICY)
             }
             transfers.update { it + (game.id to ModTransfer()) }
             try {
@@ -183,7 +183,7 @@ class ModRepository(
                         api.updateModProfile(game.id, ModProfileUpdate(revision, desired, plan.gameplayFingerprint)).also {
                             checkOwner(account)
                             validateProfile(game, it, plan)
-                            if (it.revision <= revision) throw ModProblem("Le serveur n’a pas confirmé le nouveau profil. Actualisez les mods.")
+                            if (it.revision <= revision) throw ModProblem(ModReason.PROFILE_NOT_CONFIRMED)
                         }
                     }
 
@@ -196,7 +196,7 @@ class ModRepository(
                         if (plan.gameplayFingerprint != null &&
                             known == null
                         ) {
-                            throw ModProblem("Connectez-vous une fois pour préparer la progression de cette combinaison de mods.")
+                            throw ModProblem(ModReason.FIRST_CONNECTION)
                         }
                         known?.profile?.copy(selections = desired) ?: ModProfile(selections = desired)
                     }
@@ -250,16 +250,16 @@ class ModRepository(
                 },
             )
         ) {
-            throw ModProblem("Le serveur a confirmé un autre profil. Actualisez les mods.")
+            throw ModProblem(ModReason.OTHER_PROFILE_CONFIRMED)
         }
-        if (profile.gameplayFingerprint != plan.gameplayFingerprint) throw ModProblem("Le serveur n’a pas confirmé la compatibilité de la progression.")
+        if (profile.gameplayFingerprint != plan.gameplayFingerprint) throw ModProblem(ModReason.PROGRESS_NOT_CONFIRMED)
         if (plan.gameplayFingerprint != null &&
             (
                 profile.saveContextId == game.playGameId ||
                     profile.saveContextId?.let { Regex("[A-Za-z0-9_.:-]{1,200}").matches(it) && it != "." && it != ".." } != true
                 )
         ) {
-            throw ModProblem("Le serveur doit préparer une progression séparée pour ce mod.")
+            throw ModProblem(ModReason.SEPARATE_PROGRESS)
         }
     }
 
@@ -275,10 +275,10 @@ class ModRepository(
                 }
             }
             val active = current.active
-            if (current.recoveryRequired) throw ModProblem("Ouvrez Mods et installez le profil du serveur pour retrouver cette partie.")
+            if (current.recoveryRequired) throw ModProblem(ModReason.RECOVERY_REQUIRED)
             val remoteProfile = listOfNotNull(game.remote.modProfile, current.catalogue?.profile).maxByOrNull { it.revision }
             if (active == null && remoteProfile?.selections?.isNotEmpty() == true) {
-                throw ModProblem("Ce jeu utilise des mods. Ouvrez Mods pour installer le profil du serveur ou choisir le jeu original.")
+                throw ModProblem(ModReason.GAME_USES_MODS)
             }
             val plan = ModPlanner.plan(active?.releases.orEmpty().map { it.selection }, active?.releases.orEmpty(), environment)
             if (active != null) validateProfile(game, active.profile, plan)
@@ -292,7 +292,7 @@ class ModRepository(
                     ?: active!!.profile.saves
             }
             if (id != game.playGameId && remote.any { it.gameId != id }) {
-                throw ModProblem("Le serveur a envoyé une progression d’un autre profil. Actualisez la bibliothèque.")
+                throw ModProblem(ModReason.FOREIGN_PROGRESS)
             }
             ModRuntime(plan, id, remote, account)
         }
@@ -357,7 +357,7 @@ class ModRepository(
             val account = owner()
             val current = read(account, game.id)
             stopped(game, current)
-            if (current.active?.releases?.any { it.selection == selection } == true) throw ModProblem("Désactivez ce mod avant de le supprimer de l’appareil.")
+            if (current.active?.releases?.any { it.selection == selection } == true) throw ModProblem(ModReason.DISABLE_FIRST)
             val removed = current.installed.filter {
                 it.selection == selection
             }.flatMap { it.components }.mapNotNull { it.artifact?.sha256?.lowercase() }.toSet()

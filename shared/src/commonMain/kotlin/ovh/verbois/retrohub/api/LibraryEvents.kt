@@ -6,6 +6,8 @@ import io.ktor.utils.io.readLineStrict
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import org.jetbrains.compose.resources.getString
+import ovh.verbois.retrohub.resources.*
 
 const val FEATURE_LIBRARY_EVENTS = "library_events"
 
@@ -31,14 +33,14 @@ internal suspend fun readLibraryEvents(channel: ByteReadChannel, initialId: Stri
         if (line.isEmpty()) {
             if (event == "authorization_revoked") {
                 revoked()
-                throw ApiException.Unauthorized("Cet appareil n’est plus connecté. Reliez-le de nouveau à votre compte.")
+                throw ApiException.Unauthorized(getString(Res.string.api_unauthorized_expired))
             }
             if (data.isNotEmpty()) {
                 val payload = runCatching { ApiJson.parseToJsonElement(data.toString()) as? JsonObject }.getOrNull()
                 when {
                     event == "maintenance" -> {
                         val seconds = (payload?.get("retry_after") as? JsonPrimitive)?.longOrNull ?: 3L
-                        throw ApiException.Maintenance(seconds.coerceAtLeast(3))
+                        throw ApiException.Maintenance(seconds.coerceAtLeast(3), getString(Res.string.api_maintenance))
                     }
 
                     payload != null && event in setOf("library_changed", "resync_required") -> receive(LibraryEvent.Invalidation(id))
@@ -61,7 +63,7 @@ internal suspend fun readLibraryEvents(channel: ByteReadChannel, initialId: Stri
             }
 
             "data" -> {
-                if (data.length + value.length + 1 > MAX_EVENT_BYTES) throw ApiException.Http(0, "Réponse inattendue du serveur.")
+                if (data.length + value.length + 1 > MAX_EVENT_BYTES) throw ApiException.Http(0, getString(Res.string.api_unexpected_response_short))
                 if (data.isNotEmpty()) data.append('\n')
                 data.append(value)
             }

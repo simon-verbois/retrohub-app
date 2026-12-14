@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RetroHub</string>
+    <string name="app_channel_downloads">Downloads</string>
+    <string name="app_channel_sync">Spielstand-Synchronisierung</string>
+    <string name="app_download_ready_title">„%1$s“ ist bereit</string>
+    <string name="app_download_ready_text">Das Spiel ist auf dem Handy – es läuft auch ohne Verbindung.</string>
+    <string name="app_download_progress">„%1$s“ wird heruntergeladen</string>
+    <string name="app_game_preparing">Spiel wird vorbereitet …</string>
+    <string name="app_game_core_changed">Der Emulator hat sich geändert. Starte das Spiel erneut über die Bibliothek.</string>
+    <string name="app_game_start_failed">Das Spiel konnte nicht starten. Dein letzter Spielstand bleibt erhalten.</string>
+    <string name="app_game_stopped">Das Spiel wurde beendet. Dein letzter gültiger Spielstand bleibt erhalten.</string>
+    <string name="app_engine_load_library">Der Emulator dieser Konsole lässt sich auf diesem Handy nicht laden.</string>
+    <string name="app_engine_load_game">Dieses Spiel startet nicht: Die Datei ist vielleicht beschädigt. Lösche es vom Handy und lade es erneut herunter.</string>
+    <string name="app_engine_gl">Diesem Handy fehlt die Grafikbeschleunigung, die diese Konsole braucht.</string>
+    <string name="app_engine_stopped">Der Emulator wurde beendet. Dein letzter automatischer Spielstand bleibt erhalten.</string>
+    <string name="app_engine_rotate_failed">Das Bild konnte nicht gedreht werden. Versuche es erneut über das Spielmenü.</string>
+</resources>

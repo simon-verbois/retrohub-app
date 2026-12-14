@@ -24,6 +24,7 @@ import okio.Path
 import okio.Path.Companion.toPath
 import okio.buffer
 import okio.use
+import org.jetbrains.compose.resources.getString
 import ovh.verbois.retrohub.core.AppClock
 import ovh.verbois.retrohub.core.readBytes
 import ovh.verbois.retrohub.core.sha256
@@ -33,6 +34,7 @@ import ovh.verbois.retrohub.emulation.ByteArraySnapshot
 import ovh.verbois.retrohub.emulation.DUALSHOCK
 import ovh.verbois.retrohub.emulation.EmulatorEngine
 import ovh.verbois.retrohub.emulation.StateSnapshot
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.sync.SaveStore
 import ovh.verbois.retrohub.sync.SaveSync
 import ovh.verbois.retrohub.sync.SessionStore
@@ -56,23 +58,23 @@ data class GameUiState(
     val lastSavedAt: Instant? = null,
 )
 
-/** Durées (ms) d’une sauvegarde automatique, pour comparer les téléphones et les versions. */
+/** Durations (ms) of an automatic save, to compare phones and versions. */
 data class AutoSaveReport(
-    /** Temps pendant lequel le thread d’émulation n’a rien fait d’autre que capturer l’état. */
+    /** Time the emulation thread did nothing but capture the state. */
     val stalledMs: Long,
-    /** De la demande de capture à son résultat (attente de la prochaine image comprise). */
+    /** From the capture request to its result (waiting for the next frame included). */
     val captureMs: Long,
     /** Fichiers natifs : copie, ZIP et empreinte. */
     val nativeMs: Long,
-    /** Empreinte et écriture de l’état. */
+    /** Hashing and writing the state. */
     val writeMs: Long,
     val totalMs: Long,
     val stateBytes: Int,
 )
 
 /**
- * Une partie en cours, indépendante de la plateforme : temps de jeu effectif, sauvegarde
- * automatique (SRAM et état 0, comme le web), états manuels 1 à 9, et fin de partie.
+ * A running game, independent of the platform: effective play time, automatic save
+ * (SRAM and state 0, like the web), manual states 1 to 9, and the end of the game.
  */
 class GameSession(
     val plan: LaunchPlan,
@@ -112,7 +114,7 @@ class GameSession(
     var lastAutoSave: AutoSaveReport? = null
         private set
 
-    /** À la première image : on recharge la dernière partie. */
+    /** On the first frame: the last game is loaded again. */
     suspend fun onFirstFrame() = lock.withLock {
         if (state.value.started || state.value.failed || finished) return@withLock
         onStarted()
@@ -129,7 +131,7 @@ class GameSession(
             val data = withContext(io) { if (fs.exists(file)) fs.readBytes(file) else null }
             if (data != null) {
                 val loaded = engine.loadState(data)
-                if (loaded && plan.notice == null) flash("Reprise de votre dernière partie")
+                if (loaded && plan.notice == null) flash(getString(Res.string.session_resumed))
             }
         }
         state.update { it.copy(started = true, message = it.message ?: plan.notice) }
@@ -177,13 +179,13 @@ class GameSession(
             resume()
         } catch (error: Exception) {
             if (error is kotlinx.coroutines.CancellationException) throw error
-            flash("Le jeu n’a pas pu redémarrer. Quittez la partie puis relancez-la.")
+            flash(getString(Res.string.session_restart_failed))
         }
     }
 
     private var cheatCount = 0
 
-    /** Codes de triche : chaque code actif est envoyé au cœur ; les anciens sont désactivés. */
+    /** Cheat codes: every active code is sent to the core; the old ones are disabled. */
     fun applyCheats(cheats: List<Cheat>) {
         val active = cheats.filter { it.enabled && it.code.isNotBlank() }
         active.forEachIndexed { index, cheat -> engine.setCheat(index, true, cheat.code.trim()) }
@@ -196,12 +198,12 @@ class GameSession(
             if (state.value.failed) return@withLock false
             val snapshot = engine.captureState()
             if (snapshot == null) {
-                flash("Cet émulateur ne peut pas sauvegarder à cet instant. Réessayez dans un moment.")
+                flash(getString(Res.string.session_cannot_save_now))
                 return@withLock false
             }
             val written = snapshot.use { write("state", slot, it) }
             if (!written) return@withLock false
-            if (slot > 0) flash("Partie sauvegardée dans l’emplacement $slot")
+            if (slot > 0) flash(getString(Res.string.session_saved_slot, slot))
             refreshSlots()
             true
         }
@@ -216,11 +218,11 @@ class GameSession(
             val save = saves.find(plan.playGameId, "state", slot)
             if (!fs.exists(file)) return@withLock false
             if (save?.modFingerprint != plan.modFingerprint) {
-                flash("Rétablissez les mods de cette sauvegarde avant de la charger.")
+                flash(getString(Res.string.session_restore_mods))
                 return@withLock false
             }
             if (save != null && save.core.isNotEmpty() && save.core != plan.core) {
-                flash("Cette sauvegarde vient d’un autre émulateur (${save.core}) et ne peut pas être chargée ici.")
+                flash(getString(Res.string.session_other_emulator, save.core))
                 return@withLock false
             }
             if (plan.console in NATIVE_CONSOLES && (
@@ -228,25 +230,25 @@ class GameSession(
                         save.core != plan.core || !save.romSha.equals(plan.romSha, true)
                     )
             ) {
-                flash("Cette sauvegarde utilise une autre version de l’émulateur. Votre sauvegarde dans le jeu reste disponible.")
+                flash(getString(Res.string.session_other_emulator_version))
                 return@withLock false
             }
             if (save != null && save.romSha.isNotEmpty() && !save.romSha.equals(plan.romSha, true)) {
-                flash("Cette sauvegarde vient d’une autre version du jeu. Mettez le jeu à jour pour la retrouver.")
+                flash(getString(Res.string.session_other_game_version))
                 return@withLock false
             }
             val ok = engine.loadState(fs.readBytes(file))
-            flash(if (ok) "Emplacement $slot chargé" else "Cette sauvegarde ne se charge pas avec cette version du jeu.")
+            flash(if (ok) getString(Res.string.session_slot_loaded, slot) else getString(Res.string.session_load_failed))
             ok
         }
     }
 
     /**
-     * SRAM et état automatique (emplacement 0), seulement s’ils ont changé.
+     * SRAM and automatic state (slot 0), only if they changed.
      *
-     * Le jeu n’est arrêté que le temps de la capture de l’état, sur le thread d’émulation. La copie
-     * des fichiers natifs, le ZIP, les empreintes, l’écriture et la file de synchro se font ensuite
-     * en arrière-plan, sans pause ni coupure du son.
+     * The game is only stopped while the state is captured, on the emulation thread. Copying the
+     * native files, the ZIP, the hashes, the writing and the sync queue then happen
+     * in the background, without a pause or a sound cut.
      */
     suspend fun autoSave() = withContext(io) {
         val capture = lock.withLock { capture() } ?: return@withContext
@@ -254,8 +256,8 @@ class GameSession(
     }
 
     /**
-     * Le jeu passe à l'arrière-plan (Accueil, autre application, écran verrouillé) : on le garde,
-     * puis une seule synchro est demandée, et seulement si une sauvegarde a vraiment changé.
+     * The game goes to the background (Home, another app, locked screen): it is saved,
+     * then a single sync is requested, and only if a save really changed.
      */
     suspend fun saveInBackground() {
         val before = savedDigests()
@@ -273,7 +275,7 @@ class GameSession(
         val state: StateSnapshot?,
         val native: NativeGameSaves.Scan?,
         val nativeScanned: Instant,
-        /** Le jeu était en pause : plus rien n’écrit dans les fichiers natifs. */
+        /** The game was paused: nothing writes to the native files any more. */
         val quiescent: Boolean,
     )
 
@@ -317,7 +319,7 @@ class GameSession(
             var mark = TimeSource.Monotonic.markNow()
             try {
                 currentCoroutineContext().ensureActive()
-                // Un jeu sans pile renvoie une SRAM vide ou pleine de zéros : rien à garder.
+                // A game without a battery returns an empty or all-zero SRAM: nothing to keep.
                 capture.sram?.takeIf { data -> data.any { it != 0.toByte() } }?.let { ByteArraySnapshot(it).use { sram -> write("sram", 0, sram) } }
                 capture.state?.let { write("state", 0, it) }
                 persistedSequence = capture.sequence
@@ -338,7 +340,7 @@ class GameSession(
             nativeMs = mark.elapsedNow().inWholeMilliseconds
         }
         if (failure != null) {
-            flash("La sauvegarde n’a pas pu être copiée. Vérifiez l’espace libre puis sauvegardez depuis le menu du jeu.")
+            flash(getString(Res.string.session_copy_failed))
         }
         if (saved) {
             state.update { it.copy(lastSavedAt = clock.now()) }
@@ -364,7 +366,7 @@ class GameSession(
         val target = saves.file(plan.playGameId, "sram", 0)
         if (!nativeConsole) {
             if (code != null && userDir != null) {
-                // GameCube : la « SRAM » échangée est le ZIP des fichiers .gci de ce jeu.
+                // GameCube: the exchanged "SRAM" is the ZIP of this game's .gci files.
                 target.parent?.let { fs.createDirectories(it) }
                 if (GameCubeSaves.export(fs, userDir.toPath(), code, target)) {
                     saveSync.recordLocal(plan.playGameId, plan.console, "sram", 0, plan.core, plan.romSha)
@@ -470,7 +472,7 @@ class GameSession(
         state.update { it.copy(slots = (0..9).map { slot -> SlotInfo(slot, existing[slot]) }) }
     }
 
-    /** Fin de partie : dernière sauvegarde, session notée pour le serveur, synchro demandée. */
+    /** End of the game: last save, session recorded for the server, sync requested. */
     suspend fun finish() = withContext(NonCancellable) {
         finishLock.withLock {
             if (finished) return@withLock

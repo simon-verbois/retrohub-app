@@ -69,7 +69,16 @@ class ModPlanTest {
         rejected(first, second)
         rejected(first.copy(conflicts = listOf("other")), second)
         rejected(first.copy(requires = listOf(second.selection)), second.copy(requires = listOf(first.selection)))
-        assertFailsWith<ModProblem> { ModPlanner.plan(listOf(first.selection), listOf(first.copy(requires = listOf(second.selection))), modEnvironment) }
+        val missing = assertFailsWith<ModProblem> {
+            ModPlanner.plan(listOf(first.selection), listOf(first.copy(requires = listOf(second.selection))), modEnvironment)
+        }
+        // The failure is typed data: the reason and its argument are resolved to text where the screen is drawn.
+        assertEquals(ModReason.REQUIRES_MISSING, missing.reason)
+        assertEquals(first.name, missing.argument)
+        val conflict = assertFailsWith<ModProblem> {
+            ModPlanner.plan(listOf(first.selection, second.selection), listOf(first.copy(conflicts = listOf("other")), second), modEnvironment)
+        }
+        assertEquals(ModReason.CONFLICT, conflict.reason)
     }
 
     @Test

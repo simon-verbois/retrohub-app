@@ -50,14 +50,16 @@ class SettingsLogicTest {
             JsonObject(
                 mapOf(
                     "prefer_french" to JsonPrimitive(false),
+                    "game_language" to JsonPrimitive("de"),
                     "cores" to JsonObject(mapOf("psx" to JsonPrimitive("swanstation"), "nes" to JsonPrimitive("nestopia"))),
                     "volume" to JsonPrimitive(0.4),
                 ),
             )
         val merged = AccountPreferences.merge(AppSettings(), remote)
-        assertFalse(merged.preferFrench)
+        // The server's language keys no longer change anything in the app: the game language stays the phone's.
+        assertEquals(null, merged.gameLanguage)
         assertEquals("swanstation", merged.console("psx").core)
-        // Un cœur que l’application n’a pas est ignoré.
+        // A core the app does not ship is ignored.
         assertEquals(null, merged.console("nes").core)
     }
 
@@ -80,7 +82,7 @@ class SettingsLogicTest {
         assertEquals(0f, width % native.first, 0.5f)
         assertEquals(width / native.first, height / native.second, 0.01f)
         assertEquals(0.5f, layout.game.left + layout.game.width / 2, 0.001f)
-        // Pas de taille native pour la 3D.
+        // No native size for 3D.
         assertEquals(null, Consoles.nativeSize("n64"))
     }
 
@@ -94,7 +96,11 @@ class SettingsLogicTest {
         val options = CoreOptions.build(psx, "pcsx_rearmed", settings, DeviceClass.CAPABLE, portrait = false)
         assertTrue(options["pcsx_rearmed_region"].orEmpty().isNotEmpty())
         assertEquals("auto", options["pcsx_rearmed_frameskip_type"])
-        assertEquals(GameLanguage.ENGLISH, AppSettings(preferFrench = false).effectiveGameLanguage())
+        assertEquals(GameLanguage.FRENCH, AppSettings().effectiveGameLanguage("fr"))
+        assertEquals(GameLanguage.ENGLISH, AppSettings().effectiveGameLanguage("de"))
+        assertEquals(GameLanguage.ENGLISH, AppSettings(gameLanguage = GameLanguage.ENGLISH).effectiveGameLanguage("fr"))
+        assertEquals("de", AppSettings().preferredVersionLanguage("de"))
+        assertEquals("fr", AppSettings(gameLanguage = GameLanguage.FRENCH).preferredVersionLanguage("de"))
         assertEquals(Orientation.PORTRAIT, AppSettings().withConsole("nds") { it.copy(orientation = Orientation.PORTRAIT) }.orientation("nds"))
         assertEquals(Orientation.AUTO, AppSettings().orientation("nes"))
     }

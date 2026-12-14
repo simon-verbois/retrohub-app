@@ -33,6 +33,6 @@ object GameContent {
             }
             return candidates.first()
         }
-        throw IllegalArgumentException("Aucun disque jouable dans cette archive. Choisissez une autre version du jeu dans le catalogue.")
+        throw IllegalArgumentException("No playable disc in this archive.")
     }
 }

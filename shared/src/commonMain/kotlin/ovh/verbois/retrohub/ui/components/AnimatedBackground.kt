@@ -27,7 +27,7 @@ fun AnimatedBackground(animated: Boolean, modifier: Modifier = Modifier, skyMode
     val moving = animated && !paused
     LaunchedEffect(moving) {
         if (!moving) return@LaunchedEffect
-        // Animation « infinie » au sens de Compose : elle ne bloque ni l’inactivité ni les tests.
+        // "Infinite" animation in the Compose sense: it blocks neither idleness nor tests.
         val initial = time
         val start = withInfiniteAnimationFrameMillis { it }
         var last = start - FRAME_MS

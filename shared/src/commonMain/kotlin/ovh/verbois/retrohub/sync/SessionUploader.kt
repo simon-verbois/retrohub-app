@@ -15,8 +15,8 @@ interface SessionStore {
 data class SessionReport(val recorded: Int = 0, val duplicate: Int = 0, val rejected: Int = 0)
 
 /**
- * Envoie les sessions jouées hors ligne par lots de 200 au plus. Une session qui a reçu une
- * réponse (recorded, duplicate, rejected) quitte la file ; les autres restent pour plus tard.
+ * Sends the sessions played offline in batches of at most 200. A session that received an
+ * answer (recorded, duplicate, rejected) leaves the queue; the others stay for later.
  */
 class SessionUploader(private val api: RetroHubApi, private val store: SessionStore) {
     suspend fun upload(): SessionReport {

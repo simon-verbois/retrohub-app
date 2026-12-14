@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_sort_recent">Recent</string>
+    <string name="library_sort_title">A → Z</string>
+    <string name="library_sort_console">Console</string>
+    <string name="library_sort_favorites">Favorites</string>
+    <string name="library_no_favorite">No favorites yet</string>
+    <string name="library_no_game">No games</string>
+    <string name="library_remove_message">“%1$s” will be removed from this phone to free %2$s. Your saves stay, here and on the server.</string>
+    <string name="library_removed">“%1$s” was removed from the phone. Your saves are kept.</string>
+    <string name="library_storage_used">used</string>
+    <string name="library_storage">Storage</string>
+    <string name="library_storage_free">%1$s free</string>
+    <string name="library_filter_sort">Filter and sort</string>
+    <string name="library_filter_all">All</string>
+    <string name="library_generation">Generation %1$d</string>
+    <string name="library_sort">Sort</string>
+</resources>

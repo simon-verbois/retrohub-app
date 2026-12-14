@@ -1,32 +1,115 @@
 package ovh.verbois.retrohub.emulation
 
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.StringResource
+import ovh.verbois.retrohub.resources.Res
+import ovh.verbois.retrohub.resources.emulation_aspect_pixels
+import ovh.verbois.retrohub.resources.emulation_aspect_pixels_description
+import ovh.verbois.retrohub.resources.emulation_aspect_tv
+import ovh.verbois.retrohub.resources.emulation_aspect_tv_description
+import ovh.verbois.retrohub.resources.emulation_boot_fast
+import ovh.verbois.retrohub.resources.emulation_boot_fast_description
+import ovh.verbois.retrohub.resources.emulation_boot_original
+import ovh.verbois.retrohub.resources.emulation_boot_original_description
+import ovh.verbois.retrohub.resources.emulation_ds_layout_main_large
+import ovh.verbois.retrohub.resources.emulation_ds_layout_main_large_description
+import ovh.verbois.retrohub.resources.emulation_ds_layout_side_by_side
+import ovh.verbois.retrohub.resources.emulation_ds_layout_side_by_side_description
+import ovh.verbois.retrohub.resources.emulation_ds_layout_stacked
+import ovh.verbois.retrohub.resources.emulation_ds_layout_stacked_description
+import ovh.verbois.retrohub.resources.emulation_ds_layout_top_only
+import ovh.verbois.retrohub.resources.emulation_ds_layout_top_only_description
+import ovh.verbois.retrohub.resources.emulation_frame_skip_auto
+import ovh.verbois.retrohub.resources.emulation_frame_skip_off
+import ovh.verbois.retrohub.resources.emulation_frame_skip_on
+import ovh.verbois.retrohub.resources.emulation_game_language_english
+import ovh.verbois.retrohub.resources.emulation_game_language_french
+import ovh.verbois.retrohub.resources.emulation_hints_always
+import ovh.verbois.retrohub.resources.emulation_hints_auto
+import ovh.verbois.retrohub.resources.emulation_hints_never
+import ovh.verbois.retrohub.resources.emulation_home_order_favorites
+import ovh.verbois.retrohub.resources.emulation_home_order_recent
+import ovh.verbois.retrohub.resources.emulation_home_order_title
+import ovh.verbois.retrohub.resources.emulation_interface_orientation_landscape
+import ovh.verbois.retrohub.resources.emulation_interface_orientation_portrait
+import ovh.verbois.retrohub.resources.emulation_interface_orientation_system
+import ovh.verbois.retrohub.resources.emulation_menu_shortcut_guide
+import ovh.verbois.retrohub.resources.emulation_menu_shortcut_guide_description
+import ovh.verbois.retrohub.resources.emulation_menu_shortcut_select_start
+import ovh.verbois.retrohub.resources.emulation_menu_shortcut_select_start_description
+import ovh.verbois.retrohub.resources.emulation_menu_shortcut_sticks
+import ovh.verbois.retrohub.resources.emulation_menu_shortcut_sticks_description
+import ovh.verbois.retrohub.resources.emulation_orientation_auto
+import ovh.verbois.retrohub.resources.emulation_orientation_landscape
+import ovh.verbois.retrohub.resources.emulation_orientation_portrait
+import ovh.verbois.retrohub.resources.emulation_performance_balanced
+import ovh.verbois.retrohub.resources.emulation_performance_balanced_description
+import ovh.verbois.retrohub.resources.emulation_performance_battery
+import ovh.verbois.retrohub.resources.emulation_performance_battery_description
+import ovh.verbois.retrohub.resources.emulation_performance_quality
+import ovh.verbois.retrohub.resources.emulation_performance_quality_description
+import ovh.verbois.retrohub.resources.emulation_portrait_position_center
+import ovh.verbois.retrohub.resources.emulation_portrait_position_top
+import ovh.verbois.retrohub.resources.emulation_region_auto
+import ovh.verbois.retrohub.resources.emulation_region_europe
+import ovh.verbois.retrohub.resources.emulation_region_japan
+import ovh.verbois.retrohub.resources.emulation_region_usa
+import ovh.verbois.retrohub.resources.emulation_render_preset_automatic
+import ovh.verbois.retrohub.resources.emulation_render_preset_high_definition
+import ovh.verbois.retrohub.resources.emulation_render_preset_original
+import ovh.verbois.retrohub.resources.emulation_shader_crt
+import ovh.verbois.retrohub.resources.emulation_shader_crt_description
+import ovh.verbois.retrohub.resources.emulation_shader_lcd
+import ovh.verbois.retrohub.resources.emulation_shader_lcd_description
+import ovh.verbois.retrohub.resources.emulation_shader_sharp
+import ovh.verbois.retrohub.resources.emulation_shader_sharp_description
+import ovh.verbois.retrohub.resources.emulation_shader_smooth
+import ovh.verbois.retrohub.resources.emulation_shader_smooth_description
+import ovh.verbois.retrohub.resources.emulation_shader_upscale
+import ovh.verbois.retrohub.resources.emulation_shader_upscale_description
+import ovh.verbois.retrohub.resources.emulation_sky_auto
+import ovh.verbois.retrohub.resources.emulation_sky_day
+import ovh.verbois.retrohub.resources.emulation_sky_night
+import ovh.verbois.retrohub.resources.emulation_storage_internal
+import ovh.verbois.retrohub.resources.emulation_storage_sd_card
+import ovh.verbois.retrohub.resources.emulation_text_size_large
+import ovh.verbois.retrohub.resources.emulation_text_size_normal
+import ovh.verbois.retrohub.resources.emulation_text_size_small
+import ovh.verbois.retrohub.resources.emulation_theme_dark
+import ovh.verbois.retrohub.resources.emulation_theme_light
+import ovh.verbois.retrohub.resources.emulation_theme_system
+import ovh.verbois.retrohub.resources.emulation_touch_preset_comfort
+import ovh.verbois.retrohub.resources.emulation_touch_preset_compact
+import ovh.verbois.retrohub.resources.emulation_touch_preset_overlay
 
-/** Rendu de l’image : net (pixels francs), lissé, écran cathodique ou écran LCD de portable. */
+/**
+ * Picture rendering: sharp (crisp pixels), smooth, CRT television or handheld LCD screen. The user-visible
+ * [label] and [description] of this file's enums are string resources: resolve them in composition.
+ */
 @Serializable
-enum class Shader(val label: String, val description: String) {
-    SHARP("Net", "Pixels francs, sans flou. Idéal pour la 2D."),
-    SMOOTH("Lissé", "Adoucit les contours. Agréable pour la 3D."),
-    CRT("Écran cathodique", "Lignes de balayage d’un téléviseur d’époque."),
-    LCD("Écran LCD", "Grille fine des consoles portables."),
-    UPSCALE("Contours adoucis", "Adoucit les contours lors de l’agrandissement."),
+enum class Shader(val label: StringResource, val description: StringResource) {
+    SHARP(Res.string.emulation_shader_sharp, Res.string.emulation_shader_sharp_description),
+    SMOOTH(Res.string.emulation_shader_smooth, Res.string.emulation_shader_smooth_description),
+    CRT(Res.string.emulation_shader_crt, Res.string.emulation_shader_crt_description),
+    LCD(Res.string.emulation_shader_lcd, Res.string.emulation_shader_lcd_description),
+    UPSCALE(Res.string.emulation_shader_upscale, Res.string.emulation_shader_upscale_description),
 }
 
 @Serializable
-enum class RenderPreset(val label: String) {
+enum class RenderPreset(val label: StringResource) {
     // Old preferences decode to this value and use the Modern preset.
-    AUTOMATIC("Automatique"),
-    ORIGINAL("Original"),
-    HIGH_DEFINITION("Moderne"),
+    AUTOMATIC(Res.string.emulation_render_preset_automatic),
+    ORIGINAL(Res.string.emulation_render_preset_original),
+    HIGH_DEFINITION(Res.string.emulation_render_preset_high_definition),
 }
 
-/** Disposition des deux écrans de la DS. */
+/** Layout of the DS's two screens. */
 @Serializable
-enum class DsLayout(val label: String, val description: String) {
-    STACKED("L’un sous l’autre", "Écran du haut en haut, écran tactile en bas, comme la console."),
-    SIDE_BY_SIDE("Côte à côte", "Écran du haut à gauche, écran tactile à droite."),
-    MAIN_LARGE("Grand écran principal", "Un écran agrandi, l’autre en vignette."),
-    TOP_ONLY("Écran du haut seul", "L’écran tactile reste accessible avec le bouton d’échange."),
+enum class DsLayout(val label: StringResource, val description: StringResource) {
+    STACKED(Res.string.emulation_ds_layout_stacked, Res.string.emulation_ds_layout_stacked_description),
+    SIDE_BY_SIDE(Res.string.emulation_ds_layout_side_by_side, Res.string.emulation_ds_layout_side_by_side_description),
+    MAIN_LARGE(Res.string.emulation_ds_layout_main_large, Res.string.emulation_ds_layout_main_large_description),
+    TOP_ONLY(Res.string.emulation_ds_layout_top_only, Res.string.emulation_ds_layout_top_only_description),
 }
 
 @Serializable
@@ -51,131 +134,134 @@ enum class GameRotation(val degrees: Int) {
     }
 }
 
-/** Profil de performance choisi à l’installation : il fixe les réglages par défaut. */
+/** Performance profile chosen at setup: it sets the default settings. */
 @Serializable
-enum class PerformanceProfile(val label: String, val description: String) {
-    BATTERY("Économie", "Rendu d’origine et moins de calculs : la batterie dure plus longtemps."),
-    BALANCED("Équilibré", "Le meilleur compromis pour la plupart des téléphones."),
-    QUALITY("Qualité", "Rendu en haute définition pour les consoles 3D. Pour les appareils puissants."),
+enum class PerformanceProfile(val label: StringResource, val description: StringResource) {
+    BATTERY(Res.string.emulation_performance_battery, Res.string.emulation_performance_battery_description),
+    BALANCED(Res.string.emulation_performance_balanced, Res.string.emulation_performance_balanced_description),
+    QUALITY(Res.string.emulation_performance_quality, Res.string.emulation_performance_quality_description),
 }
 
 @Serializable
-enum class ThemeMode(val label: String) {
-    SYSTEM("Comme le téléphone"),
-    LIGHT("Clair"),
-    DARK("Sombre"),
+enum class ThemeMode(val label: StringResource) {
+    SYSTEM(Res.string.emulation_theme_system),
+    LIGHT(Res.string.emulation_theme_light),
+    DARK(Res.string.emulation_theme_dark),
 }
 
 /** What the background sky shows: the real sun and moon of the device's place and time, or a fixed day or night. */
 @Serializable
-enum class SkyMode(val label: String) {
-    AUTO("Automatique"),
-    DAY("Jour"),
-    NIGHT("Nuit"),
+enum class SkyMode(val label: StringResource) {
+    AUTO(Res.string.emulation_sky_auto),
+    DAY(Res.string.emulation_sky_day),
+    NIGHT(Res.string.emulation_sky_night),
 }
 
 @Serializable
-enum class TouchPreset(val label: String) {
-    COMFORT("Confort"),
-    OVERLAY("Plein écran"),
-    COMPACT("Compacte"),
+enum class TouchPreset(val label: StringResource) {
+    COMFORT(Res.string.emulation_touch_preset_comfort),
+    OVERLAY(Res.string.emulation_touch_preset_overlay),
+    COMPACT(Res.string.emulation_touch_preset_compact),
 }
 
 @Serializable
-enum class HintsMode(val label: String) {
-    AUTO("Avec une manette"),
-    ALWAYS("Toujours"),
-    NEVER("Jamais"),
+enum class HintsMode(val label: StringResource) {
+    AUTO(Res.string.emulation_hints_auto),
+    ALWAYS(Res.string.emulation_hints_always),
+    NEVER(Res.string.emulation_hints_never),
 }
 
 @Serializable
-enum class InterfaceOrientation(val label: String) {
-    SYSTEM("Système"),
-    PORTRAIT("Portrait"),
-    LANDSCAPE("Paysage"),
+enum class InterfaceOrientation(val label: StringResource) {
+    SYSTEM(Res.string.emulation_interface_orientation_system),
+    PORTRAIT(Res.string.emulation_interface_orientation_portrait),
+    LANDSCAPE(Res.string.emulation_interface_orientation_landscape),
 }
 
 @Serializable
-enum class Orientation(val label: String) {
-    AUTO("Automatique"),
-    LANDSCAPE("Paysage"),
-    PORTRAIT("Portrait"),
+enum class Orientation(val label: StringResource) {
+    AUTO(Res.string.emulation_orientation_auto),
+    LANDSCAPE(Res.string.emulation_orientation_landscape),
+    PORTRAIT(Res.string.emulation_orientation_portrait),
 }
 
 @Serializable
-enum class PortraitPosition(val label: String) {
-    TOP("En haut"),
-    CENTER("Au centre"),
+enum class PortraitPosition(val label: StringResource) {
+    TOP(Res.string.emulation_portrait_position_top),
+    CENTER(Res.string.emulation_portrait_position_center),
 }
 
 @Serializable
-enum class HomeOrder(val label: String) {
-    RECENT("Récents d’abord"),
-    TITLE("De A à Z"),
-    FAVORITES("Favoris d’abord"),
+enum class HomeOrder(val label: StringResource) {
+    RECENT(Res.string.emulation_home_order_recent),
+    TITLE(Res.string.emulation_home_order_title),
+    FAVORITES(Res.string.emulation_home_order_favorites),
 }
 
 @Serializable
-enum class MenuShortcut(val label: String, val description: String) {
-    SELECT_START("Select + Start", "Les deux boutons ensemble, comme RetroArch."),
-    GUIDE("Bouton central", "Le bouton Guide, Home ou PS de la manette."),
-    L3_R3("L3 + R3", "Les deux sticks enfoncés ensemble."),
+enum class MenuShortcut(val label: StringResource, val description: StringResource) {
+    SELECT_START(Res.string.emulation_menu_shortcut_select_start, Res.string.emulation_menu_shortcut_select_start_description),
+    GUIDE(Res.string.emulation_menu_shortcut_guide, Res.string.emulation_menu_shortcut_guide_description),
+    L3_R3(Res.string.emulation_menu_shortcut_sticks, Res.string.emulation_menu_shortcut_sticks_description),
 }
 
 @Serializable
-enum class TextSize(val label: String, val scale: Float) {
-    SMALL("Petit", 0.9f),
-    NORMAL("Normal", 1f),
-    LARGE("Grand", 1.15f),
+enum class TextSize(val label: StringResource, val scale: Float) {
+    SMALL(Res.string.emulation_text_size_small, 0.9f),
+    NORMAL(Res.string.emulation_text_size_normal, 1f),
+    LARGE(Res.string.emulation_text_size_large, 1.15f),
 }
 
 @Serializable
-enum class StorageLocation(val label: String) {
-    INTERNAL("Mémoire du téléphone"),
-    SD_CARD("Carte SD"),
+enum class StorageLocation(val label: StringResource) {
+    INTERNAL(Res.string.emulation_storage_internal),
+    SD_CARD(Res.string.emulation_storage_sd_card),
 }
 
 @Serializable
-enum class GameLanguage(val label: String) {
-    FRENCH("Français"),
-    ENGLISH("Anglais"),
+enum class GameLanguage(val label: StringResource, val code: String) {
+    FRENCH(Res.string.emulation_game_language_french, "fr"),
+    ENGLISH(Res.string.emulation_game_language_english, "en"),
+}
+
+/** The phone's interface language (lowercase ISO 639-1 code, for example "fr"). */
+fun deviceLanguageCode(): String = androidx.compose.ui.text.intl.Locale.current.language.lowercase()
+
+@Serializable
+enum class Region(val label: StringResource) {
+    AUTO(Res.string.emulation_region_auto),
+    EUROPE(Res.string.emulation_region_europe),
+    USA(Res.string.emulation_region_usa),
+    JAPAN(Res.string.emulation_region_japan),
 }
 
 @Serializable
-enum class Region(val label: String) {
-    AUTO("Automatique"),
-    EUROPE("Europe"),
-    USA("États-Unis"),
-    JAPAN("Japon"),
+enum class AspectChoice(val label: StringResource, val description: StringResource) {
+    TV(Res.string.emulation_aspect_tv, Res.string.emulation_aspect_tv_description),
+    PIXELS(Res.string.emulation_aspect_pixels, Res.string.emulation_aspect_pixels_description),
 }
 
 @Serializable
-enum class AspectChoice(val label: String, val description: String) {
-    TV("Téléviseur 4:3", "Comme sur un écran d’époque."),
-    PIXELS("Pixels carrés", "L’image native de la console, sans étirement."),
+enum class BootMode(val label: StringResource, val description: StringResource) {
+    FAST(Res.string.emulation_boot_fast, Res.string.emulation_boot_fast_description),
+    ORIGINAL(Res.string.emulation_boot_original, Res.string.emulation_boot_original_description),
 }
 
 @Serializable
-enum class BootMode(val label: String, val description: String) {
-    FAST("Rapide", "Le jeu démarre directement, sans l’intro de la console."),
-    ORIGINAL("Comme la console", "Avec l’écran de démarrage et le vrai BIOS."),
+enum class FrameSkip(val label: StringResource) {
+    AUTO(Res.string.emulation_frame_skip_auto),
+    OFF(Res.string.emulation_frame_skip_off),
+    ON(Res.string.emulation_frame_skip_on),
 }
 
-@Serializable
-enum class FrameSkip(val label: String) {
-    AUTO("Selon l’appareil"),
-    OFF("Jamais"),
-    ON("Si nécessaire"),
-}
-
-/** Position et taille d’un groupe de commandes tactiles, modifiées dans l’éditeur. */
+/** Position and size of a group of touch controls, changed in the editor. */
 @Serializable
 data class ControlPlacement(val dx: Float = 0f, val dy: Float = 0f, val scale: Float = 1f)
 
 @Serializable
 data class AdvancedVideoSettings(val shader: Shader? = null, val resolution: Int? = null, val integerScale: Boolean? = null, val frameSkip: FrameSkip? = null)
 
-/** Réglages d’une console, modifiables par le joueur ; null = valeur conseillée. */
+/** A console's settings, editable by the player; null = recommended value. */
 @Serializable
 data class ConsoleSettings(
     val core: String? = null,
@@ -183,12 +269,12 @@ data class ConsoleSettings(
     val dsLayoutPortrait: DsLayout? = null,
     val dsLayoutLandscape: DsLayout? = null,
     val dsSwapScreens: Boolean? = null,
-    /** Multiplicateur de résolution interne des consoles 3D (1 = d’origine). */
+    /** Internal resolution multiplier of 3D consoles (1 = original). */
     val resolution: Int? = null,
     val widescreen: Boolean? = null,
     val fastForwardSpeed: Int? = null,
     val integerScale: Boolean? = null,
-    // Conservés pour lire les anciennes préférences. La langue et la région sont maintenant globales.
+    // Kept to read old preferences. Language and region are now global.
     val language: GameLanguage? = null,
     val region: Region? = null,
     val aspect: AspectChoice? = null,
@@ -196,14 +282,14 @@ data class ConsoleSettings(
     val frameSkip: FrameSkip? = null,
     val analog: Boolean? = null,
     val orientation: Orientation? = null,
-    /** Boutons RetroPad en tir automatique (noms de PadKey). */
+    /** RetroPad buttons in autofire (PadKey names). */
     val turbo: Set<String> = emptySet(),
-    /** Manette physique : bouton RetroPad (nom de PadKey) → code de touche Android. */
+    /** Physical controller: RetroPad button (PadKey name) → Android key code. */
     val remap: Map<String, Int> = emptyMap(),
-    /** Éditeur tactile : groupe (« left », « right », « shoulders », « center ») et orientation → placement. */
+    /** Touch editor: group ("left", "right", "shoulders", "center") and orientation → placement. */
     val touchLayout: Map<String, ControlPlacement> = emptyMap(),
     val touchPreset: TouchPreset? = null,
-    /** Options libretro avancées, prioritaires sur tout le reste. */
+    /** Advanced libretro options, taking priority over everything else. */
     val options: Map<String, String> = emptyMap(),
     val optionsByCore: Map<String, Map<String, String>> = emptyMap(),
     val renderPreset: RenderPreset? = null,
@@ -236,13 +322,11 @@ data class AppSettings(
     val audio: Boolean = true,
     val showFps: Boolean = false,
     val cellularDownloads: Boolean = false,
-    // Compte (partagé avec le web)
-    val preferFrench: Boolean = true,
-    // Synchronisation
+    // Synchronization
     val autoSync: Boolean = true,
     val periodicSyncHours: Int = 6,
     val conflictNotifications: Boolean = true,
-    // Apparence
+    // Appearance
     val startOnLastGame: Boolean = false,
     val homeOrder: HomeOrder = HomeOrder.RECENT,
     val homePins: List<String> = emptyList(),
@@ -251,16 +335,16 @@ data class AppSettings(
     val homeActivity: Map<String, String> = emptyMap(),
     val hiddenConsoles: Set<String> = emptySet(),
     val offlineOnly: Boolean = false,
-    // Mises à jour (version GitHub) : vérification au lancement, dernière version déjà proposée
+    // Updates (GitHub build): check at launch, last version already offered
     val updateCheckAtLaunch: Boolean = true,
     val updatePromptedVersion: String = "",
     val navigationSounds: Boolean = false,
     val textSize: TextSize = TextSize.NORMAL,
-    // Affichage
+    // Display
     val interfaceOrientation: InterfaceOrientation = InterfaceOrientation.SYSTEM,
     val orientation: Orientation = Orientation.AUTO,
     val portraitPosition: PortraitPosition = PortraitPosition.TOP,
-    // Commandes
+    // Controls
     val rumble: Boolean = true,
     val menuShortcut: MenuShortcut = MenuShortcut.SELECT_START,
     val stickDeadzone: Float = 0.15f,
@@ -269,15 +353,15 @@ data class AppSettings(
     // Audio
     val muteFastForward: Boolean = true,
     val lowLatencyAudio: Boolean = true,
-    // Performances
+    // Performance
     val batterySaver: Boolean = true,
-    // Téléchargements et stockage
+    // Downloads and storage
     val storage: StorageLocation = StorageLocation.INTERNAL,
     val autoDownloadFavorites: Boolean = false,
     val cleanupDays: Int = 0,
-    // Par jeu
+    // Per game
     val confirmOverwrite: Boolean = true,
-    // Contrôle parental : empreinte du code (vide = désactivé) et jeux verrouillés.
+    // Parental control: hash of the code (empty = disabled) and locked games.
     val pinHash: String = "",
     val lockSettings: Boolean = true,
     val lockedGames: Set<String> = emptySet(),
@@ -290,7 +374,12 @@ data class AppSettings(
 
     fun withConsole(id: String, update: (ConsoleSettings) -> ConsoleSettings): AppSettings = copy(consoles = consoles + (id to update(console(id))))
 
-    fun effectiveGameLanguage(): GameLanguage = gameLanguage ?: if (preferFrench) GameLanguage.FRENCH else GameLanguage.ENGLISH
+    /** Language of the emulator menus: the player's choice, otherwise the phone's (the cores only offer two here). */
+    fun effectiveGameLanguage(deviceLanguage: String = deviceLanguageCode()): GameLanguage =
+        gameLanguage ?: if (deviceLanguage == GameLanguage.FRENCH.code) GameLanguage.FRENCH else GameLanguage.ENGLISH
+
+    /** Language code of the versions to prefer when downloading: the player's choice, otherwise the phone's. */
+    fun preferredVersionLanguage(deviceLanguage: String = deviceLanguageCode()): String = gameLanguage?.code ?: deviceLanguage
 
     fun orientation(console: String?): Orientation = console?.let { console(it).orientation } ?: orientation
 }

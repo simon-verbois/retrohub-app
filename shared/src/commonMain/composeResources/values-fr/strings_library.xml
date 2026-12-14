@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_sort_recent">Récents</string>
+    <string name="library_sort_title">A → Z</string>
+    <string name="library_sort_console">Console</string>
+    <string name="library_sort_favorites">Favoris</string>
+    <string name="library_no_favorite">Aucun favori pour l’instant</string>
+    <string name="library_no_game">Aucun jeu</string>
+    <string name="library_remove_message">« %1$s » sera retiré de ce téléphone pour libérer %2$s. Vos sauvegardes restent, ici et sur le serveur.</string>
+    <string name="library_removed">« %1$s » a été supprimé du téléphone. Vos sauvegardes sont conservées.</string>
+    <string name="library_storage_used">utilisés</string>
+    <string name="library_storage">Stockage</string>
+    <string name="library_storage_free">%1$s libres</string>
+    <string name="library_filter_sort">Filtrer et trier</string>
+    <string name="library_filter_all">Toutes</string>
+    <string name="library_generation">Génération %1$d</string>
+    <string name="library_sort">Trier</string>
+</resources>

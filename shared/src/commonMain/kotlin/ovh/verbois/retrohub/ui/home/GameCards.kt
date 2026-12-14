@@ -31,10 +31,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.core.formatRelative
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.library.DownloadState
 import ovh.verbois.retrohub.library.Game
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.components.GameArt
 import ovh.verbois.retrohub.ui.components.PixelCard
 import ovh.verbois.retrohub.ui.components.ProgressLine
@@ -43,7 +45,7 @@ import ovh.verbois.retrohub.ui.components.pixelFrame
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
-/** Carte de grille (bibliothèque, accueil en portrait) : jaquette, titre, console et dernière partie. */
+/** Grid card (library, portrait home): cover, title, console and last played. */
 @Composable
 fun GameCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier, download: DownloadState? = null, onLongClick: (() -> Unit)? = null) {
     val shape = PixelCard
@@ -54,7 +56,12 @@ fun GameCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier, dow
         Box(Modifier.fillMaxWidth().aspectRatio(1f).pixelFrame(shape, Palette.Ink)) {
             GameArt(game.remote.coverUrl, game.console, game.title, Modifier.fillMaxSize(), showTitleOnFallback = false, muted = !game.downloaded)
             if (game.favorite) {
-                Icon(Lucide.Heart, "Favori", Modifier.align(Alignment.TopStart).padding(10.dp).size(16.dp), tint = Palette.Accent)
+                Icon(
+                    Lucide.Heart,
+                    stringResource(Res.string.home_favorite),
+                    Modifier.align(Alignment.TopStart).padding(10.dp).size(16.dp),
+                    tint = Palette.Accent,
+                )
             }
             if (download is DownloadState.Running) {
                 DownloadOverlay(download.fraction, Modifier.align(Alignment.BottomCenter))
@@ -83,7 +90,7 @@ fun GameCard(game: Game, onClick: () -> Unit, modifier: Modifier = Modifier, dow
         }
         if (download is DownloadState.Failed) {
             Text(
-                download.message,
+                download.text(),
                 Modifier.padding(horizontal = 4.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = Palette.Warning,
@@ -104,7 +111,11 @@ private fun DownloadOverlay(fraction: Float, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text("${(fraction.coerceIn(0f, 1f) * 100).toInt()} %", style = MaterialTheme.typography.labelSmall, color = Palette.Text)
+        Text(
+            stringResource(Res.string.components_percent, (fraction.coerceIn(0f, 1f) * 100).toInt()),
+            style = MaterialTheme.typography.labelSmall,
+            color = Palette.Text,
+        )
         ProgressLine(fraction, Modifier.fillMaxWidth())
     }
 }

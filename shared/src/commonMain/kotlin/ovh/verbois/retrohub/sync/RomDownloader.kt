@@ -4,23 +4,25 @@ import okio.FileSystem
 import okio.Path
 import okio.buffer
 import okio.use
+import org.jetbrains.compose.resources.getString
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.BiosInfo
 import ovh.verbois.retrohub.api.RetroHubApi
 import ovh.verbois.retrohub.api.RomInfo
 import ovh.verbois.retrohub.api.copy
 import ovh.verbois.retrohub.core.sha256
+import ovh.verbois.retrohub.resources.*
 
-/** La ROM a changé sur le serveur (409) : relire le catalogue avant de recommencer. */
-class RomChangedException : Exception("Une nouvelle version du jeu est disponible sur le serveur.")
+/** The ROM changed on the server (409): read the catalogue again before starting over. */
+class RomChangedException(message: String = "A new version of the game is available on the server.") : Exception(message)
 
-/** Le fichier reçu ne correspond pas à l’empreinte annoncée, même après une nouvelle tentative. */
-class CorruptedDownloadException : Exception("Le téléchargement est arrivé abîmé. Réessayez.")
+/** The received file does not match the announced hash, even after a second attempt. */
+class CorruptedDownloadException(message: String = "The download arrived damaged. Try again.") : Exception(message)
 
 /**
- * Téléchargement reprenable des ROM et BIOS : un fichier « .part » garde les octets reçus,
- * la suite est demandée avec Range ; un 200 complet (stockage S3) recommence au début.
- * Le fichier final n’apparaît qu’une fois son SHA-256 vérifié.
+ * Resumable download of ROMs and BIOS files: a ".part" file keeps the bytes received so far, the rest
+ * is requested with Range; a full 200 response (S3 storage) starts over from the beginning.
+ * The final file only appears once its SHA-256 is verified.
  */
 class FileDownloader(private val api: RetroHubApi, private val fs: FileSystem) {
     suspend fun downloadVerified(url: String, sha256: String, size: Long, target: Path, onProgress: (Long, Long) -> Unit = { _, _ -> }): Path {
@@ -47,16 +49,17 @@ class FileDownloader(private val api: RetroHubApi, private val fs: FileSystem) {
                 fs.atomicMove(partial, target)
                 return target
             }
-            // Fichier partiel incohérent : on repart de zéro une fois.
+            // Inconsistent partial file: start over from zero once.
             fs.delete(partial, mustExist = false)
         }
-        throw CorruptedDownloadException()
+        throw CorruptedDownloadException(getString(Res.string.sync_download_corrupted))
     }
 
     private suspend fun fetch(url: String, partial: Path, have: Long, size: Long, onProgress: (Long, Long) -> Unit) {
+        val tooBig = getString(Res.string.sync_download_too_big)
         try {
             api.download(url, rangeStart = have) { status, contentRange, body ->
-                // Seul un 206 qui reprend exactement à nos octets s’ajoute ; sinon on réécrit tout.
+                // Only a 206 that resumes exactly at our bytes is appended; otherwise everything is rewritten.
                 val append = status == 206 && have > 0 && contentRange?.startsWith("bytes $have-") == true
                 if (status == 206) {
                     require(contentRange != null && Regex("bytes ${if (append) have else 0}-[0-9]+/[0-9]+").matches(contentRange))
@@ -70,7 +73,7 @@ class FileDownloader(private val api: RetroHubApi, private val fs: FileSystem) {
                         if (size > 0 &&
                             received > size
                         ) {
-                            throw ApiException.Http(422, "Le téléchargement dépasse la taille annoncée. Actualisez la liste puis réessayez.")
+                            throw ApiException.Http(422, tooBig)
                         }
                         sink.write(buffer, 0, count)
                         onProgress(received, total)
@@ -79,9 +82,9 @@ class FileDownloader(private val api: RetroHubApi, private val fs: FileSystem) {
             }
         } catch (error: ApiException.Http) {
             when (error.status) {
-                409 -> throw RomChangedException()
+                409 -> throw RomChangedException(getString(Res.string.sync_rom_changed))
 
-                // Plage refusée : le fichier partiel ne correspond plus, on recommence.
+                // Range refused: the partial file no longer matches, start over.
                 416 -> fs.delete(partial)
 
                 else -> throw error

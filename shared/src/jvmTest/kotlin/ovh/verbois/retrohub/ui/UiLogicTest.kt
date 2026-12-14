@@ -157,13 +157,28 @@ class UiLogicTest {
     fun datesAndSizesReadNaturallyInFrench() {
         val now = Instant.parse("2026-11-10T20:00:00Z")
         val utc = TimeZone.UTC
-        assertEquals("aujourd’hui à 18:30", formatDate(Instant.parse("2026-11-10T18:30:00Z"), now, utc))
-        assertEquals("hier à 21:14", formatDate(Instant.parse("2026-11-09T21:14:00Z"), now, utc))
-        assertEquals("8 nov. à 21:14", formatDate(Instant.parse("2026-11-08T21:14:00Z"), now, utc))
-        assertEquals("À l’instant", formatRelative(Instant.parse("2026-11-10T19:59:30Z"), now, utc))
-        assertEquals("il y a 3 h", formatRelative(Instant.parse("2026-11-10T17:00:00Z"), now, utc))
-        assertEquals("3 h 20 min", formatPlayTime(12_000))
-        assertEquals("24,0 Ko", formatBytes(24_592))
+        assertEquals("aujourd’hui à 18:30", formatDate(Instant.parse("2026-11-10T18:30:00Z"), now, utc, "fr"))
+        assertEquals("hier à 21:14", formatDate(Instant.parse("2026-11-09T21:14:00Z"), now, utc, "fr"))
+        assertEquals("8 nov. à 21:14", formatDate(Instant.parse("2026-11-08T21:14:00Z"), now, utc, "fr"))
+        assertEquals("À l’instant", formatRelative(Instant.parse("2026-11-10T19:59:30Z"), now, utc, "fr"))
+        assertEquals("il y a 3 h", formatRelative(Instant.parse("2026-11-10T17:00:00Z"), now, utc, "fr"))
+        assertEquals("3 h 20 min", formatPlayTime(12_000, "fr"))
+        assertEquals("24,0 Ko", formatBytes(24_592, "fr"))
         assertEquals(Instant.parse("2026-11-10T13:11:37Z"), parseInstant("2026-11-10T13:11:37"))
+    }
+
+    @Test
+    fun datesAndSizesFollowTheRequestedLanguage() {
+        val now = Instant.parse("2026-11-10T20:00:00Z")
+        val utc = TimeZone.UTC
+        val earlier = Instant.parse("2026-11-10T17:00:00Z")
+        assertEquals("3 h 20 min", formatPlayTime(12_000, "en"))
+        assertEquals("24.0 KB", formatBytes(24_592, "en"))
+        assertEquals("24,0 KB", formatBytes(24_592, "de"))
+        assertEquals("3 h ago", formatRelative(earlier, now, utc, "en"))
+        assertEquals("vor 3 Std.", formatRelative(earlier, now, utc, "de"))
+        assertEquals("hace 3 h", formatRelative(earlier, now, utc, "es"))
+        // An unknown language falls back to English instead of failing.
+        assertEquals("3 h ago", formatRelative(earlier, now, utc, "ja"))
     }
 }

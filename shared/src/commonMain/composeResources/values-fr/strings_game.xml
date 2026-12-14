@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_play">Jouer</string>
+    <string name="game_conflict_loading">Chargement des sauvegardes…</string>
+    <string name="game_conflict_ok_title">Tout est en ordre</string>
+    <string name="game_conflict_ok_message">Vos sauvegardes sont à jour. Bonne partie !</string>
+    <string name="game_conflict_race">Une autre partie vient d’arriver sur le serveur : choisissez de nouveau.</string>
+    <string name="game_conflict_offline">Connexion perdue. Votre choix sera possible dès le retour du réseau ; rien n’a été modifié.</string>
+    <string name="game_conflict_failed">Le choix n’a pas pu être enregistré. Réessayez.</string>
+    <string name="game_conflict_title">Deux progressions différentes</string>
+    <string name="game_conflict_subtitle">%1$s · %2$s</string>
+    <string name="game_conflict_hint">Choisissez la partie à garder : l’autre sera remplacée.</string>
+    <string name="game_conflict_this_game">Ce jeu</string>
+    <string name="game_conflict_on_phone">Sur ce téléphone</string>
+    <string name="game_conflict_on_server">Sur le serveur</string>
+    <string name="game_conflict_device_phone">ce téléphone</string>
+    <string name="game_conflict_device_web">le web</string>
+    <string name="game_conflict_keep">Garder celle-ci</string>
+    <string name="game_conflict_newest">Plus récente</string>
+    <string name="game_conflict_date_unknown">Date de la partie inconnue</string>
+    <plurals name="game_conflict_others">
+        <item quantity="one">%1$d autre emplacement à choisir ensuite.</item>
+        <item quantity="other">%1$d autres emplacements à choisir ensuite.</item>
+    </plurals>
+    <string name="game_slot_sram">Sauvegarde du jeu</string>
+    <string name="game_slot_auto">Sauvegarde automatique</string>
+    <string name="game_slot_number">Emplacement %1$d</string>
+    <string name="game_progression_missing_title">Jeu introuvable</string>
+    <string name="game_progression_missing_message">Ce jeu n’est plus dans votre bibliothèque.</string>
+    <string name="game_progression_chosen">Progression choisie : %1$s</string>
+    <string name="game_progression_install_started">Installation de cette version lancée sur le serveur. Choisissez-la dans quelques instants.</string>
+    <string name="game_progression_failed">Le choix n’a pas pu être enregistré.</string>
+    <string name="game_progression_title">Quelle progression reprendre ?</string>
+    <string name="game_progression_body">« %1$s » existe en plusieurs versions, chacune avec ses sauvegardes. Rien n’est supprimé : vous pourrez changer plus tard.</string>
+    <string name="game_progression_newest">La plus récente</string>
+    <string name="game_progression_to_install">À installer</string>
+    <string name="game_progression_last_save">dernière sauvegarde %1$s sur %2$s</string>
+    <string name="game_progression_web">le web</string>
+    <string name="game_progression_played">%1$s de jeu</string>
+    <plurals name="game_progression_saves">
+        <item quantity="one">%1$d sauvegarde</item>
+        <item quantity="other">%1$d sauvegardes</item>
+    </plurals>
+    <string name="game_launch_title">Quelle partie reprendre ?</string>
+    <string name="game_launch_message">Plusieurs progressions sont disponibles. Choisissez celle à garder pour continuer.</string>
+    <string name="game_launch_choose">Choisir</string>
+</resources>

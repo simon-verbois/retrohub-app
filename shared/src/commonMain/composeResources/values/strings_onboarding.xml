@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_tagline">Your retro collection in your pocket.\nPlay offline, pick up on the web.</string>
+    <string name="onboarding_your_server">Your server</string>
+    <string name="onboarding_server_address">Server address</string>
+    <string name="onboarding_server_hint">The address of your RetroHub, the one you open in the browser.</string>
+    <string name="onboarding_server_placeholder">retrohub.mydomain.com</string>
+    <string name="onboarding_code_expired">This code is no longer valid. Show a new code on the web.</string>
+    <string name="onboarding_check_server">Check the server address first.</string>
+    <string name="onboarding_link_phone">Link this phone</string>
+    <string name="onboarding_change">Change</string>
+    <string name="onboarding_qr_code">QR code</string>
+    <string name="onboarding_pairing_code">Pairing code</string>
+    <string name="onboarding_password">Password</string>
+    <string name="onboarding_pairing_hint">On the web: Settings → Apps and devices → Link a device. The code is valid for 10 minutes.</string>
+    <string name="onboarding_account_name">Account name</string>
+    <string name="onboarding_device_name">Name of this device</string>
+    <string name="onboarding_device_name_hint">Shown next to your saves and in the device list.</string>
+    <string name="onboarding_link_device">Link this device</string>
+    <string name="onboarding_interface_orientation">Interface orientation</string>
+</resources>

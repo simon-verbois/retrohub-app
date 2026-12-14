@@ -1,7 +1,11 @@
 package ovh.verbois.retrohub.ui.nav
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import ovh.verbois.retrohub.resources.*
 
 sealed interface Route {
     data object Home : Route
@@ -35,45 +39,54 @@ sealed interface Route {
     data class Settings(val page: SettingsPage = SettingsPage.ROOT, val console: String? = null) : Route
 }
 
-enum class SettingsPage(val title: String) {
-    ROOT("Paramètres"),
+enum class SettingsPage(private val titleRes: StringResource) {
+    ROOT(Res.string.nav_settings_root),
 
-    // Compte RetroHub : partagé avec le web.
-    ACCOUNT("Compte RetroHub"),
-    SECURITY("Sécurité et appareils"),
-    SYNC("Synchronisation"),
+    // RetroHub account: shared with the web.
+    ACCOUNT(Res.string.nav_settings_account),
+    SECURITY(Res.string.nav_settings_security),
+    SYNC(Res.string.nav_settings_sync),
 
-    // Cet appareil.
-    APPEARANCE("Apparence"),
-    DISPLAY("Affichage"),
-    CONTROLS("Commandes"),
-    AUDIO("Audio"),
-    PERFORMANCE("Performances"),
-    GAME_LOCALE("Langue et région"),
-    STORAGE("Téléchargements et stockage"),
-    PARENTAL("Contrôle parental"),
+    // This device.
+    APPEARANCE(Res.string.nav_settings_appearance),
+    DISPLAY(Res.string.nav_settings_display),
+    CONTROLS(Res.string.nav_settings_controls),
+    AUDIO(Res.string.nav_settings_audio),
+    PERFORMANCE(Res.string.nav_settings_performance),
+    GAME_LOCALE(Res.string.nav_settings_language),
+    STORAGE(Res.string.nav_settings_storage),
+    PARENTAL(Res.string.nav_settings_parental),
 
-    // Consoles et jeux.
-    CONSOLES("Consoles"),
-    CONSOLE("Console"),
-    CONSOLE_ADVANCED("Réglages avancés"),
-    REMAP("Boutons de la manette"),
-    GAME("Options du jeu"),
-    MODS("Mods"),
+    // Consoles and games.
+    CONSOLES(Res.string.nav_settings_consoles),
+    CONSOLE(Res.string.nav_settings_console),
+    CONSOLE_ADVANCED(Res.string.nav_settings_advanced),
+    REMAP(Res.string.nav_settings_remap),
+    GAME(Res.string.nav_settings_game),
+    MODS(Res.string.nav_settings_mods),
 
-    ABOUT("À propos"),
-    CHANGELOG("Nouveautés"),
+    ABOUT(Res.string.nav_settings_about),
+    CHANGELOG(Res.string.nav_settings_changelog),
+    ;
+
+    /** The page title in the current language. */
+    val title: String
+        @Composable get() = stringResource(titleRes)
 }
 
-/** Sections visibles, dans l’ordre des boutons LB / RB. La bibliothèque prolonge l’accueil. */
-enum class Section(val title: String, val route: Route, val tab: Boolean = true) {
-    HOME("Accueil", Route.Home),
-    FAVORITES("Favoris", Route.Favorites),
-    DOWNLOADS("Téléchargés", Route.Downloads),
-    CATALOGUE("Catalogue", Route.Catalogue, tab = false),
-    SEARCH("Rechercher", Route.Search, tab = false),
-    USER("Profil", Route.User, tab = false),
+/** Visible sections, in the order of the LB / RB buttons. The library extends the home. */
+enum class Section(private val titleRes: StringResource, val route: Route, val tab: Boolean = true) {
+    HOME(Res.string.nav_section_home, Route.Home),
+    FAVORITES(Res.string.nav_section_favorites, Route.Favorites),
+    DOWNLOADS(Res.string.nav_section_downloads, Route.Downloads),
+    CATALOGUE(Res.string.nav_section_catalogue, Route.Catalogue, tab = false),
+    SEARCH(Res.string.nav_section_search, Route.Search, tab = false),
+    USER(Res.string.nav_section_user, Route.User, tab = false),
     ;
+
+    /** The section title in the current language. */
+    val title: String
+        @Composable get() = stringResource(titleRes)
 
     companion object {
         fun of(route: Route): Section? = when (route) {
@@ -87,13 +100,13 @@ enum class Section(val title: String, val route: Route, val tab: Boolean = true)
     }
 }
 
-/** Pile d’écrans : une section à la racine, puis fiches, conflits et paramètres par-dessus. */
+/** Stack of screens: a section at the root, then game pages, conflicts and settings on top. */
 class Navigator(start: Route = Route.Home) {
     val stack = mutableStateListOf(start)
     val current: Route get() = stack.last()
     val contentRoute: Route get() = stack.lastOrNull { it != Route.User && it != Route.Search } ?: Route.Home
 
-    /** Sens de la dernière transition, pour l’animation. */
+    /** Direction of the last transition, for the animation. */
     val forward = mutableStateOf(true)
 
     fun go(route: Route) {
@@ -121,7 +134,7 @@ class Navigator(start: Route = Route.Home) {
         if (next != current) section(next)
     }
 
-    /** Retour : écran précédent, puis l’accueil ; faux à l’accueil (la plateforme décide). */
+    /** Back: the previous screen, then the home; false at the home (the platform decides). */
     fun back(): Boolean {
         forward.value = false
         if (stack.size > 1) {

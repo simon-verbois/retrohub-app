@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_reconnect">Reconecte este dispositivo antes de enviar o relatório.</string>
+    <string name="diagnostics_other_account">Este relatório pertence a outra conta.</string>
+    <string name="diagnostics_unsupported">Este servidor ainda não recebe esse tipo de relatório. Use Compartilhar.</string>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_game_deleted">“%1$s” was removed from this device. Your saves are kept.</string>
+    <string name="shell_game_locked">This game is protected by the parental code.</string>
+    <string name="shell_launch_failed">Couldn’t start the game. Try again.</string>
+    <string name="shell_favorites_offline">Favorites can only be changed while connected to the server.</string>
+    <string name="shell_favorites_failed">Couldn’t change favorites.</string>
+    <string name="shell_quit_title">Quit RetroHub?</string>
+    <string name="shell_quit_message">Your progress is kept.</string>
+    <string name="shell_quit_confirm">Quit</string>
+    <string name="shell_update_title">Update available</string>
+    <string name="shell_update_message">Version %1$s is available.</string>
+    <string name="shell_update_view">View</string>
+    <string name="shell_update_later">Later</string>
+    <string name="shell_settings_lock_reason">The settings are protected by the parental code.</string>
+    <string name="shell_settings_title">Settings</string>
+    <string name="shell_settings_locked_title">Settings locked</string>
+    <string name="shell_settings_locked_message">Enter the parental code to change them.</string>
+    <string name="shell_settings_locked_action">Enter the code</string>
+    <string name="shell_status_signed_out">Signed out</string>
+    <string name="shell_status_unreachable">Server unreachable</string>
+    <string name="shell_status_error">Sync error</string>
+    <string name="shell_status_conflict">A save is waiting for your choice</string>
+    <string name="shell_status_maintenance">Server under maintenance</string>
+    <string name="shell_status_syncing">Syncing</string>
+    <string name="shell_status_pending">Sync pending</string>
+    <string name="shell_status_synced">Everything is synced</string>
+    <string name="shell_battery_phone">Phone battery: %1$d%</string>
+    <string name="shell_battery_phone_charging">Phone battery: %1$d%, charging</string>
+    <string name="shell_battery_controller">%1$s battery: %2$d%</string>
+    <string name="shell_battery_controller_charging">%1$s battery: %2$d%, charging</string>
+    <string name="shell_search_placeholder">A game, a console…</string>
+    <string name="shell_search_close">Close search</string>
+    <string name="shell_search">Search</string>
+    <string name="shell_search_none">No game found</string>
+    <string name="shell_downloaded">Downloaded</string>
+</resources>

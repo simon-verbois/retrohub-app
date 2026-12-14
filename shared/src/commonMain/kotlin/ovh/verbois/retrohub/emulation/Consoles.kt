@@ -1,6 +1,6 @@
 package ovh.verbois.retrohub.emulation
 
-/** Disposition des commandes tactiles à l’écran, propre à chaque manette d’origine. */
+/** On-screen touch controls layout, specific to each original controller. */
 enum class PadLayout {
     NES,
     SNES,
@@ -19,28 +19,28 @@ enum class PadLayout {
     DREAMCAST,
 }
 
-/** Illustration locale d’ambiance quand un jeu n’a pas de jaquette (mêmes choix que le web). */
+/** Local mood illustration when a game has no cover (same choices as the web). */
 enum class Artwork { STAR_CANYON, MOSS_GARDEN, DEEP_BLUE, ORBITAL_LOUNGE, NIGHT_DRIVE }
 
-/** Une console jouable dans l’application et ses réglages fixes. */
+/** A console playable in the application and its fixed settings. */
 data class ConsoleSpec(
     val id: String,
     val name: String,
     val shortName: String,
     val maker: String,
     val year: Int,
-    /** Couleur d’accent, reprise du web (CONSOLE_COLORS). */
+    /** Accent color, taken from the web (CONSOLE_COLORS). */
     val color: Long,
     val artwork: Artwork,
-    /** Cœurs libretro embarqués, le premier est le choix par défaut. */
+    /** Embedded libretro cores, the first one is the default choice. */
     val cores: List<String>,
     val pad: PadLayout,
-    /** Rapport d’image d’origine (écran entier pour la DS : deux écrans empilés). */
+    /** Original aspect ratio (the whole screen for the DS: two stacked screens). */
     val aspect: Float,
     val handheld: Boolean = false,
     val dualScreen: Boolean = false,
     val analog: Boolean = false,
-    /** Console 3D exigeante : rendu interne réglable et appareil récent conseillé. */
+    /** Demanding 3D console: adjustable internal rendering and a recent device recommended. */
     val demanding: Boolean = false,
     val needsBios: Boolean = false,
     val supportedAbis: Set<String> = setOf("arm64-v8a", "x86_64"),
@@ -170,7 +170,7 @@ object Consoles {
 
     fun name(id: String): String = byId[id]?.name ?: id
 
-    /** Résolution native en pixels carrés des consoles 2D, pour la mise à l’échelle entière. */
+    /** Native resolution in square pixels of 2D consoles, for integer scaling. */
     private val native =
         mapOf(
             "nes" to (256 to 224),
@@ -183,7 +183,7 @@ object Consoles {
             "atari2600" to (160 to 210),
         )
 
-    /** Taille native de l’image (DS : selon la disposition des écrans) ; null pour la 3D. */
+    /** Native image size (DS: depends on the screen layout); null for 3D. */
     fun nativeSize(console: String, ds: DsLayout? = null): Pair<Int, Int>? = if (console == "nds") {
         when (ds ?: DsLayout.STACKED) {
             DsLayout.STACKED -> 256 to 384
@@ -195,7 +195,7 @@ object Consoles {
         native[console]
     }
 
-    /** Tous les cœurs à embarquer dans l’application. */
+    /** Every core to embed in the application. */
     fun coresForAbi(abi: String): Set<String> = all.filter { abi in it.supportedAbis }.flatMap { it.cores }.toSet()
 
     val allCores: Set<String> get() = all.flatMap { it.cores }.toSet()

@@ -59,11 +59,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.account.Account
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.ServerJob
 import ovh.verbois.retrohub.library.DownloadState
 import ovh.verbois.retrohub.library.Game
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.ConsoleDropdownMenu
@@ -85,6 +89,7 @@ import ovh.verbois.retrohub.ui.console.kit.Pad
 import ovh.verbois.retrohub.ui.console.kit.ProvideHints
 import ovh.verbois.retrohub.ui.console.kit.RoundIcon
 import ovh.verbois.retrohub.ui.console.kit.dim
+import ovh.verbois.retrohub.ui.home.text
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.nav.Route
 import ovh.verbois.retrohub.ui.nav.SettingsPage
@@ -92,12 +97,17 @@ import ovh.verbois.retrohub.ui.shell.profileStatus
 import ovh.verbois.retrohub.ui.theme.Palette
 
 /** Icons of the control center, left to right. */
-internal enum class ControlItem(val label: String) {
-    HOME("Accueil"),
-    ACCOUNT("Compte"),
-    DOWNLOADS("Téléchargements"),
-    SETTINGS("Paramètres"),
-    QUIT("Quitter"),
+internal enum class ControlItem(private val labelRes: StringResource) {
+    HOME(Res.string.console_control_home),
+    ACCOUNT(Res.string.console_control_account),
+    DOWNLOADS(Res.string.console_control_downloads),
+    SETTINGS(Res.string.console_control_settings),
+    QUIT(Res.string.console_control_quit),
+    ;
+
+    /** The label in the current language. */
+    val label: String
+        @Composable get() = stringResource(labelRes)
 }
 
 /**
@@ -130,13 +140,15 @@ private fun ControlBand(controller: UiController, account: Account) {
     val mode = LocalInputModeManager.current.inputMode
     val close = { controller.menuOpen = false }
     ProvideHints(
-        Hint(Pad.A, "Choisir"),
-        Hint(Pad.B, if (detail != null) "Retour" else "Fermer") { if (detail != null) detail = null else close() },
+        Hint(Pad.A, stringResource(Res.string.components_choose)),
+        Hint(Pad.B, stringResource(if (detail != null) Res.string.components_back else Res.string.components_close)) {
+            if (detail != null) detail = null else close()
+        },
     )
     LaunchedEffect(Unit) {
         withFrameNanos { }
         if (mode == InputMode.Keyboard) {
-            // Always start on the first icon (Accueil), never on a card. The band slides in: ask again
+            // Always start on the first icon (Home), never on a card. The band slides in: ask again
             // for a few frames until the icon is placed and takes the focus.
             repeat(8) {
                 if (runCatching { iconFocus.getValue(ControlItem.HOME).requestFocus() }.getOrDefault(false)) return@LaunchedEffect
@@ -179,7 +191,7 @@ private fun ControlBand(controller: UiController, account: Account) {
                         controller,
                         firstCard,
                         close,
-                        // Down from the cards always starts the icon row on « Accueil », as on a PS5.
+                        // Down from the cards always starts the icon row on Home, as on a PS5.
                         Modifier.focusProperties { down = iconFocus.getValue(ControlItem.HOME) },
                     )
                 } else {
@@ -313,7 +325,7 @@ private fun ControlCards(controller: UiController, firstCard: FocusRequester, cl
             when (card) {
                 is ControlCard.Downloading -> CardFrame(
                     modifier,
-                    "Téléchargement",
+                    stringResource(Res.string.console_control_download_kicker),
                     card.game.title,
                     onClick = {
                         close()
@@ -324,8 +336,8 @@ private fun ControlCards(controller: UiController, firstCard: FocusRequester, cl
 
                 is ControlCard.Conflicts -> CardFrame(
                     modifier,
-                    "Sauvegardes",
-                    if (card.count == 1) "Une sauvegarde attend votre choix" else "${card.count} sauvegardes attendent votre choix",
+                    stringResource(Res.string.console_control_saves_kicker),
+                    pluralStringResource(Res.plurals.console_control_conflicts, card.count, card.count),
                     onClick = {
                         close()
                         controller.reviewSaveConflicts()
@@ -397,7 +409,12 @@ private fun ControlDetail(controller: UiController, account: Account, item: Cont
                         Text(account.deviceName, style = MaterialTheme.typography.bodySmall, color = dim)
                     }
                 }
-                ConsoleButton("Ouvrir le compte", { openSettings(SettingsPage.ACCOUNT) }, Modifier.focusRequester(focus), icon = Lucide.UserRound)
+                ConsoleButton(
+                    stringResource(Res.string.console_control_open_account),
+                    { openSettings(SettingsPage.ACCOUNT) },
+                    Modifier.focusRequester(focus),
+                    icon = Lucide.UserRound,
+                )
             }
 
             ControlItem.DOWNLOADS -> DownloadsPanel(controller, item.label, focus)
@@ -447,7 +464,12 @@ private fun DownloadsPanel(controller: UiController, title: String, focus: Focus
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
         if (hasFinished) {
             Box {
-                RoundIcon("Options", { menu = true }, Modifier.focusRequester(focus).testTag("downloads-menu"), size = 40.dp) {
+                RoundIcon(
+                    stringResource(Res.string.console_control_options),
+                    { menu = true },
+                    Modifier.focusRequester(focus).testTag("downloads-menu"),
+                    size = 40.dp,
+                ) {
                     Icon(Lucide.Ellipsis, null, Modifier.size(22.dp))
                 }
                 ConsoleDropdownMenu(
@@ -456,7 +478,7 @@ private fun DownloadsPanel(controller: UiController, title: String, focus: Focus
                     modifier = Modifier.focusRequester(menuFocus).focusGroup().controllerDialog({ menu = false }, dismissOnStart = true),
                 ) {
                     ConsoleMenuItem(
-                        "Effacer les terminés",
+                        stringResource(Res.string.console_control_clear_finished),
                         icon = Lucide.Trash2,
                         modifier = Modifier.testTag("downloads-clear"),
                         onClick = {
@@ -470,7 +492,7 @@ private fun DownloadsPanel(controller: UiController, title: String, focus: Focus
         }
     }
     if (server.isEmpty() && !onPhone) {
-        Text("Aucun téléchargement en cours", style = MaterialTheme.typography.bodyMedium, color = dim)
+        Text(stringResource(Res.string.console_control_no_downloads), style = MaterialTheme.typography.bodyMedium, color = dim)
         return
     }
     Column(
@@ -478,17 +500,18 @@ private fun DownloadsPanel(controller: UiController, title: String, focus: Focus
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (server.isNotEmpty()) {
-            Text("Serveur", style = MaterialTheme.typography.labelMedium, color = dim)
-            server.forEach { job -> DownloadRow(job.label.ifBlank { "Téléchargement" }) { ProgressLine(job.progress / 100f, Modifier.width(140.dp)) } }
+            Text(stringResource(Res.string.console_control_server), style = MaterialTheme.typography.labelMedium, color = dim)
+            val fallback = stringResource(Res.string.console_control_download_kicker)
+            server.forEach { job -> DownloadRow(job.label.ifBlank { fallback }) { ProgressLine(job.progress / 100f, Modifier.width(140.dp)) } }
         }
         if (server.isNotEmpty() && onPhone) Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Line))
         if (onPhone) {
-            Text("Téléphone", style = MaterialTheme.typography.labelMedium, color = dim)
+            Text(stringResource(Res.string.console_control_phone), style = MaterialTheme.typography.labelMedium, color = dim)
             running.forEach { (game, state) -> DownloadRow(game.title) { ProgressLine(state.fraction, Modifier.width(140.dp)) } }
             failed.forEach { (game, state) ->
                 DownloadRow(game.title, Modifier.testTag("download-failed"), Lucide.TriangleAlert, Palette.Danger) {
                     Text(
-                        state.message,
+                        state.text(),
                         Modifier.widthIn(max = 220.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = Palette.Danger,
@@ -499,7 +522,7 @@ private fun DownloadsPanel(controller: UiController, title: String, focus: Focus
             }
             completed.forEach { done ->
                 DownloadRow(done.title, Modifier.testTag("download-completed"), Lucide.Check, Palette.Success) {
-                    Text("Terminé", style = MaterialTheme.typography.bodySmall, color = dim)
+                    Text(stringResource(Res.string.console_control_done), style = MaterialTheme.typography.bodySmall, color = dim)
                 }
             }
         }

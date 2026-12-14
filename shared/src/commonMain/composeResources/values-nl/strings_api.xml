@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="api_unauthorized_link">Koppel dit apparaat aan je account.</string>
+    <string name="api_unauthorized_expired">Dit apparaat is niet meer verbonden. Koppel het opnieuw aan je account.</string>
+    <string name="api_choose_server">Kies eerst je RetroHub-server.</string>
+    <string name="api_maintenance">De server is in onderhoud. De synchronisatie gaat vanzelf verder.</string>
+    <string name="api_offline">Server onbereikbaar. Controleer je verbinding; je spellen blijven offline speelbaar.</string>
+    <string name="api_report_unconfirmed">De server heeft het rapport niet bevestigd. Probeer het opnieuw of gebruik Delen.</string>
+    <string name="api_no_server_here">Op dit adres staat geen RetroHub-server.</string>
+    <string name="api_incompatible_server">Deze RetroHub-server (%1$s) is niet compatibel met deze versie van de app. Werk de app of de server bij.</string>
+    <string name="api_no_live_updates">De server biedt geen directe updates.</string>
+    <string name="api_unexpected_response">Onverwacht antwoord van de server. Werk de app bij.</string>
+    <string name="api_unexpected_response_short">Onverwacht antwoord van de server.</string>
+    <string name="api_request_refused">Verzoek geweigerd door de server. Werk de app bij.</string>
+    <string name="api_not_found">Niet gevonden op de server.</string>
+    <string name="api_save_too_large">De save is te groot voor de server. Hij blijft op dit apparaat.</string>
+    <string name="api_too_many_attempts">Te veel pogingen. Probeer het over een minuut opnieuw.</string>
+    <string name="api_server_problem">De server heeft een probleem. Probeer het later opnieuw.</string>
+    <string name="api_refused_status">De server heeft het verzoek geweigerd (%1$d).</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_sort_recent">Recentes</string>
+    <string name="library_sort_title">A → Z</string>
+    <string name="library_sort_console">Consola</string>
+    <string name="library_sort_favorites">Favoritos</string>
+    <string name="library_no_favorite">Ainda sem favoritos</string>
+    <string name="library_no_game">Nenhum jogo</string>
+    <string name="library_remove_message">“%1$s” será removido deste telemóvel para libertar %2$s. Os teus jogos guardados ficam, aqui e no servidor.</string>
+    <string name="library_removed">“%1$s” foi removido do telemóvel. Os teus jogos guardados foram mantidos.</string>
+    <string name="library_storage_used">usados</string>
+    <string name="library_storage">Armazenamento</string>
+    <string name="library_storage_free">%1$s livres</string>
+    <string name="library_filter_sort">Filtrar e ordenar</string>
+    <string name="library_filter_all">Todas</string>
+    <string name="library_generation">Geração %1$d</string>
+    <string name="library_sort">Ordenar</string>
+</resources>

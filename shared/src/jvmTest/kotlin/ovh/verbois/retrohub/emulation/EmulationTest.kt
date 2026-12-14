@@ -118,7 +118,8 @@ class GameLayoutsTest {
 }
 
 class CoreOptionsTest {
-    private val settings = AppSettings()
+    // La langue des jeux suit sinon celle de la machine de test : on la fixe.
+    private val settings = AppSettings(gameLanguage = GameLanguage.FRENCH)
 
     @Test
     fun melonDsLayoutFollowsTheOrientation() {
@@ -293,11 +294,10 @@ class CoreOptionsTest {
                 it.copy(language = GameLanguage.ENGLISH, optionsByCore = mapOf(core to mapOf(key to english)))
             }
             val spec = Consoles[id]!!
-            assertEquals(french, CoreOptions.build(spec, core, old, DeviceClass.CAPABLE, false)[key], core)
-            val override = old.copy(gameLanguage = GameLanguage.ENGLISH, preferFrench = true)
+            val chosen = old.copy(gameLanguage = GameLanguage.FRENCH)
+            assertEquals(french, CoreOptions.build(spec, core, chosen, DeviceClass.CAPABLE, false)[key], core)
+            val override = old.copy(gameLanguage = GameLanguage.ENGLISH)
             assertEquals(english, CoreOptions.build(spec, core, override, DeviceClass.CAPABLE, false)[key], core)
-            val followsAccount = old.copy(preferFrench = false)
-            assertEquals(english, CoreOptions.build(spec, core, followsAccount, DeviceClass.CAPABLE, false)[key], core)
         }
         val nds = Consoles["nds"]!!
         val firmware = settings.withConsole("nds") { it.copy(options = mapOf("melonds_use_fw_settings" to "enabled")) }
@@ -330,7 +330,7 @@ class CoreOptionsTest {
 
     @Test
     fun everyConsoleUsesACoreTheServerAccepts() {
-        // Noms de cœurs acceptés par le serveur (consoles.py : cœurs web + natifs).
+        // Core names accepted by the server (consoles.py: web + native cores).
         val accepted =
             mapOf(
                 "nes" to setOf("fceumm", "nestopia"),
@@ -347,7 +347,7 @@ class CoreOptionsTest {
                 "gamecube" to setOf("dolphin"),
             )
         for ((console, cores) in accepted) {
-            assertTrue(Consoles[console]!!.cores.all { it in cores }, "Cœur refusé par le serveur pour $console")
+            assertTrue(Consoles[console]!!.cores.all { it in cores }, "Core refused by the server for $console")
         }
     }
 }

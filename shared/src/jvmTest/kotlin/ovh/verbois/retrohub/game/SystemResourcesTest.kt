@@ -63,7 +63,7 @@ class SystemResourcesTest {
             val error = assertFailsWith<IllegalArgumentException> {
                 SystemResources(t.api, FakeFileSystem()).install("ps2", emptyList(), "/game".toPath(), online = false)
             }
-            assertEquals("Importez le BIOS et les ressources PS2 dans les réglages de votre serveur, puis synchronisez la bibliothèque.", error.message)
+            assertEquals("Import the BIOS and PS2 resources in your server settings, then sync the library.", error.message)
         } finally {
             t.close()
         }

@@ -64,8 +64,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.library.Game
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.GameArt
 import ovh.verbois.retrohub.ui.components.GlassPanel
@@ -152,7 +154,7 @@ internal fun HeaderSearch(controller: UiController, state: HeaderSearchState, di
                             Box(Modifier.weight(1f)) {
                                 if (state.query.isEmpty()) {
                                     Text(
-                                        "Un jeu, une console…",
+                                        stringResource(Res.string.shell_search_placeholder),
                                         color = Palette.TextFaint,
                                         style = MaterialTheme.typography.bodyMedium,
                                         maxLines = 1,
@@ -161,10 +163,11 @@ internal fun HeaderSearch(controller: UiController, state: HeaderSearchState, di
                                 input()
                             }
                             Box(
-                                Modifier.size(touchDiameter).consoleFocus(CircleShape, onClose, label = "Fermer la recherche"),
+                                Modifier.size(touchDiameter)
+                                    .consoleFocus(CircleShape, onClose, label = stringResource(Res.string.shell_search_close)),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(Lucide.X, "Fermer la recherche", Modifier.size(18.dp), tint = Palette.Text)
+                                Icon(Lucide.X, stringResource(Res.string.shell_search_close), Modifier.size(18.dp), tint = Palette.Text)
                             }
                         }
                     },
@@ -180,13 +183,13 @@ internal fun HeaderSearch(controller: UiController, state: HeaderSearchState, di
                         .consoleFocus(
                             CircleShape,
                             { controller.searching = true },
-                            label = "Rechercher",
+                            label = stringResource(Res.string.shell_search),
                             focusScale = if (controller.portrait) 1f else 1.12f,
                             highlightFocus = true,
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Lucide.Search, "Rechercher", Modifier.size(18.dp), tint = Palette.Text)
+                    Icon(Lucide.Search, stringResource(Res.string.shell_search), Modifier.size(18.dp), tint = Palette.Text)
                 }
             }
         }
@@ -217,7 +220,12 @@ internal fun SearchDropdown(controller: UiController, state: HeaderSearchState, 
                     OrbitLoader(Modifier.size(24.dp), color = Palette.Accent)
                 }
 
-                results.isEmpty() -> Text("Aucun jeu trouvé", Modifier.padding(16.dp), color = Palette.TextDim, style = MaterialTheme.typography.bodyMedium)
+                results.isEmpty() -> Text(
+                    stringResource(Res.string.shell_search_none),
+                    Modifier.padding(16.dp),
+                    color = Palette.TextDim,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
 
                 else -> LazyColumn(Modifier.testTag("search-result-list"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     itemsIndexed(results, key = { _, game -> game.id }) { index, game ->
@@ -257,7 +265,9 @@ internal fun SearchDropdown(controller: UiController, state: HeaderSearchState, 
                                 Text(game.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(Consoles.name(game.console), style = MaterialTheme.typography.bodySmall)
                             }
-                            if (game.downloaded) Icon(Lucide.HardDriveDownload, "Téléchargé", Modifier.size(18.dp), tint = Palette.Success)
+                            if (game.downloaded) {
+                                Icon(Lucide.HardDriveDownload, stringResource(Res.string.shell_downloaded), Modifier.size(18.dp), tint = Palette.Success)
+                            }
                         }
                     }
                 }

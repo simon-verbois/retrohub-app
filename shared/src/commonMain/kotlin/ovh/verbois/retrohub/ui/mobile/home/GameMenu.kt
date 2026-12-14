@@ -22,8 +22,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.library.DownloadState
 import ovh.verbois.retrohub.library.Game
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.ConfirmDialog
@@ -50,39 +52,39 @@ fun GameMenu(controller: UiController, game: Game) {
             action.run()
         }
         if (game.downloaded && game.lastPlayed != null) {
-            Item(Lucide.RotateCcw, "Nouvelle partie") {
+            Item(Lucide.RotateCcw, stringResource(Res.string.home_menu_new_game)) {
                 close()
                 controller.play(game, fresh = true)
             }
         }
-        Item(Lucide.Heart, if (game.favorite) "Retirer des favoris" else "Ajouter aux favoris") {
+        Item(Lucide.Heart, stringResource(if (game.favorite) Res.string.home_menu_remove_favorite else Res.string.home_menu_add_favorite)) {
             close()
             controller.toggleFavorite(game)
         }
-        Item(Lucide.Settings2, "Options du jeu") {
+        Item(Lucide.Settings2, stringResource(Res.string.console_game_options)) {
             close()
             controller.nav.go(Route.Settings(SettingsPage.GAME, game.id))
         }
         if (game.console == "3ds") {
-            Item(Lucide.Layers, "Mods") {
+            Item(Lucide.Layers, stringResource(Res.string.home_menu_mods)) {
                 close()
                 controller.nav.go(Route.Settings(SettingsPage.MODS, game.id))
             }
         }
         if (download is DownloadState.Failed && download.retryable) {
-            Item(Lucide.RefreshCw, "Réessayer le téléchargement") {
+            Item(Lucide.RefreshCw, stringResource(Res.string.home_menu_retry_download)) {
                 close()
                 controller.container.downloads.start(game)
             }
         }
         if (download is DownloadState.Running || download is DownloadState.Failed) {
-            Item(Lucide.X, "Annuler le téléchargement") {
+            Item(Lucide.X, stringResource(Res.string.home_menu_cancel_download)) {
                 close()
                 controller.container.downloads.cancel(game.playGameId)
             }
         }
         if (game.downloaded && download !is DownloadState.Running) {
-            Item(Lucide.Trash2, "Supprimer du téléphone") {
+            Item(Lucide.Trash2, stringResource(Res.string.home_menu_remove_from_phone)) {
                 close()
                 removing = true
             }
@@ -111,7 +113,7 @@ fun GameMenu(controller: UiController, game: Game) {
                         maxLines = 2,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
-                    ovh.verbois.retrohub.ui.components.RoundButton(Lucide.X, "Fermer", close, size = 48.dp)
+                    ovh.verbois.retrohub.ui.components.RoundButton(Lucide.X, stringResource(Res.string.components_close), close, size = 48.dp)
                 }
                 androidx.compose.material3.HorizontalDivider(color = Palette.Line)
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { items() }
@@ -120,9 +122,9 @@ fun GameMenu(controller: UiController, game: Game) {
     }
     if (removing) {
         ConfirmDialog(
-            "Supprimer du téléphone ?",
-            "« ${game.title} » sera retiré de cet appareil. Vos sauvegardes sont conservées.",
-            "Supprimer",
+            stringResource(Res.string.home_menu_remove_title),
+            stringResource(Res.string.home_menu_remove_message, game.title),
+            stringResource(Res.string.home_menu_remove_confirm),
             onConfirm = {
                 removing = false
                 controller.deleteDownload(game)

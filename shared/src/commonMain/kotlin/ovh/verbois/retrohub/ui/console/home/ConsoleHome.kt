@@ -39,7 +39,10 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.library.DownloadState
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.*
 import ovh.verbois.retrohub.ui.console.kit.Hint
@@ -98,10 +101,11 @@ fun ConsoleHome(controller: UiController) {
             if (controller.homeGame != game?.id) controller.homeGame = game?.id
         }
     }
+    val openLabel = stringResource(Res.string.components_open)
     val primary = when {
-        pageOpen -> Hint(Pad.A, "Ouvrir")
+        pageOpen -> Hint(Pad.A, openLabel)
 
-        catalogue -> Hint(Pad.A, "Ouvrir") { controller.homeCataloguePage = true }
+        catalogue -> Hint(Pad.A, openLabel) { controller.homeCataloguePage = true }
 
         // A only promises what it can do: no hint for a game that cannot be played or downloaded yet.
         game != null && game.supported && (game.downloaded || game.remote.rom != null) && downloadState(controller, game) !is DownloadState.Running ->
@@ -112,10 +116,10 @@ fun ConsoleHome(controller: UiController) {
     ProvideHints(
         *listOfNotNull(
             primary,
-            Hint(Pad.START, "Options") { controller.gameMenu = true }.takeIf { game != null && !catalogue },
-            Hint(Pad.B, "Retour") { controller.homeCataloguePage = false }.takeIf { pageOpen },
-            Hint(Pad.Y, "Rechercher") { controller.search() },
-            Hint(Pad.GUIDE, "Menu") { controller.menuOpen = true },
+            Hint(Pad.START, stringResource(Res.string.console_hint_options)) { controller.gameMenu = true }.takeIf { game != null && !catalogue },
+            Hint(Pad.B, stringResource(Res.string.components_back)) { controller.homeCataloguePage = false }.takeIf { pageOpen },
+            Hint(Pad.Y, stringResource(Res.string.components_search)) { controller.search() },
+            Hint(Pad.GUIDE, stringResource(Res.string.console_hint_menu)) { controller.menuOpen = true },
         ).toTypedArray(),
     )
     LaunchedEffect(column.key, game?.id, categoryLane, pageOpen, active, inputMode, windowFocused) {
@@ -256,10 +260,10 @@ fun ConsoleHome(controller: UiController) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(column.title.uppercase(), style = titleStyle, color = Palette.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(column.label.uppercase(), style = titleStyle, color = Palette.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (column.games.isNotEmpty()) {
                     Text(
-                        "· ${column.games.size} ${if (column.games.size == 1) "JEU" else "JEUX"}",
+                        "· " + pluralStringResource(Res.plurals.home_games_count, column.games.size, column.games.size).uppercase(),
                         style = titleStyle,
                         color = Palette.TextDim,
                         maxLines = 1,
@@ -290,6 +294,7 @@ fun ConsoleHome(controller: UiController) {
             for ((index, item) in model.columns.withIndex()) {
                 key(item.key) {
                     val chosen = item.key == column.key
+                    val itemLabel = item.label
                     // White means focus. Once the focus is down in the covers, the chosen console keeps a cyan frame instead.
                     val focusedChip = chosen && (catalogue || categoryLane || game == null)
                     val scale = animateFloatAsState(if (chosen) HomeLayout.SELECTED_BOX_RATIO else 1f, tween(if (reduced) 0 else HOME_MOVE_MS))
@@ -305,7 +310,7 @@ fun ConsoleHome(controller: UiController) {
                             .then(if (chosen) Modifier.focusRequester(categoryFocus) else Modifier)
                             .semantics {
                                 selected = chosen
-                                contentDescription = item.title
+                                contentDescription = itemLabel
                             }
                             .focusProperties { canFocus = active && chosen && !pageOpen && (catalogue || categoryLane || game == null) }
                             .consoleFocus(RoundedCornerShape(0.dp), {

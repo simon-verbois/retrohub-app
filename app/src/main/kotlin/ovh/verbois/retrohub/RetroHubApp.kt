@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import ovh.verbois.retrohub.data.AppDatabase
 import ovh.verbois.retrohub.data.configured
 import ovh.verbois.retrohub.platform.AndroidPlatform
+import ovh.verbois.retrohub.platform.InterfaceLocale
 import ovh.verbois.retrohub.platform.Notifications
 
 class RetroHubApp : Application() {
@@ -16,6 +17,7 @@ class RetroHubApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        InterfaceLocale(this).applyDefault()
         platform = AndroidPlatform(this)
         val database = Room.databaseBuilder<AppDatabase>(this, getDatabasePath(DATABASE).absolutePath).configured()
         Notifications.createChannels(this)

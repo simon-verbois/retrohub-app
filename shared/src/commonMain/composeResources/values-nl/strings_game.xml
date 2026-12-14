@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="game_play">Spelen</string>
+    <string name="game_conflict_loading">Opslagbestanden laden…</string>
+    <string name="game_conflict_ok_title">Alles in orde</string>
+    <string name="game_conflict_ok_message">Je opslagbestanden zijn up-to-date. Veel plezier!</string>
+    <string name="game_conflict_race">Er is zojuist een ander opslagbestand op de server aangekomen: kies opnieuw.</string>
+    <string name="game_conflict_offline">Verbinding verbroken. Je kunt kiezen zodra het netwerk terug is; er is niets gewijzigd.</string>
+    <string name="game_conflict_failed">Je keuze kon niet worden opgeslagen. Probeer het opnieuw.</string>
+    <string name="game_conflict_title">Twee verschillende opslagbestanden</string>
+    <string name="game_conflict_subtitle">%1$s · %2$s</string>
+    <string name="game_conflict_hint">Kies het opslagbestand dat je wilt bewaren: het andere wordt vervangen.</string>
+    <string name="game_conflict_this_game">Deze game</string>
+    <string name="game_conflict_on_phone">Op deze telefoon</string>
+    <string name="game_conflict_on_server">Op de server</string>
+    <string name="game_conflict_device_phone">deze telefoon</string>
+    <string name="game_conflict_device_web">het web</string>
+    <string name="game_conflict_keep">Deze bewaren</string>
+    <string name="game_conflict_newest">Nieuwste</string>
+    <string name="game_conflict_date_unknown">Datum van het opslagbestand onbekend</string>
+    <plurals name="game_conflict_others">
+        <item quantity="one">%1$d ander slot om daarna te kiezen.</item>
+        <item quantity="other">%1$d andere slots om daarna te kiezen.</item>
+    </plurals>
+    <string name="game_slot_sram">Gamesave</string>
+    <string name="game_slot_auto">Automatische save</string>
+    <string name="game_slot_number">Slot %1$d</string>
+    <string name="game_progression_missing_title">Game niet gevonden</string>
+    <string name="game_progression_missing_message">Deze game staat niet meer in je bibliotheek.</string>
+    <string name="game_progression_chosen">Voortgang gekozen: %1$s</string>
+    <string name="game_progression_install_started">De installatie van deze versie is op de server gestart. Kies haar over enkele ogenblikken.</string>
+    <string name="game_progression_failed">Je keuze kon niet worden opgeslagen.</string>
+    <string name="game_progression_title">Welke voortgang hervatten?</string>
+    <string name="game_progression_body">“%1$s” bestaat in meerdere versies, elk met eigen opslagbestanden. Er wordt niets verwijderd: je kunt later wisselen.</string>
+    <string name="game_progression_newest">De nieuwste</string>
+    <string name="game_progression_to_install">Te installeren</string>
+    <string name="game_progression_last_save">laatste save %1$s op %2$s</string>
+    <string name="game_progression_web">het web</string>
+    <string name="game_progression_played">%1$s speeltijd</string>
+    <plurals name="game_progression_saves">
+        <item quantity="one">%1$d opslagbestand</item>
+        <item quantity="other">%1$d opslagbestanden</item>
+    </plurals>
+    <string name="game_launch_title">Welk opslagbestand hervatten?</string>
+    <string name="game_launch_message">Er zijn meerdere voortgangen beschikbaar. Kies degene die je wilt bewaren om door te gaan.</string>
+    <string name="game_launch_choose">Kiezen</string>
+</resources>

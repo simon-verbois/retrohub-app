@@ -6,7 +6,7 @@ import okio.Buffer
 import okio.Source
 import okio.Timeout
 
-/** Boutons de la manette libretro (RetroPad), désignés par leur position. */
+/** Buttons of the libretro controller (RetroPad), named by their position. */
 enum class PadKey {
     UP,
     DOWN,
@@ -28,7 +28,7 @@ enum class PadKey {
 
 enum class Stick { LEFT, RIGHT }
 
-/** Zone normalisée (0..1) de l’écran où le jeu est dessiné. */
+/** Normalized (0..1) area of the screen where the game is drawn. */
 data class NormRect(val left: Float, val top: Float, val width: Float, val height: Float) {
     val right: Float get() = left + width
     val bottom: Float get() = top + height
@@ -39,14 +39,14 @@ data class NormRect(val left: Float, val top: Float, val width: Float, val heigh
 }
 
 /**
- * Le moteur d’émulation d’une plateforme (LibretroDroid sur Android, frontend libretro natif sur
- * iOS). Tout le reste du jeu (menus, commandes tactiles, sauvegardes) est partagé.
+ * A platform's emulation engine (LibretroDroid on Android, a native libretro frontend on iOS).
+ * Everything else about a game (menus, touch controls, saves) is shared.
  */
 interface EmulatorEngine {
-    /** Nombre d’images rendues depuis le lancement (sert aussi aux tests de bout en bout). */
+    /** Number of frames rendered since launch (also used by the end-to-end tests). */
     val frames: StateFlow<Long>
 
-    /** Erreurs fatales du cœur, en message affichable. */
+    /** Fatal core errors, as a displayable message. */
     val errors: Flow<String>
 
     fun pause()
@@ -79,7 +79,7 @@ interface EmulatorEngine {
 
     fun stick(stick: Stick, x: Float, y: Float, port: Int = 0)
 
-    /** Toucher sur l’image du jeu (écran tactile de la DS), en pixels de la vue ; null = relâché. */
+    /** Touch on the game image (the DS touch screen), in view pixels; null = released. */
     fun touch(x: Float?, y: Float?)
 
     fun setViewport(rect: NormRect)
@@ -88,15 +88,15 @@ interface EmulatorEngine {
 
     fun setOptions(options: Map<String, String>)
 
-    /** Options déclarées par le cœur en cours (clé, valeur, libellé et valeurs possibles). */
+    /** Options declared by the running core (key, value, label and possible values). */
     fun variables(): List<CoreVariable>
 
     fun setCheat(index: Int, enabled: Boolean, code: String)
 
-    /** Type de manette d’un port (libretro), par exemple la DualShock de la PlayStation. */
+    /** Controller type of a (libretro) port, for example the PlayStation DualShock. */
     fun setControllerType(port: Int, type: Int)
 
-    /** Vibrations demandées par le jeu (0 à 1). */
+    /** Vibrations requested by the game (0 to 1). */
     val rumble: Flow<Float>
 }
 
@@ -137,10 +137,10 @@ class ByteArraySnapshot(private val bytes: ByteArray, override val captureMs: Lo
     }
 }
 
-/** Une option d’un cœur libretro, lue dans le cœur en cours. */
+/** An option of a libretro core, read from the running core. */
 data class CoreVariable(val key: String, val value: String, val label: String, val values: List<String>) {
     companion object {
-        /** Format libretro : « Libellé; valeur1|valeur2|valeur3 ». */
+        /** Libretro format: "Label; value1|value2|value3". */
         fun parse(key: String, value: String, description: String?): CoreVariable {
             val label = description?.substringBefore(';')?.trim().orEmpty().ifEmpty { key }
             val values = description?.substringAfter(';', "")?.split('|')?.map { it.trim() }?.filter { it.isNotEmpty() }.orEmpty()

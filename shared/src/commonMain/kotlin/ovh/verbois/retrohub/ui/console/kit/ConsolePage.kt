@@ -55,7 +55,7 @@ val PageInset = 40.dp
 
 /**
  * A full-screen console page: a title, optional LB/RB tabs and the content, which runs under the hint bar.
- * Back is the B button (and the « Retour » hint), so there is no back arrow.
+ * Back is the B button (and the Back hint), so there is no back arrow.
  */
 @Composable
 fun ConsolePage(

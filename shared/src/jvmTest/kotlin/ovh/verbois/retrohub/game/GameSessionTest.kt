@@ -319,7 +319,7 @@ class GameSessionTest {
             session.onFirstFrame()
             session.autoSave()
             assertContentEquals(original, store.read("play", "state", 0))
-            assertTrue(session.ui.value.message!!.contains("n’a pas pu être copiée"))
+            assertTrue(session.ui.value.message!!.contains("could not be copied"))
             assertEquals(null, session.ui.value.lastSavedAt)
             full = false
             session.autoSave()

@@ -44,6 +44,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.ApiJson
 import ovh.verbois.retrohub.api.CataloguePage
@@ -53,6 +54,7 @@ import ovh.verbois.retrohub.api.LibraryGame
 import ovh.verbois.retrohub.api.ServerJob
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.library.Game
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.ChoiceRow
@@ -99,6 +101,25 @@ fun CatalogueScreen(controller: UiController) {
     val first = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    // Resolved before the lambdas below: they run outside composition.
+    val unavailable = stringResource(Res.string.catalogue_unavailable)
+    val onServer = stringResource(Res.string.catalogue_on_server)
+    val filtersLabel = stringResource(Res.string.catalogue_filters)
+    val allConsoles = stringResource(Res.string.catalogue_all_consoles)
+    val allLanguages = stringResource(Res.string.catalogue_all_languages)
+    val languageNames = mapOf(
+        "fr" to stringResource(Res.string.catalogue_language_fr),
+        "en" to stringResource(Res.string.catalogue_language_en),
+        "ja" to stringResource(Res.string.catalogue_language_ja),
+    )
+    val installationNames = mapOf(
+        true to onServer,
+        false to stringResource(Res.string.catalogue_to_install_on_server),
+        null to stringResource(Res.string.catalogue_all_games),
+    )
+    val allSourcesLabel = stringResource(Res.string.catalogue_all_sources)
+    val sortNames = mapOf("title" to stringResource(Res.string.catalogue_sort_title), "recent" to stringResource(Res.string.catalogue_sort_recent))
+    val jobDefault = stringResource(Res.string.catalogue_job_default)
     SideEffect {
         tree.content = if (online) {
             filtersFocus
@@ -117,7 +138,7 @@ fun CatalogueScreen(controller: UiController) {
             tree.header
         },
     )
-    val query = CatalogueQuery(search, console, language, installed, source, genre, year.toIntOrNull(), sort, page, settings.preferFrench)
+    val query = CatalogueQuery(search, console, language, installed, source, genre, year.toIntOrNull(), sort, page, settings.preferredVersionLanguage())
     LaunchedEffect(query, online, refresh) {
         if (!online) return@LaunchedEffect
         loading = true
@@ -126,7 +147,7 @@ fun CatalogueScreen(controller: UiController) {
         try {
             cached = ApiJson.encodeToString(CataloguePage.serializer(), container.api.catalogue(query))
         } catch (failure: ApiException) {
-            error = failure.message ?: "Le catalogue est indisponible. Réessayez."
+            error = failure.message ?: unavailable
         } finally {
             loading = false
         }
@@ -157,7 +178,7 @@ fun CatalogueScreen(controller: UiController) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ovh.verbois.retrohub.ui.components.RoundButton(
                 Lucide.ArrowLeft,
-                "Retour à l’accueil",
+                stringResource(Res.string.catalogue_back_home),
                 { controller.nav.back() },
                 if (controller.portrait) Modifier else Modifier.focusRequester(tree.header),
                 size = 48.dp,
@@ -173,7 +194,7 @@ fun CatalogueScreen(controller: UiController) {
                     down = if (result?.items?.isNotEmpty() == true) first else filtersFocus
                     right = filtersFocus
                 },
-                label = { Text("Chercher dans le catalogue") },
+                label = { Text(stringResource(Res.string.catalogue_search)) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = {
                     keyboard?.hide()
@@ -184,12 +205,12 @@ fun CatalogueScreen(controller: UiController) {
                 shape = RoundedCornerShape(20.dp),
             )
             if (!controller.portrait) {
-                ovh.verbois.retrohub.ui.components.FilterChip("Sur le serveur", installed == true, {
+                ovh.verbois.retrohub.ui.components.FilterChip(onServer, installed == true, {
                     installed = if (installed == true) null else true
                     page = 1
                 }, Modifier.testTag("catalogue-installed"))
                 GlassButton(
-                    "Filtres",
+                    filtersLabel,
                     { filters = true },
                     Modifier.focusRequester(filtersFocus).focusProperties {
                         up = tree.header
@@ -203,31 +224,40 @@ fun CatalogueScreen(controller: UiController) {
         }
         if (controller.portrait) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ovh.verbois.retrohub.ui.components.FilterChip("Sur le serveur", installed == true, {
+                ovh.verbois.retrohub.ui.components.FilterChip(onServer, installed == true, {
                     installed = if (installed == true) null else true
                     page = 1
                 }, Modifier.testTag("catalogue-installed"))
-                GlassButton("Filtres", { filters = true }, Modifier.focusRequester(filtersFocus), icon = Lucide.SlidersHorizontal, enabled = online)
+                GlassButton(filtersLabel, { filters = true }, Modifier.focusRequester(filtersFocus), icon = Lucide.SlidersHorizontal, enabled = online)
             }
         }
-        if (!online) Text("Connectez le téléphone pour actualiser le catalogue.", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
+        if (!online) Text(stringResource(Res.string.catalogue_connect_to_refresh), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
         jobs.take(2).forEach { job ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Sur le serveur · ${job.label.ifBlank { "Téléchargement" }} · ${job.progress.toInt()} %", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(
+                        Res.string.catalogue_server_job,
+                        job.label.ifBlank {
+                            jobDefault
+                        },
+                        job.progress.toInt(),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 ProgressLine(job.progress / 100f, Modifier.fillMaxWidth())
             }
         }
         error?.let { message ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(message, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Palette.Warning)
-                GlassButton("Réessayer", { refresh++ })
+                GlassButton(stringResource(Res.string.catalogue_retry), { refresh++ })
             }
         }
         if (loading && result == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { OrbitLoader(color = Palette.Accent) }
         } else if (result?.items.isNullOrEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                EmptyState(if (online) "Aucun jeu dans cette sélection." else "Le catalogue s’affiche avec une connexion au serveur.")
+                EmptyState(stringResource(if (online) Res.string.catalogue_empty else Res.string.catalogue_needs_connection))
             }
         } else {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -275,21 +305,21 @@ fun CatalogueScreen(controller: UiController) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            GlassButton("Précédent", { page-- }, enabled = online && page > 1 && !loading)
+            GlassButton(stringResource(Res.string.catalogue_previous), { page-- }, enabled = online && page > 1 && !loading)
             Text("$page / ${maxOf(1, ((result?.total ?: 0) + 23) / 24)}", style = MaterialTheme.typography.labelLarge)
-            GlassButton("Suivant", { page++ }, enabled = online && !loading && page * 24 < (result?.total ?: 0))
+            GlassButton(stringResource(Res.string.catalogue_next), { page++ }, enabled = online && !loading && page * 24 < (result?.total ?: 0))
         }
     }
     if (filters) {
-        CatalogueDialog("Filtres", { filters = false }) {
+        CatalogueDialog(filtersLabel, { filters = false }) {
             val change = { page = 1 }
             SettingsGroup {
                 ChoiceRow(
-                    "Console",
-                    listOf("" to "Toutes les consoles") + consoles,
-                    (listOf("" to "Toutes les consoles") + consoles).firstOrNull {
+                    stringResource(Res.string.catalogue_console),
+                    listOf("" to allConsoles) + consoles,
+                    (listOf("" to allConsoles) + consoles).firstOrNull {
                         it.first == console
-                    } ?: ("" to "Toutes les consoles"),
+                    } ?: ("" to allConsoles),
                     { it.second },
                     {
                         console =
@@ -297,35 +327,34 @@ fun CatalogueScreen(controller: UiController) {
                         change()
                     },
                 )
-                ChoiceRow("Langue", listOf("", "fr", "en", "ja"), language, {
-                    when (it) {
-                        "fr" -> "Français"
-                        "en" -> "Anglais"
-                        "ja" -> "Japonais"
-                        else -> "Toutes les langues"
-                    }
+                ChoiceRow(stringResource(Res.string.catalogue_language), listOf("", "fr", "en", "ja"), language, {
+                    languageNames[it] ?: allLanguages
                 }, {
                     language =
                         it
                     change()
                 })
-                ChoiceRow("Installation", listOf<Boolean?>(null, true, false), installed, {
-                    when (it) {
-                        true -> "Sur le serveur"
-                        false -> "À télécharger sur le serveur"
-                        null -> "Tous les jeux"
-                    }
+                ChoiceRow(stringResource(Res.string.catalogue_installation), listOf<Boolean?>(null, true, false), installed, {
+                    installationNames.getValue(it)
                 }, {
                     installed =
                         it
                     change()
                 })
-                val allSources = listOf(CatalogueSource("", "Toutes les sources")) + sources
-                ChoiceRow("Source", allSources, allSources.firstOrNull { it.id == source } ?: allSources.first(), { it.name }, {
-                    source = it.id
-                    change()
-                })
-                ChoiceRow("Trier par", listOf("recent", "title"), sort, { if (it == "title") "Titre" else "Derniers ajouts" }, {
+                val allSources = listOf(CatalogueSource("", allSourcesLabel)) + sources
+                ChoiceRow(
+                    stringResource(Res.string.catalogue_source),
+                    allSources,
+                    allSources.firstOrNull {
+                        it.id == source
+                    } ?: allSources.first(),
+                    { it.name },
+                    {
+                        source = it.id
+                        change()
+                    },
+                )
+                ChoiceRow(stringResource(Res.string.catalogue_sort_by), listOf("recent", "title"), sort, { sortNames.getValue(it) }, {
                     sort = it
                     change()
                 })
@@ -333,12 +362,12 @@ fun CatalogueScreen(controller: UiController) {
             OutlinedTextField(genre, {
                 genre = it
                 change()
-            }, label = { Text("Genre") }, singleLine = true)
+            }, label = { Text(stringResource(Res.string.catalogue_genre)) }, singleLine = true)
             OutlinedTextField(year, {
                 year = it.filter(Char::isDigit).take(4)
                 change()
-            }, label = { Text("Année") }, singleLine = true)
-            GlassButton("Réinitialiser", {
+            }, label = { Text(stringResource(Res.string.catalogue_year)) }, singleLine = true)
+            GlassButton(stringResource(Res.string.catalogue_reset), {
                 console = ""
                 language = ""
                 installed = null
@@ -348,7 +377,7 @@ fun CatalogueScreen(controller: UiController) {
                 sort = "recent"
                 page = 1
             })
-            GlassButton("Fermer", { filters = false })
+            GlassButton(stringResource(Res.string.catalogue_close), { filters = false })
         }
     }
 }

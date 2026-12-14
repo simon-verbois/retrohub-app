@@ -33,7 +33,7 @@ import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.sync.SaveSync
 import kotlin.time.Instant
 
-/** Une fiche telle que l’interface l’affiche : le catalogue du serveur et l’état sur l’appareil. */
+/** A game as the interface shows it: the server catalogue entry and its state on the device. */
 data class Game(val remote: LibraryGame, val local: LocalRomEntity?, val localPlayed: Instant? = null) {
     val id: String get() = remote.id
     val playGameId: String get() = remote.playGameId
@@ -42,7 +42,7 @@ data class Game(val remote: LibraryGame, val local: LocalRomEntity?, val localPl
     val spec: ConsoleSpec? get() = Consoles[remote.console]
     val supported: Boolean get() = spec != null
 
-    /** La ROM est sur l’appareil, dans la version que connaît le serveur (ou la seule connue). */
+    /** The ROM is on the device, in the version the server knows (or the only one known). */
     val downloaded: Boolean get() = local != null
     val updateAvailable: Boolean get() = local != null && remote.rom != null && remote.rom.sha256 != local.sha256
     val downloadable: Boolean get() = remote.rom != null && supported
@@ -80,8 +80,8 @@ class LibraryRepository(
     suspend fun saveEpoch(): String = kv.string(EPOCH) ?: "initial"
 
     /**
-     * Relit le catalogue (ETag : un 304 ne coûte presque rien). Un save_epoch différent de celui
-     * connu signale une restauration du serveur : les sauvegardes locales sont réconciliées.
+     * Reads the catalogue again (ETag: a 304 costs almost nothing). A save_epoch different from the
+     * known one signals a server restore: the local saves are reconciled.
      */
     suspend fun refresh(): Boolean = withContext(Dispatchers.IO) {
         refreshLock.withLock {
@@ -118,7 +118,7 @@ class LibraryRepository(
         )
     }
 
-    /** Oublie l’ETag : la prochaine lecture renverra tout le catalogue. */
+    /** Forgets the ETag: the next read returns the whole catalogue. */
     suspend fun invalidate() = kv.putString(ETAG, null)
 
     suspend fun find(id: String): Game? {
@@ -128,7 +128,7 @@ class LibraryRepository(
     }
 
     suspend fun setFavorite(game: Game, favorite: Boolean) {
-        // Affichage immédiat, puis confirmation par le serveur.
+        // Shown immediately, then confirmed by the server.
         val entity = db.games().find(game.id)
         if (entity != null) {
             val updated = game.remote.copy(favorite = favorite)
@@ -163,7 +163,7 @@ class LibraryRepository(
         return cached ?: emptyList()
     }
 
-    /** Un autre compte s’est connecté : la bibliothèque locale ne lui appartient pas. */
+    /** Another account signed in: the local library does not belong to it. */
     suspend fun clear() {
         db.games().clear()
         kv.putString(ETAG, null)

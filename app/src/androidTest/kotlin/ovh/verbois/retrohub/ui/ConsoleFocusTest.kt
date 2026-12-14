@@ -30,7 +30,7 @@ import ovh.verbois.retrohub.ui.components.GlassButton
 import ovh.verbois.retrohub.ui.components.PrimaryButton
 import ovh.verbois.retrohub.ui.theme.RetroHubTheme
 
-/** Les éléments de l’interface console se pilotent avec les KeyEvent d’une manette. */
+/** The console interface's elements are driven with a gamepad's KeyEvents. */
 @RunWith(AndroidJUnit4::class)
 class ConsoleFocusTest {
     @get:Rule
@@ -91,7 +91,7 @@ class ConsoleFocusTest {
     @Test
     fun dpadMovesTheFocusAndButtonAClicks() {
         rule.settleOrientation(portrait = false)
-        // Une manette fait sortir Android du mode tactile : les éléments deviennent focalisables.
+        // A gamepad takes Android out of touch mode: elements become focusable.
         InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         var clicked by mutableStateOf("")
         var clicks = 0

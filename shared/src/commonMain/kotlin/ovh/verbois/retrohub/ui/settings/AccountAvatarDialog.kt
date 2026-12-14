@@ -49,11 +49,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.account.Account
 import ovh.verbois.retrohub.api.AccountAvatar
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.AvatarCatalog
 import ovh.verbois.retrohub.api.FEATURE_ACCOUNT_AVATARS
+import ovh.verbois.retrohub.resources.Res
+import ovh.verbois.retrohub.resources.action_cancel
+import ovh.verbois.retrohub.resources.settings_account_photo
+import ovh.verbois.retrohub.resources.settings_avatar_default
+import ovh.verbois.retrohub.resources.settings_avatar_initial
+import ovh.verbois.retrohub.resources.settings_avatar_not_saved
+import ovh.verbois.retrohub.resources.settings_avatar_not_saved_offline
+import ovh.verbois.retrohub.resources.settings_avatar_offline
+import ovh.verbois.retrohub.resources.settings_avatar_unavailable
+import ovh.verbois.retrohub.resources.settings_retry
+import ovh.verbois.retrohub.resources.settings_save
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.ActionButtons
 import ovh.verbois.retrohub.ui.components.AutoFocus
@@ -75,14 +87,18 @@ internal fun AccountAvatarDialog(controller: UiController, account: Account, onD
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var retry by remember { mutableStateOf(0) }
+    val offlineMessage = stringResource(Res.string.settings_avatar_offline)
+    val unavailableMessage = stringResource(Res.string.settings_avatar_unavailable)
+    val notSavedOffline = stringResource(Res.string.settings_avatar_not_saved_offline)
+    val notSaved = stringResource(Res.string.settings_avatar_not_saved)
     LaunchedEffect(retry) {
         error = null
         try {
             catalog = controller.container.api.avatarCatalog()
         } catch (_: ApiException.Offline) {
-            error = "Connectez-vous au serveur pour choisir une photo de profil."
+            error = offlineMessage
         } catch (failure: ApiException) {
-            error = failure.message ?: "Les avatars ne sont pas disponibles. Réessayez."
+            error = failure.message ?: unavailableMessage
         }
     }
     AvatarPicker(owner, catalog, error, saving, onRetry = { retry++ }, onSave = { id ->
@@ -95,9 +111,9 @@ internal fun AccountAvatarDialog(controller: UiController, account: Account, onD
                     controller.container.account.chooseAvatar(id, supported, owner)
                     onDismiss()
                 } catch (_: ApiException.Offline) {
-                    error = "Photo non enregistrée. Reconnectez-vous au serveur puis réessayez."
+                    error = notSavedOffline
                 } catch (failure: ApiException) {
-                    error = failure.message ?: "La photo n’a pas été enregistrée. Réessayez."
+                    error = failure.message ?: notSaved
                 } finally {
                     saving = false
                 }
@@ -139,7 +155,7 @@ fun AvatarPicker(
                 Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.9f).padding(16.dp).controllerDialog(dismiss),
             ) {
                 Column(Modifier.fillMaxSize().background(Palette.Deep).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Photo de profil", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(Res.string.settings_account_photo), style = MaterialTheme.typography.titleLarge)
                     error?.let { MessageBanner(it) }
                     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                         if (catalog == null) {
@@ -151,7 +167,7 @@ fun AvatarPicker(
                                 if (error == null) {
                                     OrbitLoader(color = Palette.Accent)
                                 } else {
-                                    GlassButton("Réessayer", onRetry, Modifier.focusRequester(retryFocus))
+                                    GlassButton(stringResource(Res.string.settings_retry), onRetry, Modifier.focusRequester(retryFocus))
                                 }
                             }
                             if (error != null) AutoFocus(retryFocus)
@@ -195,17 +211,17 @@ fun AvatarPicker(
                     }
                     if (catalog != null) {
                         ActionButtons(
-                            "Enregistrer",
+                            stringResource(Res.string.settings_save),
                             { onSave(chosen) },
                             modifier = Modifier.focusGroup(),
                             parentFocus = requesters[lastFocus] ?: FocusRequester.Default,
                             entryFocus = cancel,
-                            secondary = "Annuler",
+                            secondary = stringResource(Res.string.action_cancel),
                             onSecondary = dismiss,
                             loading = saving,
                         )
                     } else {
-                        GlassButton("Annuler", dismiss, Modifier.focusRequester(cancel))
+                        GlassButton(stringResource(Res.string.action_cancel), dismiss, Modifier.focusRequester(cancel))
                     }
                 }
             }
@@ -223,7 +239,7 @@ private fun AvatarChoice(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val name = avatar?.name ?: if (defaultAvatar != null) "Par défaut" else "Initiale"
+    val name = avatar?.name ?: stringResource(if (defaultAvatar != null) Res.string.settings_avatar_default else Res.string.settings_avatar_initial)
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier.testTag("account-avatar-${avatar?.id ?: "default"}").semantics {

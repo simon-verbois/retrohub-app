@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_sort_recent">Recent</string>
+    <string name="library_sort_title">A → Z</string>
+    <string name="library_sort_console">Console</string>
+    <string name="library_sort_favorites">Favorieten</string>
+    <string name="library_no_favorite">Nog geen favorieten</string>
+    <string name="library_no_game">Geen games</string>
+    <string name="library_remove_message">“%1$s” wordt van deze telefoon verwijderd en maakt %2$s vrij. Je opslagbestanden blijven bewaard, hier en op de server.</string>
+    <string name="library_removed">“%1$s” is van de telefoon verwijderd. Je opslagbestanden blijven bewaard.</string>
+    <string name="library_storage_used">in gebruik</string>
+    <string name="library_storage">Opslag</string>
+    <string name="library_storage_free">%1$s vrij</string>
+    <string name="library_filter_sort">Filteren en sorteren</string>
+    <string name="library_filter_all">Alle</string>
+    <string name="library_generation">Generatie %1$d</string>
+    <string name="library_sort">Sorteren</string>
+</resources>

@@ -12,11 +12,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.getString
 import ovh.verbois.retrohub.AppContainer
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.CatalogueGame
 import ovh.verbois.retrohub.api.CataloguePage
 import ovh.verbois.retrohub.api.CatalogueQuery
+import ovh.verbois.retrohub.resources.*
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -35,7 +37,7 @@ data class CatalogueFilters(
 ) {
     val active: Boolean get() = console.isNotBlank() || language.isNotBlank() || source.isNotBlank() || genre.isNotBlank() || year != null
 
-    fun query(page: Int, preferFrench: Boolean) = CatalogueQuery(search, console, language, installed, source, genre, year, sort, page, preferFrench)
+    fun query(page: Int, preferLanguage: String) = CatalogueQuery(search, console, language, installed, source, genre, year, sort, page, preferLanguage)
 }
 
 /**
@@ -67,7 +69,7 @@ object CataloguePrefetch {
 
     /** Fetches the first page of [filters] in the background; a failure is simply not kept. */
     suspend fun warm(container: AppContainer, filters: CatalogueFilters) {
-        val query = filters.query(1, container.settings.settings.value.preferFrench)
+        val query = filters.query(1, container.settings.settings.value.preferredVersionLanguage())
         if (take(query) != null) return
         try {
             put(query, container.api.catalogue(query))
@@ -122,7 +124,7 @@ class CatalogueFeed {
         error = null
         try {
             for (next in page + 1..number) {
-                val query = filters.query(next, container.settings.settings.value.preferFrench)
+                val query = filters.query(next, container.settings.settings.value.preferredVersionLanguage())
                 val result = CataloguePrefetch.take(query) ?: container.api.catalogue(query).also { CataloguePrefetch.put(query, it) }
                 val known = items.mapTo(HashSet()) { it.id }
                 items.addAll(result.items.filter { it.id !in known })
@@ -131,7 +133,7 @@ class CatalogueFeed {
             }
             loaded = true
         } catch (failure: ApiException) {
-            error = failure.message ?: "Le catalogue est indisponible. Réessayez."
+            error = failure.message ?: getString(Res.string.catalogue_unavailable)
             // What came before the failure stays on screen.
             if (items.isNotEmpty()) loaded = true
         } finally {

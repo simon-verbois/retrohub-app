@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_column_catalogue">Catalogue</string>
+    <string name="home_column_recent">Récents</string>
+    <string name="home_column_favorites">Favoris</string>
+    <string name="home_favorite">Favori</string>
+    <string name="home_action_unsupported">Pas encore jouable ici</string>
+    <string name="home_action_downloading">Téléchargement %1$d %</string>
+    <string name="home_action_resume">Reprendre</string>
+    <string name="home_action_play">Jouer</string>
+    <string name="home_action_download">Télécharger · %1$s</string>
+    <string name="home_action_not_on_server">Pas encore sur le serveur</string>
+    <string name="home_download_connection_lost">Connexion perdue. Le téléchargement reprendra là où il s’est arrêté.</string>
+    <string name="home_download_failed">Téléchargement impossible. Réessayez.</string>
+    <string name="home_download_not_on_server">Ce jeu n’est pas encore installé sur le serveur.</string>
+    <string name="home_download_no_space">Pas assez d’espace libre (%1$s nécessaires). Supprimez un jeu téléchargé.</string>
+    <string name="home_download_corrupted">Le téléchargement est arrivé abîmé. Réessayez.</string>
+    <string name="home_download_rom_changed">Une nouvelle version du jeu est disponible sur le serveur.</string>
+    <string name="home_menu_game_page">Fiche du jeu</string>
+    <string name="home_menu_new_game">Nouvelle partie</string>
+    <string name="home_menu_remove_favorite">Retirer des favoris</string>
+    <string name="home_menu_add_favorite">Ajouter aux favoris</string>
+    <string name="home_menu_mods">Mods</string>
+    <string name="home_menu_retry_download">Réessayer le téléchargement</string>
+    <string name="home_menu_cancel_download">Annuler le téléchargement</string>
+    <string name="home_menu_remove_from_phone">Supprimer du téléphone</string>
+    <string name="home_menu_remove_title">Supprimer du téléphone ?</string>
+    <string name="home_menu_remove_message">« %1$s » sera retiré de cet appareil. Vos sauvegardes sont conservées.</string>
+    <string name="home_menu_remove_confirm">Supprimer</string>
+    <string name="home_launching">Lancement…</string>
+    <plurals name="home_games_count">
+        <item quantity="one">%1$d jeu</item>
+        <item quantity="other">%1$d jeux</item>
+    </plurals>
+</resources>

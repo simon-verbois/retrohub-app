@@ -42,6 +42,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.stringResource
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
 import ovh.verbois.retrohub.ui.components.PixelChip
 import ovh.verbois.retrohub.ui.components.PixelControl
@@ -50,15 +52,25 @@ import ovh.verbois.retrohub.ui.theme.Palette
 import ovh.verbois.retrohub.ui.theme.pixelSp
 
 /** Controller buttons shown in the hint bar (Xbox layout, the most common on Android). */
-enum class Pad(val glyph: String, val spoken: String) {
-    A("A", "A"),
-    B("B", "B"),
-    X("X", "X"),
-    Y("Y", "Y"),
-    LB_RB("LB RB", "LB et RB"),
-    START("", "Start"),
-    GUIDE("", "Guide"),
-    DPAD("", "Croix directionnelle"),
+enum class Pad(val glyph: String) {
+    A("A"),
+    B("B"),
+    X("X"),
+    Y("Y"),
+    LB_RB("LB RB"),
+    START(""),
+    GUIDE(""),
+    DPAD(""),
+}
+
+/** How a screen reader names the button, in the current language. */
+@Composable
+fun Pad.spoken(): String = when (this) {
+    Pad.LB_RB -> stringResource(Res.string.console_pad_lb_rb)
+    Pad.START -> "Start"
+    Pad.GUIDE -> "Guide"
+    Pad.DPAD -> stringResource(Res.string.console_pad_dpad)
+    else -> glyph
 }
 
 /** One action of the current screen; [action] makes it reachable by touch too. */
@@ -142,12 +154,13 @@ fun HintBar(hints: List<Hint>, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         hints.forEach { hint ->
+            val spoken = stringResource(Res.string.console_hint_spoken, hint.pad.spoken(), hint.label)
             Row(
                 Modifier.clip(PixelControl).background(Palette.Ink.copy(alpha = 0.6f))
                     // Touch only: the controller does the same with the button itself, so a hint never takes the focus.
                     .focusProperties { canFocus = false }
                     .then(if (hint.action != null) Modifier.clickable(role = Role.Button) { hint.action.invoke() } else Modifier)
-                    .semantics(mergeDescendants = true) { contentDescription = "${hint.pad.spoken} : ${hint.label}" }
+                    .semantics(mergeDescendants = true) { contentDescription = spoken }
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp),

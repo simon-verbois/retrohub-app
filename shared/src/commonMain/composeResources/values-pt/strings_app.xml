@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_download_waiting_wifi">Download aguardando o Wi-Fi. Para baixar com dados móveis: Configurações → Downloads e armazenamento.</string>
+    <string name="app_conflict_title">Um save aguarda sua escolha</string>
+    <string name="app_conflict_text">Ele avançou neste celular e em outro lugar. Toque nesta notificação para escolher a versão que deseja manter.</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="api_unauthorized_link">Link this device to your account.</string>
+    <string name="api_unauthorized_expired">This device is no longer connected. Link it to your account again.</string>
+    <string name="api_choose_server">Choose your RetroHub server first.</string>
+    <string name="api_maintenance">The server is under maintenance. Syncing will resume on its own.</string>
+    <string name="api_offline">Server unreachable. Check your connection; your games stay playable offline.</string>
+    <string name="api_report_unconfirmed">The server did not confirm the report. Try again or use Share.</string>
+    <string name="api_no_server_here">No RetroHub server at this address.</string>
+    <string name="api_incompatible_server">This RetroHub server (%1$s) is not compatible with this version of the app. Update the app or the server.</string>
+    <string name="api_no_live_updates">The server does not offer instant updates.</string>
+    <string name="api_unexpected_response">Unexpected response from the server. Update the app.</string>
+    <string name="api_unexpected_response_short">Unexpected response from the server.</string>
+    <string name="api_request_refused">Request refused by the server. Update the app.</string>
+    <string name="api_not_found">Not found on the server.</string>
+    <string name="api_save_too_large">Save too large for the server. It stays on this device.</string>
+    <string name="api_too_many_attempts">Too many attempts. Try again in a minute.</string>
+    <string name="api_server_problem">The server is having a problem. Try again later.</string>
+    <string name="api_refused_status">The server refused the request (%1$d).</string>
+</resources>

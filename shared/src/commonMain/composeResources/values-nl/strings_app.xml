@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_download_waiting_wifi">Download wacht op wifi. Om via mobiele data te downloaden: Instellingen → Downloads en opslag.</string>
+    <string name="app_conflict_title">Een save wacht op je keuze</string>
+    <string name="app_conflict_text">Hij is op deze telefoon en elders verder gegaan. Tik op deze melding om de versie te kiezen die je wilt bewaren.</string>
+</resources>

@@ -11,6 +11,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,7 +55,7 @@ class DsLifecycleTest {
                 for (ds in listOf(DsLayout.STACKED, DsLayout.SIDE_BY_SIDE)) {
                     openPauseMenu()
                     click("Image et écrans")
-                    click(ds.label)
+                    click(runBlocking { getString(ds.label) })
                     waitForMenuClosed()
                     for (rotation in GameRotation.entries) {
                         openPauseMenu()

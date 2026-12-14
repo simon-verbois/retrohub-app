@@ -2,19 +2,22 @@ package ovh.verbois.retrohub.game
 
 import okio.FileSystem
 import okio.Path
+import org.jetbrains.compose.resources.getString
 import ovh.verbois.retrohub.api.RetroHubApi
 import ovh.verbois.retrohub.api.SystemResource
 import ovh.verbois.retrohub.api.copy
 import ovh.verbois.retrohub.core.sha256
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.sync.extractValidated
+
+/** A problem the player can act on, with its message ready to display (missing resources, unusable disc). */
+class SystemResourceProblem(message: String) : IllegalArgumentException(message)
 
 /** Authenticated, checksum-verified private resources installed before the core starts. */
 class SystemResources(private val api: RetroHubApi, private val fs: FileSystem) {
     suspend fun install(console: String, resources: List<SystemResource>, root: Path, online: Boolean) {
         val required = if (console == "ps2") setOf("bios", "resources") else emptySet()
-        require(resources.map { it.kind }.containsAll(required)) {
-            "Importez le BIOS et les ressources PS2 dans les réglages de votre serveur, puis synchronisez la bibliothèque."
-        }
+        if (!resources.map { it.kind }.containsAll(required)) throw SystemResourceProblem(getString(Res.string.launch_ps2_resources_missing))
         for (resource in resources) {
             require(resource.size in 1..MAX && resource.files.isNotEmpty())
             require(resource.files.sumOf { it.size } <= MAX && resource.files.all { it.size in 1..MAX })
@@ -25,7 +28,7 @@ class SystemResources(private val api: RetroHubApi, private val fs: FileSystem) 
                 fs.exists(file) && fs.metadata(file).size == entry.size && fs.sha256(file).equals(entry.sha256, true)
             }
             if (installed) continue
-            require(online) { "Connectez-vous pour installer les fichiers de cette console." }
+            if (!online) throw SystemResourceProblem(getString(Res.string.launch_resources_need_connection))
             val staging = root / ".resource-import"
             if (fs.exists(staging)) fs.deleteRecursively(staging)
             fs.createDirectories(staging)

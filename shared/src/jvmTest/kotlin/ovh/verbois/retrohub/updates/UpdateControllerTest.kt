@@ -34,7 +34,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Offre au lancement (une fois par version, réglage respecté), vérification silencieuse et lancement de l’installateur. */
+/** Offer at launch (once per version, setting respected), silent check and installer launch. */
 class UpdateControllerTest {
     private val t = TestApi()
     private val fs = FakeFileSystem()

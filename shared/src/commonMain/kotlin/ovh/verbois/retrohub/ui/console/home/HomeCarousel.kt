@@ -51,10 +51,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.core.formatPlayTime
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.library.DownloadState
 import ovh.verbois.retrohub.library.Game
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.Badge
 import ovh.verbois.retrohub.ui.components.EmptyCartridge
@@ -117,7 +119,12 @@ internal fun HomeColumnContent(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 EmptyCartridge()
-                Text("Aucune partie récente", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    stringResource(Res.string.console_home_no_recent),
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         } else {
             for (index in geometry.visibleIndices(scene.selectedIndex, column.games.size)) {
@@ -220,7 +227,12 @@ private fun GamePanel(controller: UiController, game: Game, index: Int, count: I
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Badge(Consoles[game.console]?.shortName ?: game.console, Palette.NeonCyan)
             if (game.favorite) {
-                Icon(Lucide.HeartFilled, "Favori", Modifier.size(16.dp).testTag("home-favorite-${game.id}"), tint = Palette.Text)
+                Icon(
+                    Lucide.HeartFilled,
+                    stringResource(Res.string.home_favorite),
+                    Modifier.size(16.dp).testTag("home-favorite-${game.id}"),
+                    tint = Palette.Text,
+                )
             }
         }
         Text(game.title, style = MaterialTheme.typography.titleLarge, maxLines = 4, overflow = TextOverflow.Ellipsis)
@@ -237,9 +249,12 @@ private fun GamePanel(controller: UiController, game: Game, index: Int, count: I
             },
         )
         Column(Modifier.testTag("console-game-info"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            InfoRow("ANNÉE", game.remote.year?.toString())
-            InfoRow("TEMPS DE JEU", game.remote.playedSeconds.takeIf { it > 0 }?.let { formatPlayTime(it) })
-            InfoRow("JEU", "${index + 1} / $count")
+            InfoRow(stringResource(Res.string.console_info_year).uppercase(), game.remote.year?.toString())
+            InfoRow(
+                stringResource(Res.string.console_info_playtime).uppercase(),
+                game.remote.playedSeconds.takeIf { it > 0 }?.let { formatPlayTime(it) },
+            )
+            InfoRow(stringResource(Res.string.console_info_game).uppercase(), "${index + 1} / $count")
         }
     }
     val download = downloadState(controller, game)
@@ -249,7 +264,7 @@ private fun GamePanel(controller: UiController, game: Game, index: Int, count: I
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(10.dp).background(Palette.NeonCyan))
             Text(
-                if (controller.launching == game.id) "Lancement…" else action.label,
+                if (controller.launching == game.id) stringResource(Res.string.home_launching) else action.label,
                 style = MaterialTheme.typography.labelMedium,
                 color = Palette.Text,
                 maxLines = 2,

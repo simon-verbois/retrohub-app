@@ -68,7 +68,7 @@ private fun ConsoleStyleButton(
 ) {
     FocusFill(
         if (loading) null else onClick,
-        // An icon-only button keeps its spoken name (« Retour », « Fermer »).
+        // An icon-only button keeps its spoken name ("Back", "Close").
         modifier.heightIn(min = minHeight).then(if (text == null && label != null) Modifier.semantics { contentDescription = label } else Modifier),
         shape = shape,
         rest = when {
@@ -114,7 +114,7 @@ private fun ConsoleStyleButton(
     }
 }
 
-/** Le gros bouton d’action (Jouer, Reprendre, Continuer), couleur d’accent. */
+/** The big action button (Play, Resume, Continue), in the accent color. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -132,9 +132,9 @@ fun PrimaryButton(
     }
     val compact = LocalOverlayControls.current
     val shape = if (compact) OverlayControlShape else Pill
-    // La progression est dessinée derrière le texte : la taille du bouton ne dépend que du libellé.
+    // The progress is drawn behind the text: the button size only depends on the label.
     val fraction = progress?.let { animateFloatAsState(it.coerceIn(0f, 1f), tween(450), label = "progress").value }
-    // L’animation ne tourne que pendant un téléchargement.
+    // The animation only runs during a download.
     var stripes = 0f
     var glow = 0f
     if (fraction != null) {
@@ -179,7 +179,7 @@ fun PrimaryButton(
     }
 }
 
-/** Partie déjà téléchargée : rayures qui défilent et bord lumineux qui respire. */
+/** The part already downloaded: scrolling stripes and a glowing edge that breathes. */
 private fun DrawScope.drawProgress(fraction: Float, phase: Float, glow: Float) {
     val filled = size.width * fraction
     if (filled <= 0f) return
@@ -208,7 +208,7 @@ private fun DrawScope.drawProgress(fraction: Float, phase: Float, glow: Float) {
     )
 }
 
-/** Bouton secondaire en verre, pour les actions à côté de l’action principale. */
+/** Secondary glass button, for the actions next to the main action. */
 @Composable
 fun GlassButton(
     text: String,
@@ -253,7 +253,7 @@ fun GlassButton(
     }
 }
 
-/** Bouton rond à icône (fiche, favori, recherche) ; [label] sert aux lecteurs d’écran et aux tests. */
+/** Round icon button (game page, favorite, search); [label] serves screen readers and tests. */
 @Composable
 fun RoundButton(
     icon: ImageVector,
@@ -303,7 +303,7 @@ fun RoundButton(
     }
 }
 
-/** Pastille de filtre (consoles, tri), avec un point de couleur facultatif. */
+/** Filter chip (consoles, sort), with an optional colored dot. */
 @Composable
 fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, dot: Color? = null) {
     if (LocalConsoleStyle.current) {

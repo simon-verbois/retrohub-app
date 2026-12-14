@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Sauvegardes GameCube au format gci_zip : seuls les fichiers du jeu sont échangés. */
+/** GameCube saves in the gci_zip format: only the game's files are exchanged. */
 class GameCubeSavesTest {
     private val fs = FakeFileSystem()
     private val user = "/core/User".toPath()

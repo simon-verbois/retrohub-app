@@ -41,8 +41,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.game.GameSession
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.components.LocalReducedMotion
 import ovh.verbois.retrohub.ui.console.kit.BandMenu
 import ovh.verbois.retrohub.ui.console.kit.BandScrim
@@ -53,18 +56,23 @@ import ovh.verbois.retrohub.ui.play.PauseMenuModel
 import ovh.verbois.retrohub.ui.theme.Palette
 
 /** What the icons of the landscape pause band do, left to right. */
-private enum class PauseItem(val label: String, val icon: ImageVector, val page: MenuPage? = null) {
-    RESUME("Reprendre", Lucide.Play),
-    SAVE("Sauvegarder la partie", Lucide.Save, MenuPage.SAVE),
-    LOAD("Charger une partie", Lucide.FolderOpen, MenuPage.LOAD),
-    FAST_FORWARD("Avance rapide", Lucide.FastForward),
-    CONTROLS("Touches de la console", Lucide.Gamepad2, MenuPage.CONTROLS),
-    SCREENS("Image et écrans", Lucide.Monitor, MenuPage.SCREENS),
-    MOVE_CONTROLS("Déplacer les commandes", Lucide.Move),
-    CHEATS("Codes de triche", Lucide.Sparkles, MenuPage.CHEATS),
-    RESTART("Redémarrer le jeu", Lucide.RotateCcw),
-    REPORT("Signaler un problème", Lucide.Share2),
-    QUIT("Quitter", Lucide.LogOut),
+private enum class PauseItem(private val labelRes: StringResource, val icon: ImageVector, val page: MenuPage? = null) {
+    RESUME(Res.string.console_pause_resume, Lucide.Play),
+    SAVE(Res.string.console_pause_save, Lucide.Save, MenuPage.SAVE),
+    LOAD(Res.string.console_pause_load, Lucide.FolderOpen, MenuPage.LOAD),
+    FAST_FORWARD(Res.string.console_pause_fast_forward, Lucide.FastForward),
+    CONTROLS(Res.string.console_pause_controls, Lucide.Gamepad2, MenuPage.CONTROLS),
+    SCREENS(Res.string.console_pause_screens, Lucide.Monitor, MenuPage.SCREENS),
+    MOVE_CONTROLS(Res.string.console_pause_move_controls, Lucide.Move),
+    CHEATS(Res.string.console_pause_cheats, Lucide.Sparkles, MenuPage.CHEATS),
+    RESTART(Res.string.console_pause_restart, Lucide.RotateCcw),
+    REPORT(Res.string.console_pause_report, Lucide.Share2),
+    QUIT(Res.string.console_pause_quit, Lucide.LogOut),
+    ;
+
+    /** The label in the current language. */
+    val label: String
+        @Composable get() = stringResource(labelRes)
 }
 
 /**
@@ -114,8 +122,9 @@ private fun PauseBand(model: PauseMenuModel) {
                 }
             },
             icon = { item, modifier ->
+                val itemLabel = item.label
                 RoundIcon(
-                    item.label,
+                    itemLabel,
                     {
                         last = item.ordinal
                         when (item) {
@@ -128,7 +137,7 @@ private fun PauseBand(model: PauseMenuModel) {
                             else -> item.page?.let(onPage)
                         }
                     },
-                    modifier.testTag("pause-${item.name.lowercase()}").semantics { contentDescription = item.label },
+                    modifier.testTag("pause-${item.name.lowercase()}").semantics { contentDescription = itemLabel },
                     size = 46.dp,
                     labelAbove = true,
                     highlighted = item == shown || (item == PauseItem.FAST_FORWARD && fastForward),

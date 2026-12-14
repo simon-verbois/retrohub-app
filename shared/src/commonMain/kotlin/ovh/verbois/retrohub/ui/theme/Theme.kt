@@ -130,8 +130,8 @@ val DarkSky =
     )
 
 /**
- * Jetons de couleur de l’interface. Ils suivent le thème courant (clair ou sombre) : les lire
- * dans une composition suffit pour que l’écran se redessine quand le thème change.
+ * Color tokens of the interface. They follow the current theme (light or dark): reading them
+ * in a composition is enough for the screen to be redrawn when the theme changes.
  */
 object Palette {
     var scheme by mutableStateOf(LightSky)
@@ -173,7 +173,7 @@ object Palette {
     val SparkShade get() = scheme.sparkShade
     val Wave get() = scheme.wave
 
-    // Boutons des manettes : couleurs fixes, lisibles sur les deux ciels.
+    // Controller buttons: fixed colors, readable on both skies.
     val PadA = Color(0xFF3FB27F)
     val PadB = Color(0xFFE0565B)
     val PadX = Color(0xFF5B8DEF)
@@ -194,7 +194,7 @@ fun RetroHubTheme(
         }
     val scheme = if (dark) DarkSky else LightSky
     if (Palette.scheme != scheme) Palette.scheme = scheme
-    // Departure Mono partout, sur la grille de 11 pixels : une seule graisse, sans gras ni italique simulés.
+    // Departure Mono everywhere, on the 11 pixel grid: a single weight, no synthesized bold or italic.
     val density = androidx.compose.ui.platform.LocalDensity.current
     val base = TextStyle(fontFamily = pixelFontFamily(), color = scheme.text, fontSynthesis = NoSynthesis)
     val typography =
@@ -236,5 +236,5 @@ fun RetroHubTheme(
     }
 }
 
-/** Couleur d’accent d’une console, reprise du web. */
+/** Accent color of a console, taken from the web. */
 fun consoleColor(console: String): Color = ovh.verbois.retrohub.emulation.Consoles[console]?.color?.let { Color(it) } ?: Palette.Select

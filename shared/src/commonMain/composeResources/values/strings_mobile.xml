@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mobile_account_menu">Account and menu · %1$s</string>
+    <string name="mobile_change_section">Change section</string>
+    <string name="mobile_hint_select">Select</string>
+    <string name="mobile_hint_sections">Sections</string>
+    <string name="mobile_hint_profile">Profile</string>
+    <string name="mobile_profile_playtime">Play time</string>
+    <string name="mobile_profile_total">Total</string>
+    <string name="mobile_profile_no_game">No game played</string>
+    <string name="mobile_profile_games_played">Games played</string>
+    <string name="mobile_profile_saves">Saves</string>
+    <plurals name="mobile_profile_conflicts">
+        <item quantity="one">A save to choose</item>
+        <item quantity="other">%1$d saves to choose</item>
+    </plurals>
+    <string name="mobile_profile_pending">Waiting to be sent</string>
+    <string name="mobile_profile_account">Account</string>
+    <string name="mobile_profile_my_account">My account</string>
+    <string name="mobile_profile_storage">Storage</string>
+    <string name="mobile_download_running">Download in progress</string>
+</resources>

@@ -19,6 +19,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import okio.Buffer
 import okio.Source
 import okio.Timeout
+import ovh.verbois.retrohub.R
 import ovh.verbois.retrohub.emulation.ByteArraySnapshot
 import ovh.verbois.retrohub.emulation.CoreVariable
 import ovh.verbois.retrohub.emulation.EmulatorEngine
@@ -32,7 +33,7 @@ import java.nio.ByteBuffer
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Le moteur LibretroDroid derrière l’interface partagée [EmulatorEngine]. */
+/** The LibretroDroid engine behind the shared [EmulatorEngine] interface. */
 class LibretroEngine(
     private val view: GLRetroView,
     private val corePath: String,
@@ -63,15 +64,10 @@ class LibretroEngine(
                 onFatalError(code)
                 errorFlow.emit(
                     when (code) {
-                        GLRetroView.ERROR_LOAD_LIBRARY -> "L’émulateur de cette console ne se charge pas sur ce téléphone."
-
-                        GLRetroView.ERROR_LOAD_GAME ->
-                            "Ce jeu ne démarre pas : son fichier est peut-être abîmé. " +
-                                "Supprimez-le du téléphone puis téléchargez-le de nouveau."
-
-                        GLRetroView.ERROR_GL_NOT_COMPATIBLE -> "Ce téléphone n’a pas l’accélération graphique nécessaire pour cette console."
-
-                        else -> "L’émulateur s’est arrêté. Votre dernière sauvegarde automatique est conservée."
+                        GLRetroView.ERROR_LOAD_LIBRARY -> view.context.getString(R.string.app_engine_load_library)
+                        GLRetroView.ERROR_LOAD_GAME -> view.context.getString(R.string.app_engine_load_game)
+                        GLRetroView.ERROR_GL_NOT_COMPATIBLE -> view.context.getString(R.string.app_engine_gl)
+                        else -> view.context.getString(R.string.app_engine_stopped)
                     },
                 )
             }
@@ -193,7 +189,7 @@ class LibretroEngine(
             if (NativeDisplay.configure(corePath, rotation.degrees, aspect)) {
                 LibretroDroid.refreshAspectRatio()
             } else {
-                errorFlow.tryEmit("L’image n’a pas pu être tournée. Réessayez depuis le menu du jeu.")
+                errorFlow.tryEmit(view.context.getString(R.string.app_engine_rotate_failed))
             }
         }
     }

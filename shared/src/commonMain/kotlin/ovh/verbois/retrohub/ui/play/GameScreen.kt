@@ -81,6 +81,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.core.formatDate
 import ovh.verbois.retrohub.core.parseInstant
 import ovh.verbois.retrohub.emulation.ConsoleSettings
@@ -99,6 +101,7 @@ import ovh.verbois.retrohub.game.Cheat
 import ovh.verbois.retrohub.game.GameSession
 import ovh.verbois.retrohub.game.InputRouter
 import ovh.verbois.retrohub.game.SlotInfo
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.sync.SyncStatus
 import ovh.verbois.retrohub.ui.components.ChoiceRow
 import ovh.verbois.retrohub.ui.components.ConfirmDialog
@@ -111,13 +114,18 @@ import ovh.verbois.retrohub.ui.components.pixelFrame
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
-enum class MenuPage(val title: String) {
-    MAIN(""),
-    SAVE("Sauvegarder la partie"),
-    LOAD("Charger une partie"),
-    SCREENS("Image et écrans"),
-    CONTROLS("Touches de la console"),
-    CHEATS("Codes de triche"),
+enum class MenuPage(private val titleRes: StringResource?) {
+    MAIN(null),
+    SAVE(Res.string.play_menu_save),
+    LOAD(Res.string.play_menu_load),
+    SCREENS(Res.string.play_menu_screens),
+    CONTROLS(Res.string.play_menu_controls),
+    CHEATS(Res.string.play_menu_cheats),
+    ;
+
+    /** The page's title in the interface language (empty for the main page). */
+    val title: String
+        @Composable get() = titleRes?.let { stringResource(it) }.orEmpty()
 }
 
 /**
@@ -138,8 +146,8 @@ class PauseMenuModel(
 )
 
 /**
- * L’écran de jeu partagé : image du cœur placée selon l’orientation, commandes tactiles de la
- * console (masquées avec une manette), menu pause (états, avance rapide, écrans DS, quitter).
+ * The shared game screen: the core's image placed according to the orientation, the console's touch
+ * controls (hidden with a gamepad) and the pause menu (states, fast forward, DS screens, quit).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -157,7 +165,7 @@ fun GameScreen(
     haptic: () -> Unit,
     onQuit: () -> Unit,
     onReport: (() -> Unit)? = null,
-    /** Enregistre un changement des réglages de la console (options avancées, commandes tactiles). */
+    /** Records a change to the console settings (advanced options, touch controls). */
     onConsoleSettings: ((ConsoleSettings) -> ConsoleSettings) -> Unit = {},
     onCheats: (List<Cheat>) -> Unit = {},
     onRumble: (Float) -> Unit = {},
@@ -202,7 +210,7 @@ fun GameScreen(
     LaunchedEffect(ui.paused, page) { onInspectControls(ui.paused && page == MenuPage.CONTROLS) }
     LaunchedEffect(ui.paused, gamepad) { router.releaseAll() }
     if (plan.rumble) LaunchedEffect(Unit) { engine.rumble.collect { if (it > 0.05f) onRumble(it) } }
-    // Le compteur d’images change 60 fois par seconde : il n’est jamais lu comme état de l’écran.
+    // The frame counter changes 60 times a second: it is never read as screen state.
     LaunchedEffect(Unit) {
         engine.frames.first { it > 0 }
         session.onFirstFrame()
@@ -337,7 +345,7 @@ fun GameScreen(
         }
         surface()
         if (showTouch || editing) {
-            // Cadre de console portable autour de l’image : les commandes ne recouvrent pas le jeu.
+            // Handheld console frame around the image: the controls do not cover the game.
             val game = layout.game
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 val frame = androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Palette.SkyLow, Palette.Deep.copy(alpha = 1f)))
@@ -466,14 +474,14 @@ fun GameScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(plan.title, style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        ui.startupError ?: "Démarrage de ${spec.name}…",
+                        ui.startupError ?: stringResource(Res.string.play_starting, spec.name),
                         Modifier.padding(horizontal = 24.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Palette.TextDim,
                     )
                     if (ui.startupError != null) {
-                        onReport?.let { GlassButton("Signaler un problème", it, icon = Lucide.Share2) }
-                        GlassButton("Retour", onQuit, icon = Lucide.ArrowLeft)
+                        onReport?.let { GlassButton(stringResource(Res.string.play_report_problem), it, icon = Lucide.Share2) }
+                        GlassButton(stringResource(Res.string.action_back), onQuit, icon = Lucide.ArrowLeft)
                     }
                 }
             }
@@ -532,9 +540,9 @@ fun GameScreen(
                 if (ui.failed) GameFailurePanel(ui.message, onQuit, onReport)
                 overwrite?.takeIf { !ui.failed }?.let { slot ->
                     ConfirmDialog(
-                        "Remplacer l’emplacement $slot ?",
-                        "La partie de cet emplacement sera remplacée.",
-                        "Remplacer",
+                        stringResource(Res.string.play_replace_slot_title, slot),
+                        stringResource(Res.string.play_replace_slot_body),
+                        stringResource(Res.string.play_replace),
                         onConfirm = {
                             overwrite = null
                             scope.launch { if (session.saveState(slot)) session.resume() }
@@ -544,9 +552,9 @@ fun GameScreen(
                 }
                 if (confirmQuit && !ui.failed) {
                     ConfirmDialog(
-                        "Quitter la partie ?",
-                        if (ui.failed) "Votre dernière sauvegarde valide est conservée." else "Votre partie est sauvegardée automatiquement.",
-                        "Quitter",
+                        stringResource(Res.string.play_quit_title),
+                        stringResource(if (ui.failed) Res.string.play_failed_default else Res.string.play_quit_body),
+                        stringResource(Res.string.play_quit),
                         onConfirm = {
                             confirmQuit = false
                             scope.launch {
@@ -559,9 +567,9 @@ fun GameScreen(
                 }
                 if (confirmReset && !ui.failed) {
                     ConfirmDialog(
-                        "Redémarrer le jeu ?",
-                        "Pensez à sauvegarder avant.",
-                        "Redémarrer",
+                        stringResource(Res.string.play_restart_title),
+                        stringResource(Res.string.play_restart_body),
+                        stringResource(Res.string.play_restart),
                         onConfirm = {
                             confirmReset = false
                             scope.launch { session.reset() }
@@ -581,10 +589,10 @@ private fun TouchEditorBar(modifier: Modifier, onReset: () -> Unit, onDone: () -
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Glissez pour déplacer, pincez pour agrandir", style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(Res.string.play_touch_editor_hint), style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassButton("Par défaut", onReset, icon = Lucide.RotateCcw, height = 40.dp)
-            GlassButton("Terminé", onDone, icon = Lucide.Check, height = 40.dp)
+            GlassButton(stringResource(Res.string.play_default), onReset, icon = Lucide.RotateCcw, height = 40.dp)
+            GlassButton(stringResource(Res.string.play_done), onDone, icon = Lucide.Check, height = 40.dp)
         }
     }
 }
@@ -610,13 +618,19 @@ private fun touchScreenAt(spec: ConsoleSpec, layout: DsLayout, swapped: Boolean?
 
 @Composable
 private fun InGameButtons(fastForward: Boolean, onMenu: () -> Unit, onFastForward: () -> Unit) {
+    val dockDescription = stringResource(Res.string.play_game_controls)
     Row(
-        Modifier.height(40.dp).testTag("game-utility-dock").semantics { contentDescription = "Commandes du jeu" }
+        Modifier.height(40.dp).testTag("game-utility-dock").semantics { contentDescription = dockDescription }
             .pixelFrame().background(Palette.Ink.copy(alpha = 0.85f)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DockButton(Lucide.Menu, "Menu du jeu", onMenu)
-        DockButton(Lucide.FastForward, if (fastForward) "Vitesse normale" else "Avance rapide", onFastForward, active = fastForward)
+        DockButton(Lucide.Menu, stringResource(Res.string.play_game_menu), onMenu)
+        DockButton(
+            Lucide.FastForward,
+            stringResource(if (fastForward) Res.string.play_normal_speed else Res.string.play_fast_forward),
+            onFastForward,
+            active = fastForward,
+        )
     }
 }
 
@@ -644,7 +658,7 @@ private fun FpsText(frames: StateFlow<Long>, modifier: Modifier) {
         }
     }
     Text(
-        "$fps i/s",
+        stringResource(Res.string.play_fps, fps),
         modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x99000000)).padding(horizontal = 8.dp, vertical = 4.dp),
         style = MaterialTheme.typography.labelSmall,
         color = Palette.Success,
@@ -753,7 +767,7 @@ private fun PauseCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                RoundButton(Lucide.X, "Fermer le menu", { session.resume() }, size = 48.dp)
+                RoundButton(Lucide.X, stringResource(Res.string.play_close_menu), { session.resume() }, size = 48.dp)
             }
             androidx.compose.material3.HorizontalDivider(color = Palette.Line)
             key(page) {
@@ -810,15 +824,15 @@ private fun PausePageBody(
                 if (page ==
                     MenuPage.SAVE
                 ) {
-                    "Choisissez un emplacement"
+                    stringResource(Res.string.play_choose_slot)
                 } else {
-                    "Choisissez la partie à charger"
+                    stringResource(Res.string.play_choose_load)
                 },
                 style = MaterialTheme.typography.titleMedium,
             )
             val shownSlots = if (page == MenuPage.LOAD) slots.filter { !it.empty } else slots.filter { it.slot > 0 }
             if (shownSlots.isEmpty()) {
-                Text("Aucune partie sauvegardée.", style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+                Text(stringResource(Res.string.play_no_saves), style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 shownSlots.forEach { slot ->
@@ -835,19 +849,20 @@ private fun PausePageBody(
 
         MenuPage.CHEATS -> {
             var adding by remember { mutableStateOf(false) }
-            MenuEntry(Lucide.Plus, "Ajouter un code") { adding = true }
+            MenuEntry(Lucide.Plus, stringResource(Res.string.play_add_code)) { adding = true }
             if (adding) {
+                val codeRequired = stringResource(Res.string.play_code_required)
                 ovh.verbois.retrohub.ui.components.FormDialog(
-                    "Nouveau code",
+                    stringResource(Res.string.play_new_code),
                     null,
                     listOf(
-                        ovh.verbois.retrohub.ui.components.DialogField("Nom (facultatif)"),
-                        ovh.verbois.retrohub.ui.components.DialogField("Code", singleLine = false),
+                        ovh.verbois.retrohub.ui.components.DialogField(stringResource(Res.string.play_code_name)),
+                        ovh.verbois.retrohub.ui.components.DialogField(stringResource(Res.string.play_code), singleLine = false),
                     ),
-                    "Ajouter",
+                    stringResource(Res.string.play_add),
                     onConfirm = { (name, code) ->
                         if (code.isBlank()) {
-                            "Saisissez le code."
+                            codeRequired
                         } else {
                             onCheats(cheats + Cheat(name.trim(), code.trim(), true))
                             adding = false
@@ -860,8 +875,8 @@ private fun PausePageBody(
             cheats.forEachIndexed { index, cheat ->
                 MenuEntry(
                     if (cheat.enabled) Lucide.CircleCheck else Lucide.Circle,
-                    cheat.name.ifBlank { "Code ${index + 1}" },
-                    subtitle = if (cheat.enabled) "Actif" else "Inactif",
+                    cheat.name.ifBlank { stringResource(Res.string.play_code_default_name, index + 1) },
+                    subtitle = stringResource(if (cheat.enabled) Res.string.play_code_on else Res.string.play_code_off),
                 ) {
                     onCheats(cheats.mapIndexed { i, c -> if (i == index) c.copy(enabled = !c.enabled) else c })
                 }
@@ -871,18 +886,19 @@ private fun PausePageBody(
         MenuPage.CONTROLS -> {
             ControllerInspector(session, physicalInput)
             Text(
-                "Les boutons s’allument quand vous les pressez. Bouton Guide : retour.",
+                stringResource(Res.string.play_controls_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = Palette.TextDim,
             )
         }
 
         MenuPage.SCREENS -> {
-            ChoiceRow("Disposition tactile", TouchPreset.entries, touchPreset, {
-                it.label
-            }, onTouchPreset, "Règle la place des boutons à l’écran.")
-            Text("Rotation de l’image", style = MaterialTheme.typography.titleMedium)
-            Text("Tourne l’image de ce jeu.", style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
+            val touchPresetLabels = TouchPreset.entries.associateWith { stringResource(it.label) }
+            ChoiceRow(stringResource(Res.string.play_touch_layout), TouchPreset.entries, touchPreset, {
+                touchPresetLabels.getValue(it)
+            }, onTouchPreset, stringResource(Res.string.play_touch_layout_hint))
+            Text(stringResource(Res.string.play_image_rotation), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.play_image_rotation_hint), style = MaterialTheme.typography.bodySmall, color = Palette.TextDim)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GameRotation.entries.forEach { option ->
                     ovh.verbois.retrohub.ui.components.FilterChip(option.label, option == rotation, { onRotation(option) })
@@ -898,8 +914,8 @@ private fun PausePageBody(
                         } else {
                             Lucide.Columns2
                         },
-                        option.label,
-                        subtitle = option.description,
+                        stringResource(option.label),
+                        subtitle = stringResource(option.description),
                     ) {
                         onDsLayout(option)
                         session.resume()
@@ -938,7 +954,18 @@ private fun ControllerInspector(session: GameSession, physicalInput: ovh.verbois
                     Modifier,
                     "controller-right-stick",
                 )
-                Text(if (session.plan.console == "gamecube") "Stick C" else "Stick droit", style = MaterialTheme.typography.labelSmall)
+                Text(
+                    stringResource(
+                        if (session.plan.console ==
+                            "gamecube"
+                        ) {
+                            Res.string.play_c_stick
+                        } else {
+                            Res.string.play_right_stick
+                        },
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                )
                 if (session.plan.analog) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         listOf(PadKey.L3 to "L3", PadKey.R3 to "R3").forEach { (key, label) ->
@@ -1029,8 +1056,12 @@ private fun MenuEntry(
 
 @Composable
 private fun BackEntry(modifier: Modifier, onClick: () -> Unit) {
-    RoundButton(Lucide.ChevronLeft, "Retour", onClick, modifier, size = 48.dp)
+    RoundButton(Lucide.ChevronLeft, stringResource(Res.string.action_back), onClick, modifier, size = 48.dp)
 }
+
+@Composable
+private fun slotName(slot: SlotInfo): String =
+    if (slot.slot == 0) stringResource(Res.string.play_slot_auto) else stringResource(Res.string.play_slot_n, slot.slot)
 
 @Composable
 private fun SlotCard(slot: SlotInfo, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -1045,9 +1076,9 @@ private fun SlotCard(slot: SlotInfo, enabled: Boolean, modifier: Modifier = Modi
             focusScale = 1.05f,
         ) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(if (slot.slot == 0) "Automatique" else "Emplacement ${slot.slot}", style = MaterialTheme.typography.titleSmall)
+                Text(slotName(slot), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    slot.save?.localPlayedAt?.let { parseInstant(it) }?.let { formatDate(it) } ?: "Vide",
+                    slot.save?.localPlayedAt?.let { parseInstant(it) }?.let { formatDate(it) } ?: stringResource(Res.string.play_slot_empty),
                     style = MaterialTheme.typography.bodySmall,
                     color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.72f),
                 )
@@ -1066,18 +1097,12 @@ private fun SlotCard(slot: SlotInfo, enabled: Boolean, modifier: Modifier = Modi
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            if (slot.slot ==
-                0
-            ) {
-                "Automatique"
-            } else {
-                "Emplacement ${slot.slot}"
-            },
+            slotName(slot),
             style = MaterialTheme.typography.titleSmall,
             color = if (enabled) Palette.Text else Palette.TextFaint,
         )
         Text(
-            slot.save?.localPlayedAt?.let { parseInstant(it) }?.let { formatDate(it) } ?: "Vide",
+            slot.save?.localPlayedAt?.let { parseInstant(it) }?.let { formatDate(it) } ?: stringResource(Res.string.play_slot_empty),
             style = MaterialTheme.typography.bodySmall,
         )
     }
@@ -1088,11 +1113,12 @@ private fun PlayerPictureOptions(engine: EmulatorEngine, console: String, core: 
     val allowed = CoreOptions.playerOptions(core, console)
     if (allowed.isEmpty()) return
     var variables by remember(engine) { mutableStateOf(engine.variables()) }
+    val customOld = stringResource(Res.string.play_option_custom_old)
     variables.forEach { variable ->
         val values = variable.values.filter { it in allowed[variable.key].orEmpty() }
         if (values.size > 1) {
             ChoiceRow(CoreOptionText.pictureLabel(variable.key), values, variable.value, {
-                if (it in values) CoreOptionText.pictureValue(variable.key, it) else "Personnalisé (ancien)"
+                if (it in values) CoreOptionText.pictureValue(variable.key, it) else customOld
             }, { value ->
                 onOption(variable.key, value)
                 variables = variables.map { if (it.key == variable.key) it.copy(value = value) else it }
@@ -1119,17 +1145,17 @@ private fun PauseActions(
     onQuit: () -> Unit,
 ) {
     val actions = buildList {
-        add(PauseCommand(Lucide.Play, "Reprendre", { session.resume() }))
-        add(PauseCommand(Lucide.Save, "Sauvegarder la partie", { onPage(MenuPage.SAVE) }))
-        add(PauseCommand(Lucide.FolderOpen, "Charger une partie", { onPage(MenuPage.LOAD) }))
-        add(PauseCommand(Lucide.FastForward, "Avance rapide", { session.toggleFastForward() }, selected = fastForward))
-        add(PauseCommand(Lucide.Gamepad2, "Touches de la console", { onPage(MenuPage.CONTROLS) }))
-        add(PauseCommand(Lucide.Monitor, "Image et écrans", { onPage(MenuPage.SCREENS) }))
-        if (onEditControls != null) add(PauseCommand(Lucide.Move, "Déplacer les commandes", onEditControls))
-        add(PauseCommand(Lucide.Sparkles, "Codes de triche", { onPage(MenuPage.CHEATS) }))
-        add(PauseCommand(Lucide.RotateCcw, "Redémarrer le jeu", onReset))
-        if (onReport != null) add(PauseCommand(Lucide.Share2, "Signaler un problème", onReport))
-        add(PauseCommand(Lucide.LogOut, "Quitter", onQuit, destructive = true))
+        add(PauseCommand(Lucide.Play, stringResource(Res.string.play_resume), { session.resume() }))
+        add(PauseCommand(Lucide.Save, MenuPage.SAVE.title, { onPage(MenuPage.SAVE) }))
+        add(PauseCommand(Lucide.FolderOpen, MenuPage.LOAD.title, { onPage(MenuPage.LOAD) }))
+        add(PauseCommand(Lucide.FastForward, stringResource(Res.string.play_fast_forward), { session.toggleFastForward() }, selected = fastForward))
+        add(PauseCommand(Lucide.Gamepad2, MenuPage.CONTROLS.title, { onPage(MenuPage.CONTROLS) }))
+        add(PauseCommand(Lucide.Monitor, MenuPage.SCREENS.title, { onPage(MenuPage.SCREENS) }))
+        if (onEditControls != null) add(PauseCommand(Lucide.Move, stringResource(Res.string.play_move_controls), onEditControls))
+        add(PauseCommand(Lucide.Sparkles, MenuPage.CHEATS.title, { onPage(MenuPage.CHEATS) }))
+        add(PauseCommand(Lucide.RotateCcw, stringResource(Res.string.play_restart_game), onReset))
+        if (onReport != null) add(PauseCommand(Lucide.Share2, stringResource(Res.string.play_report_problem), onReport))
+        add(PauseCommand(Lucide.LogOut, stringResource(Res.string.play_quit), onQuit, destructive = true))
     }
     // The action used last gets the focus back when returning from one of its pages.
     val remembered = lastAction.coerceIn(0, actions.lastIndex)

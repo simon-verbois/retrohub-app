@@ -1,13 +1,14 @@
 package ovh.verbois.retrohub.core
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import okio.FileSystem
 import okio.Path
 import ovh.verbois.retrohub.game.LaunchPlan
 
-/** Le jeton de l’appareil, chiffré par la plateforme (Keystore Android, Trousseau iOS). */
+/** The device token, encrypted by the platform (Android Keystore, iOS Keychain). */
 interface TokenVault {
     fun read(): String?
 
@@ -15,6 +16,9 @@ interface TokenVault {
 
     fun clear()
 }
+
+/** The default for platforms that cannot override the interface language. */
+private val NoInterfaceLanguage: StateFlow<InterfaceLanguage?> = MutableStateFlow(null)
 
 enum class DeviceClass { MODEST, CAPABLE, POWERFUL }
 
@@ -24,18 +28,18 @@ data class ControllerBattery(val name: String, val level: BatteryLevel)
 
 data class PowerStatus(val phone: BatteryLevel? = null, val controllers: List<ControllerBattery> = emptyList())
 
-/** Ce que devient un APK de mise à jour confié à l’installateur du système. */
+/** What happens to an update APK handed to the system installer. */
 enum class UpdateInstall { STARTED, NEEDS_PERMISSION, FAILED }
 
-/** Ce que chaque plateforme fournit au code partagé. */
+/** What each platform provides to the shared code. */
 interface Platform {
-    /** « android » ou « ios », envoyé au serveur avec le nom de l’appareil. */
+    /** "android" or "ios", sent to the server with the device name. */
     val name: String
     val appVersion: String
     val defaultDeviceName: String
     val fs: FileSystem
 
-    /** Stockage interne de l’application : ROM, BIOS, sauvegardes. */
+    /** The application's internal storage: ROMs, BIOS files, saves. */
     val filesDir: Path
     val tokenVault: TokenVault
     val online: StateFlow<Boolean>
@@ -43,16 +47,25 @@ interface Platform {
     val deviceClass: DeviceClass
     val canScanQrCode: Boolean get() = false
 
+    /**
+     * The language the player chose for the interface, or null to follow the system language. The platform
+     * remembers the choice and applies it as the per-app language (Android 13+ lists it in the system settings).
+     */
+    val interfaceLanguage: StateFlow<InterfaceLanguage?> get() = NoInterfaceLanguage
+
+    /** Chooses the interface language (null = follow the system); the platform recreates its screens. */
+    fun setInterfaceLanguage(language: InterfaceLanguage?) = Unit
+
     /** Read a QR code locally. Null means that the user dismissed the camera. */
     suspend fun scanQrCode(): String? = null
 
-    /** Le système demande de supprimer les animations (accessibilité). */
+    /** The system asks to remove animations (accessibility). */
     val reducedMotion: Boolean
 
-    /** Lance la synchronisation en tâche de fond (dès que le réseau est là). */
+    /** Starts the background synchronization (as soon as the network is there). */
     fun scheduleSync(delaySeconds: Long = 0)
 
-    /** Cœurs libretro présents dans l’application. */
+    /** Libretro cores present in the application. */
     fun availableCores(): Set<String>
 
     fun coreBuild(core: String): String? = null
@@ -61,29 +74,29 @@ interface Platform {
 
     fun freeBytes(): Long
 
-    /** Le réseau actuel est facturé à l’usage (données mobiles). */
+    /** The current network is metered (mobile data). */
     fun meteredNetwork(): Boolean
 
     fun openUrl(url: String)
 
     fun vibrate(milliseconds: Long = 12)
 
-    /** Vibration d’un jeu (rumble), intensité de 0 à 1. */
+    /** A game's vibration (rumble), strength from 0 to 1. */
     fun rumble(strength: Float)
 
-    /** Synchronisation périodique en arrière-plan ; 0 heure = désactivée. */
+    /** Periodic background synchronization; 0 hours = disabled. */
     fun schedulePeriodicSync(hours: Int)
 
-    /** Notification système (conflit de sauvegarde, téléchargement terminé). */
+    /** System notification (save conflict, finished download). */
     fun notify(id: Int, title: String, text: String)
 
-    /** Téléchargement qui continue application fermée, avec sa notification de progression. */
+    /** A download that continues with the application closed, with its progress notification. */
     fun startBackgroundDownload(playGameId: String, title: String)
 
-    /** Dossier des jeux sur la carte SD, s’il y en a une. */
+    /** The games folder on the SD card, if there is one. */
     fun sdCardRoot(): Path?
 
-    /** Petit son de navigation dans les menus. */
+    /** A short navigation sound in the menus. */
     fun playClick()
 
     fun batteryLow(): Boolean
@@ -94,19 +107,19 @@ interface Platform {
     /** Refresh hints for device connections and changes; foreground polling remains a fallback. */
     val powerStatusChanges: Flow<Unit> get() = emptyFlow()
 
-    /** Partage d’un rapport (journal de l’application et état) pour signaler un problème. */
+    /** Shares a report (application log and state) to report a problem. */
     fun shareLogs(summary: String)
 
     val reportCapture: ovh.verbois.retrohub.diagnostics.ReportCapture? get() = null
 
     fun scheduleReports() = Unit
 
-    /** Seule la version publiée sur GitHub se met à jour toute seule (Android, voir docs/releasing.md). */
+    /** Only the build published on GitHub updates itself (Android, see docs/releasing.md). */
     val githubUpdates: Boolean get() = false
 
-    /** Dossier où l’APK de mise à jour est téléchargé, partagé avec l’installateur du système. */
+    /** The folder where the update APK is downloaded, shared with the system installer. */
     fun updateFolder(): Path? = null
 
-    /** Ouvre l’installateur du système sur l’APK téléchargé. */
+    /** Opens the system installer on the downloaded APK. */
     fun installUpdate(apk: Path): UpdateInstall = UpdateInstall.FAILED
 }

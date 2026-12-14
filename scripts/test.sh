@@ -49,6 +49,11 @@ ensure_cores() {
   [[ -f "app/src/main/jniLibs/x86_64/libfceumm_libretro_android.so" ]] || RETROHUB_ABIS="arm64-v8a x86_64" scripts/fetch-cores.sh
 }
 
+# The UI assertions of the instrumented and end-to-end tests are written in French: run the app in French.
+french_locale() {
+  adb -s "$ANDROID_SERIAL" shell cmd locale set-app-locales "$app_id" --locales fr >/dev/null 2>&1 || true
+}
+
 unit() {
   echo "== JVM unit tests"
   "${gradle[@]}" :shared:jvmTest
@@ -70,6 +75,7 @@ instrumented() {
     *) echo "Invalid instrumented test group: $group" >&2; return 2 ;;
   esac
   rm -rf "$reports"
+  french_locale
   local result=0
   "${gradle[@]}" :app:connected${variant_task}AndroidTest \
     -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
@@ -118,6 +124,7 @@ e2e() {
   "${gradle[@]}" :app:install${variant_task} :app:install${variant_task}AndroidTest
   # Fresh app: first launch, pairing, initial settings.
   adb -s "$ANDROID_SERIAL" shell pm clear "$app_id" >/dev/null
+  french_locale
   # The notification prompt (Android 13+) would cover the app during the flow.
   adb -s "$ANDROID_SERIAL" shell pm grant "$app_id" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
   adb -s "$ANDROID_SERIAL" shell svc wifi enable

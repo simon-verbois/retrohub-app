@@ -5,8 +5,8 @@ import okio.Path
 import okio.Path.Companion.toPath
 import okio.openZip
 
-// iOS : lecture par le ZipFileSystem d’Okio. L’écriture des ZIP GCI (GameCube) arrivera avec le
-// frontend iOS ; à vérifier sur un Mac (voir docs/ios.md).
+// iOS: reading goes through Okio's ZipFileSystem. Writing GCI ZIPs (GameCube) will arrive with the
+// iOS frontend; to check on a Mac (see docs/ios.md).
 
 actual fun unzip(fs: FileSystem, zip: Path, destination: Path) {
     val archive = fs.openZip(zip)

@@ -1,6 +1,6 @@
 package ovh.verbois.retrohub.core
 
-/** Versions « année.semaine.numéro » comparées nombre par nombre (docs/native-api.md). */
+/** "year.week.number" versions compared number by number (docs/native-api.md). */
 fun compareVersions(a: String, b: String): Int {
     val left = a.split('.').map { it.toIntOrNull() ?: 0 }
     val right = b.split('.').map { it.toIntOrNull() ?: 0 }

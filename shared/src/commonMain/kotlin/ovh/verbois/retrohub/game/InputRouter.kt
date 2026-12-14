@@ -11,8 +11,8 @@ import ovh.verbois.retrohub.emulation.Stick
 import kotlin.math.hypot
 
 /**
- * Entre les commandes (tactile, manette, clavier) et le cœur : tir automatique des boutons turbo,
- * zone morte et sensibilité des sticks.
+ * Between the controls (touch, gamepad, keyboard) and the core: auto-fire of the turbo buttons,
+ * dead zone and sensitivity of the sticks.
  */
 class InputRouter(
     private val engine: EmulatorEngine,
@@ -75,7 +75,7 @@ class InputRouter(
     }
 
     companion object {
-        /** Zone morte radiale puis sensibilité ; le résultat reste dans le disque unité. */
+        /** Radial dead zone, then sensitivity; the result stays in the unit disc. */
         fun shape(x: Float, y: Float, deadzone: Float, sensitivity: Float): Pair<Float, Float> {
             val length = hypot(x, y)
             if (length <= deadzone || length == 0f) return 0f to 0f

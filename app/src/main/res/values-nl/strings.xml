@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RetroHub</string>
+    <string name="app_channel_downloads">Downloads</string>
+    <string name="app_channel_sync">Synchronisatie van saves</string>
+    <string name="app_download_ready_title">‘%1$s’ is klaar</string>
+    <string name="app_download_ready_text">Het spel staat op de telefoon: je kunt het ook zonder verbinding spelen.</string>
+    <string name="app_download_progress">‘%1$s’ wordt gedownload</string>
+    <string name="app_game_preparing">Spel voorbereiden…</string>
+    <string name="app_game_core_changed">De emulator is gewijzigd. Start het spel opnieuw vanuit de bibliotheek.</string>
+    <string name="app_game_start_failed">Het spel kon niet starten. Je laatste save blijft bewaard.</string>
+    <string name="app_game_stopped">Het spel is gestopt. Je laatste geldige save blijft bewaard.</string>
+    <string name="app_engine_load_library">De emulator van deze console wordt op deze telefoon niet geladen.</string>
+    <string name="app_engine_load_game">Dit spel start niet: het bestand is misschien beschadigd. Verwijder het van de telefoon en download het opnieuw.</string>
+    <string name="app_engine_gl">Deze telefoon heeft niet de grafische versnelling die deze console nodig heeft.</string>
+    <string name="app_engine_stopped">De emulator is gestopt. Je laatste automatische save blijft bewaard.</string>
+    <string name="app_engine_rotate_failed">Het beeld kon niet worden gedraaid. Probeer het opnieuw via het spelmenu.</string>
+</resources>

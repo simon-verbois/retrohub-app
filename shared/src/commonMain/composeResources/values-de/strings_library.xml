@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_sort_recent">Zuletzt</string>
+    <string name="library_sort_title">A → Z</string>
+    <string name="library_sort_console">Konsole</string>
+    <string name="library_sort_favorites">Favoriten</string>
+    <string name="library_no_favorite">Noch keine Favoriten</string>
+    <string name="library_no_game">Keine Spiele</string>
+    <string name="library_remove_message">„%1$s“ wird von diesem Telefon entfernt und gibt %2$s frei. Deine Spielstände bleiben erhalten, hier und auf dem Server.</string>
+    <string name="library_removed">„%1$s“ wurde vom Telefon entfernt. Deine Spielstände bleiben erhalten.</string>
+    <string name="library_storage_used">belegt</string>
+    <string name="library_storage">Speicher</string>
+    <string name="library_storage_free">%1$s frei</string>
+    <string name="library_filter_sort">Filtern und sortieren</string>
+    <string name="library_filter_all">Alle</string>
+    <string name="library_generation">Generation %1$d</string>
+    <string name="library_sort">Sortieren</string>
+</resources>

@@ -10,7 +10,7 @@ import ovh.verbois.retrohub.emulation.PortraitPosition
 import ovh.verbois.retrohub.emulation.Shader
 import ovh.verbois.retrohub.emulation.TouchPreset
 
-/** Tout ce dont l’écran de jeu a besoin, préparé avant le lancement (passé en JSON). */
+/** Everything the game screen needs, prepared before launch (passed as JSON). */
 @Serializable
 data class LaunchPlan(
     val gameId: String,
@@ -19,7 +19,7 @@ data class LaunchPlan(
     val console: String,
     val core: String,
     val romPath: String,
-    /** SHA-256 de la ROM exécutée : il accompagne chaque sauvegarde envoyée. */
+    /** SHA-256 of the ROM being run: it accompanies every save sent. */
     val romSha: String,
     val systemDir: String,
     val savesDir: String,
@@ -43,7 +43,7 @@ data class LaunchPlan(
     val haptics: Boolean = true,
     val showFps: Boolean = false,
     val notice: String? = null,
-    /** GameCube : code jeu et dossier « User » de Dolphin, pour les sauvegardes GCI. */
+    /** GameCube: game code and Dolphin's "User" folder, for GCI saves. */
     val gameCode: String? = null,
     val dolphinUserDir: String? = null,
     val integerScale: Boolean = false,
@@ -67,6 +67,6 @@ data class LaunchPlan(
     val modFingerprint: String? = null,
 )
 
-/** Un code de triche d’un jeu (format du cœur : Game Genie, Action Replay…). */
+/** A game's cheat code (core format: Game Genie, Action Replay...). */
 @Serializable
 data class Cheat(val name: String, val code: String, val enabled: Boolean = true)

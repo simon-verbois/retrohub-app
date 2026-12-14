@@ -82,11 +82,7 @@ import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.account.Account
 import ovh.verbois.retrohub.core.formatBytes
 import ovh.verbois.retrohub.emulation.HintsMode
-import ovh.verbois.retrohub.resources.Res
-import ovh.verbois.retrohub.resources.action_cancel
-import ovh.verbois.retrohub.resources.download_confirm_action
-import ovh.verbois.retrohub.resources.download_confirm_description
-import ovh.verbois.retrohub.resources.download_confirm_title
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.sync.SyncStatus
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
@@ -313,6 +309,7 @@ private fun TopBar(
             HeaderSearch(controller, searchState, diameter, closeSearch, Modifier.fillMaxSize())
         }
         val (icon, tint, label) = profileStatus(sync, online)
+        val accountMenuLabel = stringResource(Res.string.mobile_account_menu, label)
         Box(
             Modifier.size(touchDiameter).testTag("header-profile-button").then(
                 if (section ==
@@ -324,7 +321,7 @@ private fun TopBar(
                 },
             )
                 .focusProperties { right = FocusRequester.Cancel }
-                .semantics { contentDescription = "Compte et menu · $label" }
+                .semantics { contentDescription = accountMenuLabel }
                 .consoleFocus(CircleShape, { controller.menuOpen = true }, focusScale = 1.08f),
             contentAlignment = Alignment.Center,
         ) {
@@ -391,7 +388,7 @@ private fun CompactSectionMenu(controller: UiController, section: Section?, modi
     Box(modifier) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("section-menu")
-                .focusRequester(tree.header).consoleFocus(Pill, { open = true }, label = "Changer de section")
+                .focusRequester(tree.header).consoleFocus(Pill, { open = true }, label = stringResource(Res.string.mobile_change_section))
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -462,20 +459,21 @@ fun HintsBar(extra: List<Pair<String, String>> = emptyList()) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Hint("A", Palette.PadA, Lucide.Check, "Sélectionner")
-        Hint("B", Palette.PadB, Lucide.ArrowLeft, "Retour")
-        Hint("Y", Palette.PadY, Lucide.Search, "Rechercher")
-        Hint("LB RB", Palette.TextDim, Lucide.ChevronRight, "Sections")
-        Hint("☰", Palette.TextDim, Lucide.UserRound, "Profil")
+        Hint("A", Palette.PadA, Lucide.Check, stringResource(Res.string.mobile_hint_select))
+        Hint("B", Palette.PadB, Lucide.ArrowLeft, stringResource(Res.string.components_back))
+        Hint("Y", Palette.PadY, Lucide.Search, stringResource(Res.string.components_search))
+        Hint("LB RB", Palette.TextDim, Lucide.ChevronRight, stringResource(Res.string.mobile_hint_sections))
+        Hint("☰", Palette.TextDim, Lucide.UserRound, stringResource(Res.string.mobile_hint_profile))
         extra.forEach { (key, label) -> Text("$key $label", style = MaterialTheme.typography.labelSmall) }
     }
 }
 
 @Composable
 private fun Hint(key: String, color: Color, icon: ImageVector, label: String) {
+    val spoken = stringResource(Res.string.console_hint_spoken, key, label)
     Row(
         Modifier.semantics {
-            contentDescription = "$key : $label"
+            contentDescription = spoken
         },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),

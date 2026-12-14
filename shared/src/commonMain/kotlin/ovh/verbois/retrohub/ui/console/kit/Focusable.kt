@@ -230,7 +230,7 @@ fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier, ring: Boolea
     }
 }
 
-/** Small rounded label (« Conseillé », « Installé »). */
+/** Small rounded label ("Recommended", "Installed"). */
 @Composable
 fun ConsoleTag(text: String, modifier: Modifier = Modifier, color: Color = ConsoleColors.Selected) {
     Text(

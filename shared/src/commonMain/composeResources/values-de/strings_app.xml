@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_download_waiting_wifi">Download wartet auf WLAN. Für Downloads über mobile Daten: Einstellungen → Downloads und Speicher.</string>
+    <string name="app_conflict_title">Ein Spielstand wartet auf deine Entscheidung</string>
+    <string name="app_conflict_text">Er hat auf diesem Handy und anderswo Fortschritte gemacht. Tippe auf diese Benachrichtigung, um die Version zu wählen, die du behalten möchtest.</string>
+</resources>

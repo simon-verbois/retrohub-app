@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_reconnect">Verbinde dieses Gerät erneut, bevor du den Bericht sendest.</string>
+    <string name="diagnostics_other_account">Dieser Bericht gehört zu einem anderen Konto.</string>
+    <string name="diagnostics_unsupported">Dieser Server nimmt diese Art von Bericht noch nicht an. Nutze „Teilen“.</string>
+</resources>

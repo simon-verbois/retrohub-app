@@ -21,6 +21,9 @@ data class CatalogueGame(
     val versions: List<CatalogueVersion> = emptyList(),
 )
 
+/** The version to offer first: the server's, otherwise the first one in the preferred language, otherwise the first. */
+fun CatalogueGame.defaultVersionId(language: String): String? = versionId ?: versions.firstOrNull { language in it.languages }?.id ?: versions.firstOrNull()?.id
+
 @Serializable
 data class CatalogueVersion(
     val id: String,
@@ -64,5 +67,6 @@ data class CatalogueQuery(
     val year: Int? = null,
     val sort: String = "recent",
     val page: Int = 1,
-    val preferFrench: Boolean = true,
+    /** Two-letter language code whose versions come first; empty means no priority. */
+    val preferLanguage: String = "",
 )

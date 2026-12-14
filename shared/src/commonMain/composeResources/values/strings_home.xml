@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_column_catalogue">Catalogue</string>
+    <string name="home_column_recent">Recent</string>
+    <string name="home_column_favorites">Favorites</string>
+    <string name="home_favorite">Favorite</string>
+    <string name="home_action_unsupported">Not playable here yet</string>
+    <string name="home_action_downloading">Downloading %1$d%</string>
+    <string name="home_action_resume">Resume</string>
+    <string name="home_action_play">Play</string>
+    <string name="home_action_download">Download · %1$s</string>
+    <string name="home_action_not_on_server">Not on the server yet</string>
+    <string name="home_download_connection_lost">Connection lost. The download will resume where it stopped.</string>
+    <string name="home_download_failed">The download failed. Try again.</string>
+    <string name="home_download_not_on_server">This game isn’t installed on the server yet.</string>
+    <string name="home_download_no_space">Not enough free space (%1$s needed). Delete a downloaded game.</string>
+    <string name="home_download_corrupted">The download arrived damaged. Try again.</string>
+    <string name="home_download_rom_changed">A new version of the game is available on the server.</string>
+    <string name="home_menu_game_page">Game page</string>
+    <string name="home_menu_new_game">New game</string>
+    <string name="home_menu_remove_favorite">Remove from favorites</string>
+    <string name="home_menu_add_favorite">Add to favorites</string>
+    <string name="home_menu_mods">Mods</string>
+    <string name="home_menu_retry_download">Retry the download</string>
+    <string name="home_menu_cancel_download">Cancel the download</string>
+    <string name="home_menu_remove_from_phone">Remove from the phone</string>
+    <string name="home_menu_remove_title">Remove from the phone?</string>
+    <string name="home_menu_remove_message">“%1$s” will be removed from this device. Your saves are kept.</string>
+    <string name="home_menu_remove_confirm">Delete</string>
+    <string name="home_launching">Launching…</string>
+    <plurals name="home_games_count">
+        <item quantity="one">%1$d game</item>
+        <item quantity="other">%1$d games</item>
+    </plurals>
+</resources>

@@ -16,8 +16,8 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
- * Le backend jetable du monorepo (scripts/e2e-backend.py), joint par adb reverse : il joue le rôle
- * du web (import d’une ROM, code d’appairage, sauvegarde concurrente, révocation de l’appareil).
+ * The monorepo's disposable backend (scripts/e2e-backend.py), reached through adb reverse: it plays
+ * the web's part (importing a ROM, pairing code, concurrent save, device revocation).
  */
 class Backend(val server: String) {
     private val http = OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS).build()
@@ -52,7 +52,7 @@ class Backend(val server: String) {
         return parse(text).jsonObject["token"]!!.jsonPrimitive.content
     }
 
-    /** Importe une ROM NES et attend la fin de l’installation ; renvoie l’id du jeu. */
+    /** Imports a NES ROM and waits for the install to finish; returns the game id. */
     fun importRom(filename: String, data: ByteArray): String {
         val form =
             MultipartBody
@@ -90,7 +90,7 @@ class Backend(val server: String) {
 
     fun saves(gameId: String): List<JsonObject> = (parse(call("GET", "/games/$gameId/saves").second) as JsonArray).map { it.jsonObject }
 
-    /** Une partie envoyée « depuis le web » sur un emplacement, par-dessus la révision courante. */
+    /** A game sent "from the web" to a slot, over the current revision. */
     fun putSave(gameId: String, kind: String, slot: Int, data: ByteArray): Int {
         val library = library()
         val epoch = library["save_epoch"]!!.jsonPrimitive.content
@@ -126,7 +126,7 @@ class Backend(val server: String) {
 
         fun sha256(data: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
 
-        /** ROM NES homebrew minimale à en-tête iNES valide (reprise de frontend/tests/library.spec.ts). */
+        /** Minimal homebrew NES ROM with a valid iNES header (taken from frontend/tests/library.spec.ts). */
         fun nesRom(seed: Int = 0): ByteArray {
             val prg = ByteArray(16384) { 0xEA.toByte() }
             val code = "78d8a2ff9ae600a9008d00208d0120ee0060a93f8d0620a9008d0620a9218d0720a9008d05208d0520a9088d01204c2d80".chunked(2).map {

@@ -29,15 +29,15 @@ data class SyncStatus(
 sealed interface SyncOutcome {
     data object Done : SyncOutcome
 
-    /** Réessayer plus tard ([afterSeconds] : délai annoncé par le serveur en maintenance). */
+    /** Try again later ([afterSeconds]: delay announced by the server during maintenance). */
     data class Retry(val afterSeconds: Long? = null) : SyncOutcome
 
     data object SignedOut : SyncOutcome
 }
 
 /**
- * Une synchronisation complète : catalogue, sauvegardes en attente, sessions hors ligne.
- * Appelée par la tâche de fond de la plateforme, au retour au premier plan et après une partie.
+ * A full sync: catalogue, pending saves, offline sessions. Called by the platform's background
+ * task, when the app comes back to the foreground and after a game.
  */
 class SyncCoordinator(
     private val library: LibraryRepository,
@@ -46,7 +46,7 @@ class SyncCoordinator(
     private val sessions: SessionUploader,
     private val pendingSessions: suspend () -> Int,
     private val clock: AppClock = AppClock.System,
-    /** Après une synchro réussie : préférences du compte, mises à jour, favoris, nettoyage. */
+    /** After a successful sync: account preferences, updates, favorites, cleanup. */
     private val afterSync: suspend () -> Unit = {},
 ) {
     private val state = MutableStateFlow(SyncStatus())
@@ -97,7 +97,7 @@ class SyncCoordinator(
                 for (save in saves.all().filter { it.pendingUpload && it.lastError == null }) {
                     saveSync.push(save, epoch)
                 }
-                // Les sessions changent le temps de jeu et la dernière partie : on relit la bibliothèque.
+                // Sessions change the play time and the last game: read the library again.
                 if (sessions.upload().recorded > 0) library.refresh()
                 runCatching { afterSync() }.onFailure { if (it is CancellationException) throw it }
                 state.update { it.copy(phase = SyncPhase.IDLE, lastSuccess = clock.now()) }

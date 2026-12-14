@@ -26,6 +26,8 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:largeHeap="true"
+        android:localeConfig="@xml/locales_config"
+        tools:ignore="UnusedAttribute"
         android:supportsRtl="true"
         android:theme="@style/Theme.RetroHub">
         <activity
@@ -39,7 +41,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- La partie garde son état à la rotation : la vue OpenGL n’est jamais recréée. -->
+        <!-- The game keeps its state when rotating: the OpenGL view is never recreated. -->
         <activity
             android:name=".PairingScanActivity"
             android:exported="false"
@@ -52,12 +54,12 @@
             android:excludeFromRecents="true"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"
             android:theme="@style/Theme.RetroHub.Game" />
-        <!-- Téléchargements en tâche de premier plan (WorkManager). -->
+        <!-- Downloads as a foreground task (WorkManager). -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
-        <!-- Partage du rapport de problème. -->
+        <!-- Sharing the problem report. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.reports"

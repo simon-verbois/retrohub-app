@@ -10,6 +10,26 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.51.1] - 2026-12-14
+
+### Added
+
+- The interface is available in seven languages: English, French, German, Spanish, Italian, Dutch and Portuguese. It follows the phone's language, and a new "Interface language" choice at the top of "Langue et région" switches it without leaving the app.
+
+### Changed
+
+- Messages that come from the server (errors, maintenance, conflicts) now follow the app's language.
+- The "Privilégier les versions françaises" switch is gone from the account settings. The language of the games is now chosen in "Langue et région" and follows the phone's language by default: the store lists the games with a version in that language first, and the download picks that version when a game has several. The account's `prefer_french` preference is no longer read or written.
+
+### Removed
+
+- The "Selon le compte" game language choice, replaced by "Selon le téléphone".
+
+### Internal
+
+- All interface text moved to Compose and Android string resources (one file per area, `values-<language>/`), and a JVM test checks that every language has the same keys and placeholders. Code comments, logs and documentation are in English. The instrumented and end-to-end runs set the app language to French.
+- The API client sends `Accept-Language` with the interface language on every request; the JVM tests run with an English locale.
+
 ## [2026.50.14] - 2026-12-13
 
 ### Changed

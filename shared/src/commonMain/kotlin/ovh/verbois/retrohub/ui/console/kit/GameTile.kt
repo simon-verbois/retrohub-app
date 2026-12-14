@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.components.GameArt
 import ovh.verbois.retrohub.ui.components.LocalReducedMotion
 import ovh.verbois.retrohub.ui.components.PixelCard
@@ -71,9 +73,10 @@ fun GameTile(
     val shown = focused && keyboard
     val reduced = LocalReducedMotion.current
     val light by animateFloatAsState(if (shown || !keyboard) 1f else 0.8f, if (reduced) snap() else tween(120), label = "tile-light")
+    val onDeviceLabel = stringResource(Res.string.console_on_device)
     Column(
         modifier.semantics(mergeDescendants = true) {
-            contentDescription = listOfNotNull(title, subtitle, "sur l’appareil".takeIf { onDevice }).joinToString(", ")
+            contentDescription = listOfNotNull(title, subtitle, onDeviceLabel.takeIf { onDevice }).joinToString(", ")
         }.consoleFocus(
             TileShape,
             onClick,
@@ -106,7 +109,7 @@ fun GameTile(
                     ) {
                         Icon(
                             if (onDevice) Lucide.Check else Lucide.HeartFilled,
-                            if (onDevice) "Sur l’appareil" else "Favori",
+                            if (onDevice) onDeviceLabel else stringResource(Res.string.home_favorite),
                             Modifier.size(14.dp),
                             tint = if (onDevice) ConsoleColors.OnSelected else Color.White,
                         )

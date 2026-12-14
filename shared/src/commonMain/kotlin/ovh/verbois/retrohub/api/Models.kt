@@ -3,7 +3,7 @@ package ovh.verbois.retrohub.api
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Modèles de l’API native, voir ../retrohub/docs/native-api.md (le document fait foi). */
+/** Models of the native API; ../retrohub/docs/native-api.md is authoritative. */
 
 const val SUPPORTED_API_VERSION = 1
 

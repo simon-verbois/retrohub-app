@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Rien n’est sauvegardé ni transféré par Android : le jeton est lié à cet appareil (Keystore),
-     et la progression est déjà synchronisée avec le serveur RetroHub. -->
+<!-- Nothing is backed up or transferred by Android: the token is bound to this device (Keystore),
+     and progress is already synchronized with the RetroHub server. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

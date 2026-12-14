@@ -42,12 +42,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.ApiJson
 import ovh.verbois.retrohub.api.CatalogueSource
 import ovh.verbois.retrohub.api.ServerJob
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.library.DownloadState
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.catalogue.CatalogueFilters
 import ovh.verbois.retrohub.ui.catalogue.rememberCatalogueFeed
@@ -78,7 +82,16 @@ import ovh.verbois.retrohub.ui.console.kit.remembered
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.nav.Route
 
-private enum class CatalogueTab(val label: String) { ALL("Tous"), SERVER("Sur le serveur"), DEVICE("Sur l’appareil") }
+private enum class CatalogueTab(private val labelRes: StringResource) {
+    ALL(Res.string.console_catalogue_tab_all),
+    SERVER(Res.string.console_catalogue_tab_server),
+    DEVICE(Res.string.console_catalogue_tab_device),
+    ;
+
+    /** The tab title in the current language. */
+    val label: String
+        @Composable get() = stringResource(labelRes)
+}
 
 /** One tile, whatever its source (server catalogue or games on this device). */
 private data class Tile(val id: String, val title: String, val console: String, val coverUrl: String?, val onDevice: Boolean, val favorite: Boolean)
@@ -162,22 +175,26 @@ fun ConsoleCatalogue(controller: UiController, console: String? = null) {
     val openTile = { id: String -> controller.nav.go(Route.CatalogueGame(id)) }
     if (!sheet) {
         ProvideHints(
-            Hint(Pad.A, "Ouvrir"),
-            *listOfNotNull(Hint(Pad.LB_RB, "Onglets").takeIf { tabbed }).toTypedArray(),
-            Hint(Pad.Y, "Rechercher") {
+            Hint(Pad.A, stringResource(Res.string.components_open)),
+            *listOfNotNull(Hint(Pad.LB_RB, stringResource(Res.string.console_catalogue_hint_tabs)).takeIf { tabbed }).toTypedArray(),
+            Hint(Pad.Y, stringResource(Res.string.components_search)) {
                 searchFirst = true
                 sheet = true
             },
-            Hint(Pad.START, "Filtres") {
+            Hint(Pad.START, stringResource(Res.string.console_catalogue_hint_filters)) {
                 searchFirst = false
                 sheet = true
             },
-            Hint(Pad.B, "Retour") { controller.back() },
+            Hint(Pad.B, stringResource(Res.string.components_back)) { controller.back() },
         )
     }
     CompositionLocalProvider(LocalScreenActive provides (active && !sheet)) {
         ConsolePage(
-            if (console != null) "Catalogue ${Consoles.name(console)}" else "Catalogue",
+            if (console != null) {
+                stringResource(Res.string.console_catalogue_title_console, Consoles.name(console))
+            } else {
+                stringResource(Res.string.nav_section_catalogue)
+            },
             Modifier.testTag("catalogue").onPreviewKeyEvent { event ->
                 when (event.key) {
                     Key.ButtonY -> {
@@ -206,7 +223,7 @@ fun ConsoleCatalogue(controller: UiController, console: String? = null) {
             onTab = { tab = it },
         ) {
             when {
-                current != CatalogueTab.DEVICE && !online -> Message("Le catalogue s’affiche avec une connexion au serveur.")
+                current != CatalogueTab.DEVICE && !online -> Message(stringResource(Res.string.console_catalogue_offline))
 
                 current != CatalogueTab.DEVICE && feed.error != null && tiles.isEmpty() -> Column(
                     Modifier.fillMaxSize(),
@@ -214,7 +231,7 @@ fun ConsoleCatalogue(controller: UiController, console: String? = null) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(feed.error.orEmpty(), style = MaterialTheme.typography.bodyLarge)
-                    ConsoleButton("Réessayer", { refresh++ }, icon = Lucide.RefreshCw)
+                    ConsoleButton(stringResource(Res.string.components_retry), { refresh++ }, icon = Lucide.RefreshCw)
                 }
 
                 // Empty covers hold the grid's place while the first page comes, so the page never shows a hole.
@@ -230,11 +247,13 @@ fun ConsoleCatalogue(controller: UiController, console: String? = null) {
                 }
 
                 tiles.isEmpty() -> Message(
-                    when {
-                        filters.copy(console = "").active || filters.search.isNotBlank() -> "Aucun jeu avec ces filtres."
-                        current == CatalogueTab.DEVICE -> "Aucun jeu sur cet appareil."
-                        else -> "Aucun jeu sur le serveur."
-                    },
+                    stringResource(
+                        when {
+                            filters.copy(console = "").active || filters.search.isNotBlank() -> Res.string.console_catalogue_none_filtered
+                            current == CatalogueTab.DEVICE -> Res.string.console_catalogue_none_device
+                            else -> Res.string.console_catalogue_none_server
+                        },
+                    ),
                 )
 
                 else -> {
@@ -291,7 +310,7 @@ fun ConsoleCatalogue(controller: UiController, console: String? = null) {
     }
     ConsoleSideSheet(
         sheet,
-        "Recherche et filtres",
+        stringResource(Res.string.console_catalogue_sheet_title),
         { sheet = false },
         initialFocus = if (searchFirst) searchFocus else sheetFocus,
         tag = "catalogue-filter-sheet",
@@ -300,43 +319,70 @@ fun ConsoleCatalogue(controller: UiController, console: String? = null) {
         ConsoleTextField(
             filters.search,
             { choose(filters.copy(search = it.take(250))) },
-            "Rechercher",
+            stringResource(Res.string.components_search),
             Modifier.focusRequester(searchFocus),
             icon = Lucide.Search,
             imeAction = ImeAction.Search,
             editRequest = if (sheet && searchFirst) 1 else 0,
             tag = "catalogue-search",
         )
-        OptionHeading("Trier par")
-        OptionRow("Derniers ajouts", { choose(filters.copy(sort = "recent")) }, Modifier.focusRequester(sheetFocus), selected = filters.sort == "recent")
-        OptionRow("Titre", { choose(filters.copy(sort = "title")) }, selected = filters.sort == "title")
+        OptionHeading(stringResource(Res.string.console_catalogue_sort_by))
+        OptionRow(
+            stringResource(Res.string.console_catalogue_sort_recent),
+            { choose(filters.copy(sort = "recent")) },
+            Modifier.focusRequester(sheetFocus),
+            selected = filters.sort == "recent",
+        )
+        OptionRow(stringResource(Res.string.console_catalogue_sort_title), { choose(filters.copy(sort = "title")) }, selected = filters.sort == "title")
         if (console == null) {
-            OptionHeading("Console")
-            OptionRow("Toutes les consoles", { choose(filters.copy(console = "")) }, selected = filters.console.isBlank())
+            OptionHeading(stringResource(Res.string.console_catalogue_console))
+            OptionRow(
+                stringResource(Res.string.console_catalogue_all_consoles),
+                { choose(filters.copy(console = "")) },
+                selected = filters.console.isBlank(),
+            )
             consoles.forEach { (id, name) -> OptionRow(name, { choose(filters.copy(console = id)) }, selected = filters.console == id) }
         }
         if (current != CatalogueTab.DEVICE) {
-            OptionHeading("Langue")
-            listOf("" to "Toutes les langues", "fr" to "Français", "en" to "Anglais", "ja" to "Japonais").forEach { (id, name) ->
-                OptionRow(name, { choose(filters.copy(language = id)) }, selected = filters.language == id)
+            OptionHeading(stringResource(Res.string.console_catalogue_language))
+            listOf(
+                "" to Res.string.console_catalogue_all_languages,
+                "fr" to Res.string.console_catalogue_lang_fr,
+                "en" to Res.string.console_catalogue_lang_en,
+                "ja" to Res.string.console_catalogue_lang_ja,
+            ).forEach { (id, name) ->
+                OptionRow(stringResource(name), { choose(filters.copy(language = id)) }, selected = filters.language == id)
             }
             if (sources.isNotEmpty()) {
-                OptionHeading("Source")
-                OptionRow("Toutes les sources", { choose(filters.copy(source = "")) }, selected = filters.source.isBlank())
+                OptionHeading(stringResource(Res.string.console_catalogue_source))
+                OptionRow(
+                    stringResource(Res.string.console_catalogue_all_sources),
+                    { choose(filters.copy(source = "")) },
+                    selected = filters.source.isBlank(),
+                )
                 sources.forEach { source -> OptionRow(source.name, { choose(filters.copy(source = source.id)) }, selected = filters.source == source.id) }
             }
-            OptionHeading("Genre et année")
-            ConsoleTextField(filters.genre, { choose(filters.copy(genre = it.take(60))) }, "Genre", icon = Lucide.Type)
+            OptionHeading(stringResource(Res.string.console_catalogue_genre_year))
+            ConsoleTextField(
+                filters.genre,
+                { choose(filters.copy(genre = it.take(60))) },
+                stringResource(Res.string.console_catalogue_genre),
+                icon = Lucide.Type,
+            )
             ConsoleTextField(
                 filters.year?.toString().orEmpty(),
                 { choose(filters.copy(year = it.filter(Char::isDigit).take(4).toIntOrNull())) },
-                "Année",
+                stringResource(Res.string.console_catalogue_year),
                 icon = Lucide.Clock,
                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
             )
         }
         OptionHeading("")
-        OptionRow("Réinitialiser les filtres", { choose(CatalogueFilters(search = filters.search, console = console.orEmpty())) }, icon = Lucide.RotateCcw)
+        OptionRow(
+            stringResource(Res.string.console_catalogue_reset),
+            { choose(CatalogueFilters(search = filters.search, console = console.orEmpty())) },
+            icon = Lucide.RotateCcw,
+        )
     }
 }
 
@@ -347,14 +393,18 @@ private fun Message(text: String) {
     }
 }
 
+@Composable
 private fun subtitle(tab: CatalogueTab, total: Int, shown: Int, online: Boolean, jobs: List<ServerJob>, filtered: Boolean): String? {
     val count = if (tab == CatalogueTab.DEVICE) shown else total
     val games = when {
         tab != CatalogueTab.DEVICE && !online -> null
         count == 0 -> null
-        count == 1 -> "1 jeu"
-        else -> "$count jeux"
+        else -> pluralStringResource(Res.plurals.home_games_count, count, count)
     }
-    val job = jobs.firstOrNull()?.let { "Sur le serveur : ${it.label.ifBlank { "téléchargement" }} ${it.progress.toInt()} %" }
-    return listOfNotNull(games, "filtré".takeIf { filtered && games != null }, job).joinToString(" · ").ifBlank { null }
+    val filteredLabel = stringResource(Res.string.console_catalogue_filtered)
+    val fallback = stringResource(Res.string.console_catalogue_job_fallback)
+    val job = jobs.firstOrNull()?.let {
+        stringResource(Res.string.console_catalogue_job, it.label.ifBlank { fallback }, it.progress.toInt())
+    }
+    return listOfNotNull(games, filteredLabel.takeIf { filtered && games != null }, job).joinToString(" · ").ifBlank { null }
 }

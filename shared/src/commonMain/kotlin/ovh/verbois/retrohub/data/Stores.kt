@@ -8,10 +8,10 @@ import ovh.verbois.retrohub.api.ApiJson
 import ovh.verbois.retrohub.sync.SaveStore
 import ovh.verbois.retrohub.sync.SessionStore
 
-/** Dossiers de l’application, sous le stockage interne. */
+/** The app's folders, under internal storage. */
 class AppPaths(
     val root: Path,
-    /** Dossier des jeux choisi par le joueur (carte SD), sinon le stockage interne. */
+    /** Games folder chosen by the player (SD card), otherwise internal storage. */
     private val romsOverride: () -> Path? = { null },
 ) {
     val internalRoms: Path get() = root / "roms"
@@ -19,7 +19,7 @@ class AppPaths(
     val system: Path get() = root / "system"
     val saves: Path get() = root / "saves"
 
-    /** Dossier où un cœur range ses propres fichiers (cartes mémoire, caches). */
+    /** Folder where a core keeps its own files (memory cards, caches). */
     val coreSaves: Path get() = root / "core-saves"
     val covers: Path get() = root / "covers"
 
@@ -56,7 +56,7 @@ class RoomSessionStore(private val dao: PlaySessionDao) : SessionStore {
     override suspend fun add(session: PlaySessionEntity) = dao.upsert(session)
 }
 
-/** Petites valeurs persistantes en JSON (réglages, état de la session, caches). */
+/** Small persistent values in JSON (settings, session state, caches). */
 class KeyValueStore(private val dao: KeyValueDao) {
     suspend fun string(key: String): String? = dao.get(key)
 

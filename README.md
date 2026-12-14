@@ -16,7 +16,6 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="Code license: MIT"></a>
   <img src="https://img.shields.io/badge/platform-Android-3DDC84" alt="Platform: Android">
-  <img src="https://img.shields.io/badge/interface-French-blue" alt="Interface language: French">
 </p>
 
 <details>
@@ -49,7 +48,8 @@ emulators, and continue your progress on the web or another device.
 - Synchronize saves and save states, with a choice when progress conflicts.
 - Adjust touch controls, display and emulator options per game or console.
 
-The interface is currently in French. Android is available; the Kotlin Multiplatform codebase
+The interface is localized (English, French, German, Spanish, Italian, Dutch and Portuguese) and
+follows the phone's language, with an in-app choice. Everything else is in English. Android is available; the Kotlin Multiplatform codebase
 also prepares for iOS, which is not released yet.
 
 ### Built with
@@ -156,7 +156,8 @@ in the [iOS](docs/ios.md) and [localization](docs/localization.md) notes.
 
 Open an issue with your Android version, device, console and steps to reproduce, or propose
 a focused pull request. Run the checks above and add an English note under **Unreleased**
-in [CHANGELOG.md](CHANGELOG.md) for a visible change. Keep interface text in French.
+in [CHANGELOG.md](CHANGELOG.md) for a visible change. Interface text goes in the string resources, in all seven languages (see
+[Localization](docs/localization.md)); everything else is in English.
 
 ## License
 

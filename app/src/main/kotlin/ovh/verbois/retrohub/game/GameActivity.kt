@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
+import ovh.verbois.retrohub.R
 import ovh.verbois.retrohub.RetroHubApp
 import ovh.verbois.retrohub.api.ApiJson
 import ovh.verbois.retrohub.emulation.MenuShortcut
@@ -45,8 +46,8 @@ import ovh.verbois.retrohub.ui.theme.RetroHubTheme
 import java.io.File
 
 /**
- * Une partie : la vue LibretroDroid sous l’interface de jeu partagée (Compose). Les manettes et le
- * clavier vont au cœur ; ☰, Select + Start ou Retour ouvrent le menu.
+ * A game: the LibretroDroid view under the shared game interface (Compose). Gamepads and the
+ * keyboard go to the core; the menu button, Select + Start or Back open the menu.
  */
 class GameActivity : ComponentActivity() {
     private lateinit var engine: LibretroEngine
@@ -114,7 +115,7 @@ class GameActivity : ComponentActivity() {
                 ) {
                     val error by preparationError.collectAsState()
                     if (error == null) {
-                        androidx.compose.material3.Text("Préparation du jeu…")
+                        androidx.compose.material3.Text(getString(R.string.app_game_preparing))
                     } else {
                         ovh.verbois.retrohub.ui.play.GameFailurePanel(error, { finish() }, { container.openReport() })
                     }
@@ -129,7 +130,7 @@ class GameActivity : ComponentActivity() {
             if (!compatible) {
                 android.widget.Toast.makeText(
                     this@GameActivity,
-                    "L’émulateur a changé. Relancez le jeu depuis la bibliothèque.",
+                    getString(R.string.app_game_core_changed),
                     android.widget.Toast.LENGTH_LONG,
                 ).show()
                 finish()
@@ -145,7 +146,7 @@ class GameActivity : ComponentActivity() {
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 withContext(Dispatchers.IO) { runCatching { app.platform.reportCapture.failure("startup_failure", error.javaClass.simpleName) } }
-                preparationError.value = "Le jeu n’a pas pu démarrer. Votre dernière sauvegarde est conservée."
+                preparationError.value = getString(R.string.app_game_start_failed)
             }
         }
     }
@@ -187,9 +188,9 @@ class GameActivity : ComponentActivity() {
                     "startup_failure"
                 }
                 if (::session.isInitialized) {
-                    session.reportError("Le jeu s’est arrêté. Votre dernière sauvegarde valide est conservée.", fatal = true)
+                    session.reportError(getString(R.string.app_game_stopped), fatal = true)
                 } else {
-                    preparationError.value = "Le jeu n’a pas pu démarrer. Votre dernière sauvegarde est conservée."
+                    preparationError.value = getString(R.string.app_game_start_failed)
                 }
                 container.scope.launch(Dispatchers.IO) { runCatching { app.platform.reportCapture.failure(outcome, "libretro_$code") } }
             },
@@ -205,7 +206,7 @@ class GameActivity : ComponentActivity() {
                 plan.stickSensitivity,
             )
         session = container.gameSession(plan, engine, lifecycleScope) { report ->
-            // Durées de chaque sauvegarde automatique : `adb logcat -s RetroHubSave`.
+            // Duration of every automatic save: `adb logcat -s RetroHubSave`.
             android.util.Log.i(
                 "RetroHubSave",
                 "autosave ${plan.console}/${plan.core}: stalled=${report.stalledMs} ms capture=${report.captureMs} ms " +
@@ -271,7 +272,7 @@ class GameActivity : ComponentActivity() {
         }
     }
 
-    /** Fichiers que certains cœurs attendent dans le dossier système (Dolphin : dossier Sys). */
+    /** Files some cores expect in the system folder (Dolphin: Sys folder). */
     private fun prepareSystem(plan: LaunchPlan) {
         val system = File(plan.systemDir).also { it.mkdirs() }
         if (plan.core == "dolphin" && !File(system, "dolphin-emu/Sys").isDirectory) {
@@ -289,7 +290,7 @@ class GameActivity : ComponentActivity() {
         if (plan.console == "dreamcast") File(system, "dc").mkdirs()
     }
 
-    // Faux positif de lint : super.dispatchKeyEvent est l’API publique d’Activity.
+    // Lint false positive: super.dispatchKeyEvent is Activity's public API.
     @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (!::session.isInitialized) return super.dispatchKeyEvent(event)
@@ -305,7 +306,7 @@ class GameActivity : ComponentActivity() {
             controllerInput.update { it.copy(keys = physicalKeys + motionKeys) }
         }
         if (paused && inspectingControls && mapped != null) return true
-        // Menu : bouton Guide / Menu, ou la combinaison choisie (Select + Start, L3 + R3).
+        // Menu: Guide / Menu button, or the chosen combination (Select + Start, L3 + R3).
         if (event.action == KeyEvent.ACTION_DOWN) held += code else held -= code
         val pair =
             when (plan.menuShortcut) {
@@ -341,10 +342,10 @@ class GameActivity : ComponentActivity() {
         return true
     }
 
-    /** Une manette par joueur ; sans le multijoueur, toutes jouent le joueur 1. */
+    /** One gamepad per player; without multiplayer, all of them play player 1. */
     private fun port(event: android.view.InputEvent): Int = if (!plan.multiplayer) 0 else ((event.device?.controllerNumber ?: 1) - 1).coerceIn(0, 3)
 
-    /** Touches choisies par le joueur pour cette console (page Commandes). */
+    /** Buttons chosen by the player for this console (Controls page). */
     private fun remapped(code: Int): PadKey? = plan.remap.entries.firstOrNull { it.value == code }?.key?.let { name ->
         PadKey.entries.firstOrNull { it.name == name }
     }
@@ -380,7 +381,7 @@ class GameActivity : ComponentActivity() {
         router.key(PadKey.DOWN, hatY > 0.5f, port)
         router.stick(Stick.LEFT, event.getAxisValue(MotionEvent.AXIS_X), event.getAxisValue(MotionEvent.AXIS_Y), port)
         router.stick(Stick.RIGHT, event.getAxisValue(MotionEvent.AXIS_Z), event.getAxisValue(MotionEvent.AXIS_RZ), port)
-        // Gâchettes analogiques (GameCube, Dreamcast) : au-delà de la moitié, on enfonce L2/R2.
+        // Analog triggers (GameCube, Dreamcast): past halfway, L2/R2 is pressed.
         val left = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE))
         val right = maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS))
         router.key(PadKey.L2, left > 0.5f, port)
@@ -396,7 +397,7 @@ class GameActivity : ComponentActivity() {
         controllerInput.value = ControllerInput()
     }
 
-    /** Manette Android → RetroPad (A et B, X et Y inversés), et un clavier pour jouer au bureau. */
+    /** Android gamepad to RetroPad (A and B, X and Y swapped), and a keyboard to play at a desk. */
     private fun padKey(event: KeyEvent): PadKey? = when (event.keyCode) {
         KeyEvent.KEYCODE_DPAD_UP -> PadKey.UP
         KeyEvent.KEYCODE_DPAD_DOWN -> PadKey.DOWN
@@ -426,8 +427,8 @@ class GameActivity : ComponentActivity() {
         guide.cancel()
         releaseInputs()
         super.onPause()
-        // Plus de sauvegarde périodique : la partie est gardée dès qu’on la quitte des yeux
-        // (Accueil, autre application, écran verrouillé, appel), et à la sortie du jeu (finish).
+        // No periodic save any more: the game is saved as soon as it leaves the player's sight
+        // (Home, another app, locked screen, call), and when leaving the game (finish).
         if (!isFinishing && ::session.isInitialized) {
             session.pause()
             (application as RetroHubApp).container.scope.launch { session.saveInBackground() }
@@ -479,17 +480,17 @@ class GameActivity : ComponentActivity() {
         }
     }
 
-    /** Pour les tests instrumentés : la partie et sa vue. */
+    /** For instrumented tests: the game and its view. */
     internal val gameSession get() = session
     internal val gameView get() = retroView
 
-    /** Images rendues par le cœur (les tests de bout en bout vérifient que le jeu tourne). */
+    /** Frames rendered by the core (end-to-end tests check that the game runs). */
     val frames get() = engine.frames
 
     companion object {
         const val EXTRA_PLAN = "plan"
 
-        /** Partie en cours, pour les tests instrumentés. */
+        /** Running game, for instrumented tests. */
         @Volatile
         var current: java.lang.ref.WeakReference<GameActivity>? = null
     }

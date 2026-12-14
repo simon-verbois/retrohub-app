@@ -48,10 +48,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.core.formatBytes
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.library.Game
 import ovh.verbois.retrohub.library.StorageUsage
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.CenteredMessage
@@ -67,11 +70,16 @@ import ovh.verbois.retrohub.ui.home.GameCard
 import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.theme.Palette
 
-enum class Sort(val label: String) {
-    RECENT("Récents"),
-    TITLE("A → Z"),
-    CONSOLE("Console"),
-    FAVORITES("Favoris"),
+enum class Sort(private val labelRes: StringResource) {
+    RECENT(Res.string.library_sort_recent),
+    TITLE(Res.string.library_sort_title),
+    CONSOLE(Res.string.library_sort_console),
+    FAVORITES(Res.string.library_sort_favorites),
+    ;
+
+    /** The sort name in the current language. */
+    val label: String
+        @Composable get() = stringResource(labelRes)
 }
 
 private val consoleOrder = Consoles.all.mapIndexed { index, console -> console.id to index }.toMap()
@@ -125,7 +133,7 @@ fun LibraryScreen(controller: UiController, console: String?, favoritesOnly: Boo
     if (favoritesOnly && base.isEmpty()) {
         SideEffect { tree.content = tree.header }
         AutoFocus(tree.header)
-        CenteredMessage("Aucun favori pour l’instant", "", Lucide.Heart)
+        CenteredMessage(stringResource(Res.string.library_no_favorite), "", Lucide.Heart)
         return
     }
     val grid = rememberLazyGridState()
@@ -178,7 +186,7 @@ fun LibraryScreen(controller: UiController, console: String?, favoritesOnly: Boo
             val columns = ((maxWidth - 32.dp + 12.dp) / (minimum + 12.dp)).toInt().coerceAtLeast(1)
             val navigation = ovh.verbois.retrohub.ui.components.gridNavigation(grid, shown.size, columns)
             if (shown.isEmpty()) {
-                CenteredMessage("Aucun jeu", "", Lucide.FolderOpen)
+                CenteredMessage(stringResource(Res.string.library_no_game), "", Lucide.FolderOpen)
             } else {
                 LazyVerticalGrid(
                     state = grid,
@@ -279,7 +287,7 @@ fun DownloadsScreen(controller: UiController) {
                     ) {
                         if (state is ovh.verbois.retrohub.library.DownloadState.Running) {
                             ConsoleMenuItem(
-                                "Annuler le téléchargement",
+                                stringResource(Res.string.home_menu_cancel_download),
                                 icon = Lucide.X,
                                 onClick = {
                                     menuGame = null
@@ -290,7 +298,7 @@ fun DownloadsScreen(controller: UiController) {
                         if (state is ovh.verbois.retrohub.library.DownloadState.Failed) {
                             if (state.retryable) {
                                 ConsoleMenuItem(
-                                    "Réessayer",
+                                    stringResource(Res.string.components_retry),
                                     icon = Lucide.RefreshCw,
                                     onClick = {
                                         menuGame = null
@@ -299,7 +307,7 @@ fun DownloadsScreen(controller: UiController) {
                                 )
                             }
                             ConsoleMenuItem(
-                                "Annuler le téléchargement",
+                                stringResource(Res.string.home_menu_cancel_download),
                                 icon = Lucide.X,
                                 onClick = {
                                     menuGame = null
@@ -309,7 +317,7 @@ fun DownloadsScreen(controller: UiController) {
                         }
                         if (game.downloaded && state !is ovh.verbois.retrohub.library.DownloadState.Running) {
                             ConsoleMenuItem(
-                                "Supprimer du téléphone",
+                                stringResource(Res.string.home_menu_remove_from_phone),
                                 icon = Lucide.Trash2,
                                 tint = Palette.Danger,
                                 onClick = {
@@ -326,15 +334,15 @@ fun DownloadsScreen(controller: UiController) {
     }
     confirm?.let { game ->
         ConfirmDialog(
-            "Supprimer du téléphone ?",
-            "« ${game.title} » sera retiré de ce téléphone pour libérer ${formatBytes(game.local?.size ?: 0)}. Vos sauvegardes restent, ici et sur le serveur.",
-            "Supprimer",
+            stringResource(Res.string.home_menu_remove_title),
+            stringResource(Res.string.library_remove_message, game.title, formatBytes(game.local?.size ?: 0)),
+            stringResource(Res.string.home_menu_remove_confirm),
             onConfirm = {
                 confirm = null
                 scope.launch {
                     container.downloads.delete(game.playGameId)
                     usage = container.downloads.usage()
-                    controller.show("« ${game.title} » a été supprimé du téléphone. Vos sauvegardes sont conservées.")
+                    controller.show(Res.string.library_removed, game.title)
                 }
             },
             onDismiss = { confirm = null },
@@ -355,7 +363,7 @@ private fun StorageCard(usage: StorageUsage?, onClick: () -> Unit, modifier: Mod
             ) {
                 Icon(Lucide.HardDrive, null, Modifier.size(32.dp), tint = Palette.Text)
                 Text(usage?.let { formatBytes(it.total) } ?: "…", style = MaterialTheme.typography.headlineMedium, color = Palette.Text, maxLines = 1)
-                Text("utilisés", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(Res.string.library_storage_used), style = MaterialTheme.typography.bodySmall)
             }
             usage?.let {
                 ProgressLine(
@@ -365,13 +373,19 @@ private fun StorageCard(usage: StorageUsage?, onClick: () -> Unit, modifier: Mod
             }
         }
         Column(Modifier.padding(horizontal = 4.dp)) {
-            Text("Stockage", style = MaterialTheme.typography.titleMedium)
-            Text(usage?.let { "${formatBytes(it.free)} libres" } ?: "…", style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            Text(stringResource(Res.string.library_storage), style = MaterialTheme.typography.titleMedium)
+            Text(
+                usage?.let {
+                    stringResource(Res.string.library_storage_free, formatBytes(it.free))
+                } ?: "…",
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+            )
         }
     }
 }
 
-/** Bouton de filtre : console et tri, dans un petit menu qui s’ouvre dessous. */
+/** Filter button: console and sort, in a small menu that opens below. */
 @Composable
 private fun FilterMenu(
     filter: String?,
@@ -384,7 +398,15 @@ private fun FilterMenu(
     var open by remember { mutableStateOf(false) }
     val menuFocus = remember { FocusRequester() }
     Box {
-        RoundButton(Lucide.SlidersHorizontal, "Filtrer et trier", { open = true }, modifier, size = 48.dp, selected = filter != null || sort != Sort.RECENT)
+        RoundButton(
+            Lucide.SlidersHorizontal,
+            stringResource(Res.string.library_filter_sort),
+            { open = true },
+            modifier,
+            size = 48.dp,
+            selected =
+            filter != null || sort != Sort.RECENT,
+        )
         ovh.verbois.retrohub.ui.components.ConsoleDropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
@@ -392,12 +414,12 @@ private fun FilterMenu(
         ) {
             // A single scrollable column stays usable on narrow phones and in split screen.
             Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(horizontal = 6.dp)) {
-                MenuChoice("Toutes", filter == null, null) {
+                MenuChoice(stringResource(Res.string.library_filter_all), filter == null, null) {
                     onFilter(null)
                     open = false
                 }
                 consoles.groupBy { it.generation }.toSortedMap().forEach { (generation, group) ->
-                    MenuLabel("Génération $generation")
+                    MenuLabel(stringResource(Res.string.library_generation, generation))
                     group.forEach { console ->
                         MenuChoice(console.shortName, filter == console.id, Color(console.color)) {
                             onFilter(console.id)
@@ -405,7 +427,7 @@ private fun FilterMenu(
                         }
                     }
                 }
-                MenuLabel("Trier")
+                MenuLabel(stringResource(Res.string.library_sort))
                 Sort.entries.forEach { option ->
                     MenuChoice(option.label, sort == option, null) {
                         onSort(option)

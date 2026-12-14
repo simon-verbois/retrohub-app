@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_column_catalogue">Catalogus</string>
+    <string name="home_column_recent">Recent</string>
+    <string name="home_column_favorites">Favorieten</string>
+    <string name="home_favorite">Favoriet</string>
+    <string name="home_action_unsupported">Hier nog niet speelbaar</string>
+    <string name="home_action_downloading">Downloaden %1$d%</string>
+    <string name="home_action_resume">Hervatten</string>
+    <string name="home_action_play">Spelen</string>
+    <string name="home_action_download">Downloaden · %1$s</string>
+    <string name="home_action_not_on_server">Nog niet op de server</string>
+    <string name="home_download_connection_lost">Verbinding verbroken. De download gaat verder waar hij gebleven was.</string>
+    <string name="home_download_failed">Downloaden is mislukt. Probeer het opnieuw.</string>
+    <string name="home_download_not_on_server">Deze game is nog niet op de server geïnstalleerd.</string>
+    <string name="home_download_no_space">Niet genoeg vrije ruimte (%1$s nodig). Verwijder een gedownloade game.</string>
+    <string name="home_download_corrupted">De download is beschadigd aangekomen. Probeer het opnieuw.</string>
+    <string name="home_download_rom_changed">Er is een nieuwe versie van de game beschikbaar op de server.</string>
+    <string name="home_menu_game_page">Gamepagina</string>
+    <string name="home_menu_new_game">Nieuw spel</string>
+    <string name="home_menu_remove_favorite">Uit favorieten verwijderen</string>
+    <string name="home_menu_add_favorite">Aan favorieten toevoegen</string>
+    <string name="home_menu_mods">Mods</string>
+    <string name="home_menu_retry_download">Download opnieuw proberen</string>
+    <string name="home_menu_cancel_download">Download annuleren</string>
+    <string name="home_menu_remove_from_phone">Van de telefoon verwijderen</string>
+    <string name="home_menu_remove_title">Van de telefoon verwijderen?</string>
+    <string name="home_menu_remove_message">“%1$s” wordt van dit apparaat verwijderd. Je opslagbestanden blijven bewaard.</string>
+    <string name="home_menu_remove_confirm">Verwijderen</string>
+    <string name="home_launching">Starten…</string>
+    <plurals name="home_games_count">
+        <item quantity="one">%1$d game</item>
+        <item quantity="other">%1$d games</item>
+    </plurals>
+</resources>

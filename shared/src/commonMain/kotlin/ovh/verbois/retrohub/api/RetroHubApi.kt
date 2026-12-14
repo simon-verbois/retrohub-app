@@ -34,7 +34,9 @@ import okio.FileSystem
 import okio.Path
 import okio.buffer
 import okio.use
+import org.jetbrains.compose.resources.getString
 import ovh.verbois.retrohub.core.sha256
+import ovh.verbois.retrohub.resources.*
 
 val ApiJson =
     Json {
@@ -44,12 +46,12 @@ val ApiJson =
         coerceInputValues = true
     }
 
-/** Ce que l’API sait de la session en cours : adresse du serveur et jeton de l’appareil. */
+/** What the API knows about the current session: the server address and the device token. */
 interface ApiSession {
     val server: String?
     val token: String?
 
-    /** Un 401 sur une route authentifiée : oublier le jeton, revenir à la connexion. */
+    /** A 401 on an authenticated route: forget the token and go back to sign-in. */
     suspend fun onUnauthorized(message: String)
 }
 
@@ -62,9 +64,10 @@ sealed interface LibraryResult {
 data class DownloadedSave(val revision: Int, val core: String, val romSha256: String, val sha256: String)
 
 /**
- * Client de l’API native de RetroHub. Les routes sont sous /api/v1 ; les erreurs deviennent des
- * [ApiException]. Un 503 de maintenance est réessayé sur place quand l’attente est courte, sinon
- * remonte en [ApiException.Maintenance] pour que la tâche de fond se replanifie.
+ * Client of RetroHub's native API. Routes live under /api/v1; errors become [ApiException]s. A 503
+ * maintenance response is retried in place when the wait is short, otherwise it surfaces as
+ * [ApiException.Maintenance] so the background task reschedules itself. Every request carries
+ * `Accept-Language` with the interface language, so the server's messages match the app.
  */
 class RetroHubApi(
     private val http: HttpClient,
@@ -72,13 +75,14 @@ class RetroHubApi(
     private val wait: suspend (Long) -> Unit = { delay(it * 1000) },
     private val maxInlineWaitSeconds: Long = 30,
     private val maxMaintenanceRetries: Int = 3,
+    private val language: () -> String = ::uiLanguageCode,
 ) {
     /** Only the two consented report contracts may be used by the persisted outbox. */
     suspend fun sendReport(route: String, body: String, id: String) {
         require(route in setOf("/native/diagnostics", "/native/bug-reports"))
         // A maintenance retry must never pick up another account's token after a sign-in change.
         val destination = api(route)
-        val token = session.token ?: throw ApiException.Unauthorized("Reliez cet appareil à votre compte.")
+        val token = session.token ?: throw ApiException.Unauthorized(getString(Res.string.api_unauthorized_link))
         val response = try {
             request(
                 HttpMethod.Post,
@@ -92,10 +96,10 @@ class RetroHubApi(
             throw error
         }
         val accepted = runCatching { ApiJson.parseToJsonElement(response).jsonObject["id"]?.jsonPrimitive?.content }.getOrNull()
-        if (accepted != id) throw ApiException.UnsupportedServer("Le serveur n’a pas confirmé le rapport. Réessayez ou utilisez Partager.")
+        if (accepted != id) throw ApiException.UnsupportedServer(getString(Res.string.api_report_unconfirmed))
     }
 
-    // ---- Découverte et connexion ------------------------------------------------------------
+    // ---- Discovery and sign-in --------------------------------------------------------------
 
     suspend fun status(server: String): ServerStatus {
         val text =
@@ -104,15 +108,12 @@ class RetroHubApi(
             try {
                 ApiJson.decodeFromString(ServerStatus.serializer(), text)
             } catch (_: SerializationException) {
-                throw ApiException.UnsupportedServer("Aucun serveur RetroHub à cette adresse.")
+                throw ApiException.UnsupportedServer(getString(Res.string.api_no_server_here))
             } catch (_: IllegalArgumentException) {
-                throw ApiException.UnsupportedServer("Aucun serveur RetroHub à cette adresse.")
+                throw ApiException.UnsupportedServer(getString(Res.string.api_no_server_here))
             }
         if (status.apiVersion != SUPPORTED_API_VERSION) {
-            throw ApiException.UnsupportedServer(
-                "Ce serveur RetroHub (${status.serverVersion}) n’est pas compatible avec cette version de l’application. " +
-                    "Mettez à jour l’application ou le serveur.",
-            )
+            throw ApiException.UnsupportedServer(getString(Res.string.api_incompatible_server, status.serverVersion))
         }
         return status
     }
@@ -144,11 +145,10 @@ class RetroHubApi(
         request(HttpMethod.Get, api("/native/events"), headers = headers, streaming = true) { response ->
             val type = response.headers[HttpHeaders.ContentType]?.substringBefore(';')?.trim()
             if (response.status.value != 200 || !type.equals("text/event-stream", ignoreCase = true)) {
-                throw ApiException.UnsupportedServer("Le serveur ne propose pas les mises à jour instantanées.")
+                throw ApiException.UnsupportedServer(getString(Res.string.api_no_live_updates))
             }
-            readLibraryEvents(response.bodyAsChannel(), lastEventId, receive) {
-                session.onUnauthorized("Cet appareil n’est plus connecté. Reliez-le de nouveau à votre compte.")
-            }
+            val expired = getString(Res.string.api_unauthorized_expired)
+            readLibraryEvents(response.bodyAsChannel(), lastEventId, receive) { session.onUnauthorized(expired) }
         }
     }
 
@@ -166,9 +166,9 @@ class RetroHubApi(
 
     suspend fun devices(): List<DeviceItem> = get("/account/devices", kotlinx.serialization.builtins.ListSerializer(DeviceItem.serializer()))
 
-    // ---- Compte ----
+    // ---- Account ----
 
-    /** Préférences du compte, partagées avec le web (GET/PUT /settings, objet complet). */
+    /** Account preferences, shared with the web (GET/PUT /settings, the whole object). */
     suspend fun preferences(): kotlinx.serialization.json.JsonObject =
         ApiJson.parseToJsonElement(request(HttpMethod.Get, api("/settings")) { it.bodyAsText() }) as kotlinx.serialization.json.JsonObject
 
@@ -193,12 +193,12 @@ class RetroHubApi(
     suspend fun createPairingCode(): PairingCode =
         decode(request(HttpMethod.Post, api("/account/devices/pairing"), json = "{}") { it.bodyAsText() }, PairingCode.serializer())
 
-    /** Renommer un appareil (route demandée au serveur, voir docs/server-requests.md). */
+    /** Renames a device (route requested from the server, see docs/server-requests.md). */
     suspend fun renameDevice(id: String, name: String) {
         request(HttpMethod.Patch, api("/account/devices/$id"), json = encode(DeviceRename.serializer(), DeviceRename(name))) { }
     }
 
-    // ---- Bibliothèque -------------------------------------------------------------------------
+    // ---- Library ------------------------------------------------------------------------------
 
     suspend fun library(etag: String?): LibraryResult =
         request(HttpMethod.Get, api("/native/library"), headers = listOfNotNull(etag?.let { HttpHeaders.IfNoneMatch to it })) {
@@ -230,7 +230,10 @@ class RetroHubApi(
     suspend fun catalogue(query: CatalogueQuery): CataloguePage {
         val parameters = listOfNotNull(
             "q" to query.search.take(250), "page" to query.page.coerceAtLeast(1).toString(), "limit" to "24",
-            "sort" to query.sort, "prefer_french" to query.preferFrench.toString(),
+            "sort" to query.sort,
+            // `prefer_french`: servers published before `prefer_language`, which would otherwise put French first.
+            "prefer_french" to (query.preferLanguage == "fr").toString(),
+            query.preferLanguage.takeIf { Regex("[a-z]{2}").matches(it) }?.let { "prefer_language" to it },
             query.console.takeIf { it.isNotBlank() }?.let { "console" to it },
             query.language.takeIf { it.isNotBlank() }?.let { "language" to it },
             query.installed?.let { "installed" to it.toString() },
@@ -270,7 +273,7 @@ class RetroHubApi(
         request(HttpMethod.Put, api("/library/$id"), json = encode(LibraryUpdate.serializer(), update)) { }
     }
 
-    /** Demande au serveur d’installer une version d’une source (tâche de fond côté serveur). */
+    /** Asks the server to install a version of a source (background job on the server). */
     suspend fun installOnServer(gameId: String, versionId: String) {
         request(
             HttpMethod.Post,
@@ -280,11 +283,11 @@ class RetroHubApi(
         }
     }
 
-    // ---- Fichiers (ROM, BIOS, illustrations) --------------------------------------------------
+    // ---- Files (ROMs, BIOS, artwork) ----------------------------------------------------------
 
     /**
-     * Télécharge [url] (adresse du serveur, relative ou absolue) et passe la réponse à [consume].
-     * [rangeStart] > 0 demande la suite d’un fichier partiel.
+     * Downloads [url] (a server address, relative or absolute) and hands the response to [consume].
+     * [rangeStart] > 0 asks for the rest of a partial file.
      */
     suspend fun <T> download(url: String, rangeStart: Long = 0, consume: suspend (status: Int, contentRange: String?, body: ByteReadChannel) -> T): T = request(
         HttpMethod.Get,
@@ -293,14 +296,14 @@ class RetroHubApi(
         okStatuses = setOf(206),
     ) { consume(it.status.value, it.headers[HttpHeaders.ContentRange], it.bodyAsChannel()) }
 
-    // ---- Sauvegardes --------------------------------------------------------------------------
+    // ---- Saves --------------------------------------------------------------------------------
 
     suspend fun saveVersions(gameId: String, kind: String, slot: Int): List<RemoteSave> =
         get("/games/$gameId/saves/$kind/$slot/versions", kotlinx.serialization.builtins.ListSerializer(RemoteSave.serializer()))
 
     /**
-     * Télécharge une révision dans [target] et vérifie X-Content-SHA256 ; un corps abîmé est
-     * retéléchargé une fois avant d’abandonner.
+     * Downloads a revision into [target] and checks X-Content-SHA256; a damaged body is downloaded
+     * once more before giving up.
      */
     suspend fun readSave(gameId: String, kind: String, slot: Int, revision: Int?, fs: FileSystem, target: Path): DownloadedSave {
         repeat(2) { attempt ->
@@ -327,9 +330,9 @@ class RetroHubApi(
                     }
                 }
             if (result != null) return result
-            if (attempt == 1) throw ApiException.Offline()
+            if (attempt == 1) throw ApiException.Offline(message = getString(Res.string.api_offline))
         }
-        throw ApiException.Offline()
+        throw ApiException.Offline(message = getString(Res.string.api_offline))
     }
 
     data class SaveUpload(
@@ -345,7 +348,7 @@ class RetroHubApi(
         val modFingerprint: String? = null,
     )
 
-    /** Envoie le fichier [source] ; renvoie la nouvelle révision, ou lève SaveConflict sur 409. */
+    /** Uploads the [source] file; returns the new revision, or throws SaveConflict on a 409. */
     suspend fun putSave(upload: SaveUpload, fs: FileSystem, source: Path): RemoteSave {
         val size = fs.metadata(source).size ?: 0L
         val digest = fs.sha256(source)
@@ -370,14 +373,14 @@ class RetroHubApi(
                     ) { it.bodyAsText() }
                 return decode(text, RemoteSave.serializer())
             } catch (error: ApiException.Http) {
-                // 400 : le corps reçu ne correspond pas à X-Content-SHA256 (envoi coupé) → on renvoie.
+                // 400: the received body does not match X-Content-SHA256 (upload cut short), so send it again.
                 if (error.status != 400 || attempt == 1) throw error
             }
         }
         error("unreachable")
     }
 
-    // ---- Sessions hors ligne ------------------------------------------------------------------
+    // ---- Offline sessions --------------------------------------------------------------------
 
     suspend fun postSessions(sessions: List<OfflineSession>): SessionResults {
         require(sessions.size <= MAX_SESSIONS_PER_BATCH)
@@ -388,25 +391,26 @@ class RetroHubApi(
         return decode(text, SessionResults.serializer())
     }
 
-    // ---- Mécanique ----------------------------------------------------------------------------
+    // ---- Plumbing -----------------------------------------------------------------------------
 
-    fun resolve(url: String): String = ServerAddress.resolve(requireServer(), url)
+    /** Absolute address of a server path; the screens only call it once a server is chosen. */
+    fun resolve(url: String): String = ServerAddress.resolve(session.server ?: throw ApiException.Unauthorized("Choose your RetroHub server first."), url)
 
-    private fun requireServer(): String = session.server ?: throw ApiException.Unauthorized("Choisissez d’abord votre serveur RetroHub.")
+    private suspend fun requireServer(): String = session.server ?: throw ApiException.Unauthorized(getString(Res.string.api_choose_server))
 
-    private fun api(path: String): String = requireServer().trimEnd('/') + "/api/v1" + path
+    private suspend fun api(path: String): String = requireServer().trimEnd('/') + "/api/v1" + path
 
     private suspend fun <T> get(path: String, serializer: kotlinx.serialization.KSerializer<T>): T =
         decode(request(HttpMethod.Get, api(path)) { it.bodyAsText() }, serializer)
 
     private fun <T> encode(serializer: kotlinx.serialization.KSerializer<T>, value: T): String = ApiJson.encodeToString(serializer, value)
 
-    private fun <T> decode(text: String, serializer: kotlinx.serialization.KSerializer<T>): T = try {
+    private suspend fun <T> decode(text: String, serializer: kotlinx.serialization.KSerializer<T>): T = try {
         ApiJson.decodeFromString(serializer, text)
     } catch (error: SerializationException) {
-        throw ApiException.Http(0, "Réponse inattendue du serveur. Mettez à jour l’application.")
+        throw ApiException.Http(0, getString(Res.string.api_unexpected_response))
     } catch (error: IllegalArgumentException) {
-        throw ApiException.Http(0, "Réponse inattendue du serveur. Mettez à jour l’application.")
+        throw ApiException.Http(0, getString(Res.string.api_unexpected_response))
     }
 
     private suspend fun <T> request(
@@ -423,13 +427,12 @@ class RetroHubApi(
         var retries = 0
         while (true) {
             try {
+                val token = if (authenticated) session.token ?: throw ApiException.Unauthorized(getString(Res.string.api_unauthorized_link)) else null
                 return http.prepareRequest {
                     this.method = method
                     url(url)
-                    if (authenticated) {
-                        val token = session.token ?: throw ApiException.Unauthorized("Reliez cet appareil à votre compte.")
-                        header(HttpHeaders.Authorization, "Bearer $token")
-                    }
+                    header(HttpHeaders.AcceptLanguage, language())
+                    if (token != null) header(HttpHeaders.Authorization, "Bearer $token")
                     headers.forEach { (name, value) -> header(name, value) }
                     applyBody(json, body)
                 }.execute { response ->
@@ -449,7 +452,7 @@ class RetroHubApi(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Throwable) {
-                throw ApiException.Offline(error)
+                throw ApiException.Offline(error, getString(Res.string.api_offline))
             }
         }
     }
@@ -473,7 +476,7 @@ class RetroHubApi(
             when (detail) {
                 is JsonPrimitive -> detail.content
                 is JsonObject -> detail["message"]?.jsonPrimitive?.content
-                is JsonArray -> "Requête refusée par le serveur. Mettez à jour l’application."
+                is JsonArray -> getString(Res.string.api_request_refused)
                 else -> null
             } ?: defaultMessage(code)
         return when {
@@ -482,7 +485,8 @@ class RetroHubApi(
                 ApiException.Unauthorized(message)
             }
 
-            code == 503 -> ApiException.Maintenance(response.headers[HttpHeaders.RetryAfter]?.trim()?.toLongOrNull() ?: 30)
+            code == 503 ->
+                ApiException.Maintenance(response.headers[HttpHeaders.RetryAfter]?.trim()?.toLongOrNull() ?: 30, getString(Res.string.api_maintenance))
 
             code == 409 && detail is JsonObject && detail["current_revision"] != null ->
                 ApiException.SaveConflict(detail["current_revision"]!!.jsonPrimitive.intOrNull ?: 0, message)
@@ -491,13 +495,13 @@ class RetroHubApi(
         }
     }
 
-    private fun defaultMessage(code: Int): String = when (code) {
-        401 -> "Cet appareil n’est plus connecté. Reliez-le de nouveau à votre compte."
-        404 -> "Introuvable sur le serveur."
-        413 -> "Sauvegarde trop volumineuse pour le serveur. Elle reste sur cet appareil."
-        429 -> "Trop de tentatives. Réessayez dans une minute."
-        in 500..599 -> "Le serveur rencontre un problème. Réessayez plus tard."
-        else -> "Le serveur a refusé la demande ($code)."
+    private suspend fun defaultMessage(code: Int): String = when (code) {
+        401 -> getString(Res.string.api_unauthorized_expired)
+        404 -> getString(Res.string.api_not_found)
+        413 -> getString(Res.string.api_save_too_large)
+        429 -> getString(Res.string.api_too_many_attempts)
+        in 500..599 -> getString(Res.string.api_server_problem)
+        else -> getString(Res.string.api_refused_status, code)
     }
 
     companion object {
@@ -505,7 +509,7 @@ class RetroHubApi(
     }
 }
 
-/** Corps d’envoi lu depuis un fichier, sans tout charger en mémoire (états GameCube jusqu’à 128 Mo). */
+/** Upload body read from a file, without loading it all in memory (GameCube states reach 128 MB). */
 private class FileContent(private val fs: FileSystem, private val path: Path, private val size: Long) : OutgoingContent.WriteChannelContent() {
     override val contentLength: Long get() = size
     override val contentType: ContentType get() = ContentType.Application.OctetStream
@@ -522,7 +526,7 @@ private class FileContent(private val fs: FileSystem, private val path: Path, pr
     }
 }
 
-/** Copie un canal Ktor par blocs de 64 Kio. */
+/** Copies a Ktor channel in 64 KiB blocks. */
 suspend fun copy(channel: ByteReadChannel, write: (ByteArray, Int) -> Unit): Long {
     val buffer = ByteArray(64 * 1024)
     var total = 0L

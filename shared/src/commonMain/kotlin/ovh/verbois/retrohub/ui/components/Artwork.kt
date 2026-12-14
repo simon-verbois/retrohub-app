@@ -37,7 +37,7 @@ import ovh.verbois.retrohub.resources.artwork_orbital_lounge
 import ovh.verbois.retrohub.resources.artwork_star_canyon
 import ovh.verbois.retrohub.ui.theme.Palette
 
-/** Adresse du serveur, pour résoudre les URL relatives des illustrations. */
+/** Server address, to resolve the relative URLs of the artwork. */
 val LocalServer = compositionLocalOf<String?> { null }
 
 fun artworkResource(console: String): DrawableResource = when (Consoles[console]?.artwork ?: Artwork.ORBITAL_LOUNGE) {
@@ -55,8 +55,8 @@ fun resolveArtwork(url: String?): String? {
 }
 
 /**
- * Jaquette d’un jeu servie par RetroHub ; sans image (ou 404), l’illustration locale de la console
- * avec le titre, comme le web.
+ * Cover art of a game served by RetroHub; without an image (or on a 404), the local illustration of
+ * the console with the title, like the web.
  */
 @Composable
 fun GameArt(

@@ -53,10 +53,11 @@ import ovh.verbois.retrohub.ui.theme.Palette
 import java.io.File
 
 /**
- * Parcours complet sur le vrai backend (scripts/e2e-backend.py, adb reverse tcp:8011) :
- * appairage, catalogue, téléchargement vérifié, jeu NES qui rend des images, sauvegardes avec
- * appareil et date, conflit, sessions hors ligne puis renvoi (duplicate), révocation (401).
- * Lancé par scripts/test.sh e2e sur une application aux données effacées.
+ * Full journey on the real backend (scripts/e2e-backend.py, adb reverse tcp:8011): pairing,
+ * catalogue, verified download, a NES game that renders frames, saves with device and date,
+ * conflict, offline sessions then re-sending (duplicate), revocation (401). The interface runs in
+ * French (scripts/test.sh sets the app language), which the assertions rely on.
+ * Started by scripts/test.sh e2e on an app with cleared data.
  */
 @RunWith(AndroidJUnit4::class)
 class EndToEndTest {
@@ -92,7 +93,7 @@ class EndToEndTest {
         checkSettingsAndBackGesture()
         checkAccountAvatars()
 
-        // Catalogue : le jeu importé arrive dans l’interface console.
+        // Catalogue: the imported game shows up in the console interface.
         waitUntil(30_000, "jeu dans le catalogue") { container.library.games.value.any { it.title == title } }
         waitHome()
         screenshot("home-landscape")
@@ -164,7 +165,7 @@ class EndToEndTest {
         rule.runOnIdle { } // let the new game reach the home
         rule.onNodeWithTag("home-content").assertIsDisplayed()
         screenshot("library-landscape")
-        // Recherche (bouton Y) : plein écran, le jeu du test quel que soit le contenu de la bibliothèque.
+        // Search (Y button): full screen, the test's game whatever the library contains.
         pad(KeyEvent.KEYCODE_BUTTON_Y)
         typeInto("header-search-field", title, open = false)
         rule.waitUntil(10_000) { rule.onAllNodesWithTag("search-result-$gameId").fetchSemanticsNodes().isNotEmpty() }
@@ -266,7 +267,7 @@ class EndToEndTest {
         screenshot("selected-portrait")
         rule.onNodeWithTag("game-details").assertIsDisplayed()
         assertTrue(GameActivity.current?.get() == null)
-        // Lancement du cœur NES : la vue émulateur rend des images. Au moins 10 s, pour compter.
+        // Launching the NES core: the emulator view renders frames. At least 10 s, to count.
         rule.onNodeWithTag("game-primary-action").performClick()
         waitFrames(120)
         if (liveEvents) {
@@ -321,12 +322,12 @@ class EndToEndTest {
         sendPad(KeyEvent.KEYCODE_BUTTON_B)
         waitFrames(resumedFrame + 10)
 
-        // Une partie arrive du web pendant qu’on joue : conflit au retour.
+        // A game arrives from the web while playing: conflict on return.
         backend.putSave(gameId, "state", 1, "partie depuis le web".encodeToByteArray())
         saveStateInSlot(1)
         quitGame()
 
-        // La sauvegarde automatique part avec l’appareil et l’heure de la partie.
+        // The automatic save goes out with the device and the time of the game.
         waitUntil(60_000, "sauvegarde automatique sur le serveur") {
             backend.saves(gameId).any { it["kind"]!!.jsonPrimitive.content == "state" && it["slot"]!!.jsonPrimitive.content == "0" }
         }
@@ -336,7 +337,7 @@ class EndToEndTest {
         assertEquals(deviceName, auto["device"]!!.jsonObject["name"]!!.jsonPrimitive.content)
         assertTrue(auto["played_at"]!!.jsonPrimitive.content.isNotBlank())
 
-        // Conflit : les deux versions côte à côte, le joueur garde celle du téléphone.
+        // Conflict: both versions side by side, the player keeps the phone's.
         waitUntil(60_000, "conflit détecté") { runBlocking { container.saveStore.find(gameId, "state", 1)?.inConflict == true } }
         touchPrimaryAction()
         waitText("Quelle partie reprendre ?", timeout = 20_000)
@@ -362,12 +363,12 @@ class EndToEndTest {
         assertEquals(deviceName, slot1["device"]!!.jsonObject["name"]!!.jsonPrimitive.content)
         pad(KeyEvent.KEYCODE_BUTTON_B)
 
-        // Sessions hors ligne : réseau coupé, la session attend ; réseau rétabli, la file se vide.
+        // Offline sessions: network cut, the session waits; network back, the queue empties.
         val playedBefore = backend.game(gameId)["played_seconds"]!!.jsonPrimitive.content.toLong()
         shell("svc wifi disable")
         shell("svc data disable")
         waitUntil(30_000, "hors ligne") { !container.platform.online.value }
-        // Déjà joué : la carte « Reprendre » apparaît, et le jeu se lance sans réseau.
+        // Already played: the "Resume" card appears, and the game launches without a network.
         waitText("Reprendre")
         touchPrimaryAction()
         waitFrames(60)
@@ -405,7 +406,7 @@ class EndToEndTest {
             )
         assertEquals("duplicate", duplicate["results"]!!.jsonArray.single().jsonObject["status"]!!.jsonPrimitive.content)
 
-        // Révocation sur le web : le prochain appel reçoit 401, l’application revient à la connexion.
+        // Revocation on the web: the next call gets 401, the app returns to sign-in.
         val id = backend.devices().first { it["name"]!!.jsonPrimitive.content == deviceName }["id"]!!.jsonPrimitive.content
         backend.revoke(id)
         runBlocking { container.sync.syncNow() }
@@ -415,7 +416,7 @@ class EndToEndTest {
         screenshot("signed-out-landscape")
     }
 
-    // ---- Étapes -------------------------------------------------------------------------------
+    // ---- Steps --------------------------------------------------------------------------------
 
     private fun pairWithCode(code: String) {
         waitText("Commencer")
@@ -621,7 +622,7 @@ class EndToEndTest {
         waitFocusedTag("pause-resume")
         focusPauseIcon("pause-quit")
         pad(KeyEvent.KEYCODE_BUTTON_A)
-        // Confirmation : le bouton de la fenêtre est le dernier « Quitter » affiché.
+        // Confirmation: the dialog's button is the last "Quit" shown.
         waitText("Quitter la partie ?")
         pad(KeyEvent.KEYCODE_BUTTON_B)
         waitGone("Quitter la partie ?")
@@ -735,7 +736,7 @@ class EndToEndTest {
     private fun click(text: String, substring: Boolean = false) {
         waitText(text, substring = substring)
         val node = rule.onAllNodesWithText(text, substring = substring)[0]
-        // Le clavier logiciel peut masquer le bouton : on le fait d’abord défiler à l’écran.
+        // The soft keyboard may hide the button: it is scrolled into view first.
         runCatching { node.performScrollTo() }
         node.performClick()
         rule.waitForIdle()
@@ -806,7 +807,7 @@ class EndToEndTest {
         rule.waitForIdle()
     }
 
-    /** Un appui de manette (KeyEvent avec la source gamepad). */
+    /** A gamepad press (a KeyEvent with the gamepad source). */
     private fun sendPad(code: Int) {
         for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
             instrumentation.sendKeySync(KeyEvent(0, 0, action, code, 0, 0, 0, 0, 0, InputDevice.SOURCE_GAMEPAD))
@@ -818,7 +819,7 @@ class EndToEndTest {
         android.util.Log.i("RetroHubE2E", "$command → $output")
     }
 
-    /** Capture d’écran, récupérée par scripts/test.sh dans build/screens/. */
+    /** Screenshot, collected by scripts/test.sh into build/screens/. */
     private fun screenshot(name: String) {
         rule.waitForIdle()
         Thread.sleep(600)

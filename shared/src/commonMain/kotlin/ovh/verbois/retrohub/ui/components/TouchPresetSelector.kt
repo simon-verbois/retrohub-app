@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.emulation.ControlsPlacement
 import ovh.verbois.retrohub.emulation.GameLayouts
 import ovh.verbois.retrohub.emulation.TouchPreset
@@ -55,7 +56,7 @@ fun TouchPresetSelector(selected: TouchPreset, onSelect: (TouchPreset) -> Unit) 
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         TouchPresetPreview(preset, ink, Modifier.fillMaxWidth())
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(preset.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(preset.label), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                             if (active) {
                                 Box(Modifier.size(20.dp).clip(CircleShape).background(ConsoleTone.Selected), contentAlignment = Alignment.Center) {
                                     Icon(Lucide.Check, null, Modifier.size(13.dp), tint = ConsoleTone.OnSelected)
@@ -75,14 +76,14 @@ fun TouchPresetSelector(selected: TouchPreset, onSelect: (TouchPreset) -> Unit) 
                 if (stacked) {
                     Row(surface.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         preview(Modifier.size(width = 112.dp, height = 52.dp))
-                        Text(preset.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = ink)
+                        Text(stringResource(preset.label), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = ink)
                         if (active) Icon(Lucide.Check, null, Modifier.size(18.dp), tint = ink)
                     }
                 } else {
                     Column(surface, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         preview(Modifier.fillMaxWidth())
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(preset.label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = ink)
+                            Text(stringResource(preset.label), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = ink)
                             if (active) Icon(Lucide.Check, null, Modifier.size(18.dp), tint = ink)
                         }
                     }

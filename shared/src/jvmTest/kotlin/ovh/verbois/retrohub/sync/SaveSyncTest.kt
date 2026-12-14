@@ -19,7 +19,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** Révision de base, conflits sans écrasement, restauration du serveur (save_epoch). */
+/** Base revision, conflicts without overwriting, server restore (save_epoch). */
 class SaveSyncTest {
     @Test
     fun completingAnOlderUploadDoesNotClearANewerModIdentity() = runTest {
@@ -56,7 +56,7 @@ class SaveSyncTest {
     private val clock = AppClock { Instant.parse("2026-11-10T10:00:00Z") }
     private val sync = SaveSync(t.api, store, clock)
     private val server = "serveur".encodeToByteArray()
-    private val local = "téléphone".encodeToByteArray()
+    private val local = "phone".encodeToByteArray()
 
     @AfterTest
     fun close() = t.close()
@@ -78,7 +78,7 @@ class SaveSyncTest {
     private fun serveBody(data: ByteArray, revision: Int) =
         t.enqueue(bytes(data, 200, "ETag" to "\"$revision\"", "X-Content-SHA256" to sha256(data), "X-Save-Core" to "fceumm"))
 
-    /** Copie locale synchronisée à la révision [revision], puis éventuellement modifiée. */
+    /** Local copy synced at revision [revision], then possibly modified. */
     private suspend fun synced(revision: Int, changed: Boolean): LocalSave {
         store.write("jeu", "sram", 0, if (changed) local else server)
         val save =
@@ -158,7 +158,7 @@ class SaveSyncTest {
         val save = conflicts.single()
         assertEquals(3, save.conflictRevision)
         assertEquals(SaveSync.WEB_DEVICE, save.conflictDevice)
-        assertEquals("téléphone", store.read("jeu", "sram", 0).decodeToString())
+        assertEquals("phone", store.read("jeu", "sram", 0).decodeToString())
         assertEquals(2, save.baseRevision)
         assertTrue(save.inConflict && !save.pendingUpload)
     }
@@ -190,20 +190,20 @@ class SaveSyncTest {
     @Test
     fun conflictOnUploadKeepsTheLocalCopyAndFetchesTheServerOne() = runTest {
         val save = synced(2, changed = true)
-        t.enqueue(json("""{"detail": {"message": "Une progression plus récente existe.", "current_revision": 4}}""", 409))
+        t.enqueue(json("""{"detail": {"message": "A more recent progress exists.", "current_revision": 4}}""", 409))
         t.enqueue(json("[" + ovh.verbois.retrohub.api.ApiJson.encodeToString(RemoteSave.serializer(), remote(4)) + "]"))
         serveBody(server, 4)
         assertIs<PushResult.Conflict>(sync.push(save, "initial"))
         val after = store.find("jeu", "sram", 0)!!
         assertEquals(4, after.conflictRevision)
         assertEquals("Pixel 8", after.conflictDevice)
-        assertEquals("téléphone", store.read("jeu", "sram", 0).decodeToString())
+        assertEquals("phone", store.read("jeu", "sram", 0).decodeToString())
     }
 
     @Test
     fun conflictWithTheSameContentJustMovesTheBase() = runTest {
         val save = synced(2, changed = true)
-        t.enqueue(json("""{"detail": {"message": "Une progression plus récente existe.", "current_revision": 4}}""", 409))
+        t.enqueue(json("""{"detail": {"message": "A more recent progress exists.", "current_revision": 4}}""", 409))
         t.enqueue(json("[" + ovh.verbois.retrohub.api.ApiJson.encodeToString(RemoteSave.serializer(), remote(4, local)) + "]"))
         assertIs<PushResult.Uploaded>(sync.push(save, "initial"))
         assertEquals(4, store.find("jeu", "sram", 0)!!.baseRevision)
@@ -242,18 +242,18 @@ class SaveSyncTest {
         t.enqueue(json("""{"detail": "Sauvegarde trop volumineuse"}""", 413))
         assertEquals(PushResult.Kept("too_large"), sync.push(save, "initial"))
         assertEquals("too_large", store.find("jeu", "sram", 0)!!.lastError)
-        assertEquals("téléphone", store.read("jeu", "sram", 0).decodeToString())
+        assertEquals("phone", store.read("jeu", "sram", 0).decodeToString())
     }
 
     @Test
     fun serverRestoreTurnsLocalChangesIntoConflicts() = runTest {
         synced(9, changed = true)
-        val restored = "restaurée".encodeToByteArray()
+        val restored = "restored".encodeToByteArray()
         serveBody(restored, 2)
         sync.onServerRestored(LibraryManifest(saveEpoch = "restore-1", games = listOf(game(remote(2, restored)))))
         val save = store.find("jeu", "sram", 0)!!
         assertEquals(2, save.conflictRevision)
-        assertEquals("téléphone", store.read("jeu", "sram", 0).decodeToString())
+        assertEquals("phone", store.read("jeu", "sram", 0).decodeToString())
     }
 
     @Test

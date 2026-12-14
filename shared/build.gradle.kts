@@ -50,7 +50,7 @@ kotlin {
             implementation(libs.jb.lifecycle.runtime.compose)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor)
-            implementation(compose.components.resources)
+            api(compose.components.resources)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
@@ -70,6 +70,8 @@ kotlin {
         jvmTest.dependencies {
             implementation(libs.okhttp.mockwebserver)
             implementation(libs.junit)
+            // Compose resources read the system theme through Skiko, which needs its native library.
+            implementation(compose.desktop.currentOs)
         }
     }
 }
@@ -98,4 +100,10 @@ compose.resources {
         sourceSetName = "commonMain",
         directoryProvider = changelogResources.map { layout.buildDirectory.dir("generated/changelog").get() },
     )
+}
+
+// Unit tests assert the English texts whatever the machine's language.
+tasks.withType<Test>().configureEach {
+    systemProperty("user.language", "en")
+    systemProperty("user.country", "US")
 }

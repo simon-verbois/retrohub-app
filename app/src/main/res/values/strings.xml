@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">RetroHub</string>
+    <string name="app_channel_downloads">Downloads</string>
+    <string name="app_channel_sync">Save sync</string>
+    <string name="app_download_ready_title">“%1$s” is ready</string>
+    <string name="app_download_ready_text">The game is on the phone: it plays even without a connection.</string>
+    <string name="app_download_progress">Downloading “%1$s”</string>
+    <string name="app_game_preparing">Preparing the game…</string>
+    <string name="app_game_core_changed">The emulator changed. Relaunch the game from the library.</string>
+    <string name="app_game_start_failed">The game could not start. Your last save is kept.</string>
+    <string name="app_game_stopped">The game stopped. Your last valid save is kept.</string>
+    <string name="app_engine_load_library">This console’s emulator does not load on this phone.</string>
+    <string name="app_engine_load_game">This game does not start: its file may be damaged. Delete it from the phone, then download it again.</string>
+    <string name="app_engine_gl">This phone lacks the graphics acceleration this console needs.</string>
+    <string name="app_engine_stopped">The emulator stopped. Your last automatic save is kept.</string>
+    <string name="app_engine_rotate_failed">The image could not be rotated. Try again from the game menu.</string>
 </resources>

@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.jetbrains.compose.resources.getString
 import ovh.verbois.retrohub.account.AccountPreferences
 import ovh.verbois.retrohub.account.AccountRepository
 import ovh.verbois.retrohub.account.AuthState
@@ -29,12 +30,13 @@ import ovh.verbois.retrohub.game.GameSession
 import ovh.verbois.retrohub.game.LaunchPlan
 import ovh.verbois.retrohub.library.DownloadManager
 import ovh.verbois.retrohub.library.LibraryRepository
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.sync.FileDownloader
 import ovh.verbois.retrohub.sync.SaveSync
 import ovh.verbois.retrohub.sync.SessionUploader
 import ovh.verbois.retrohub.sync.SyncCoordinator
 
-/** Injection manuelle : un seul graphe d’objets pour toute l’application. */
+/** Manual injection: a single object graph for the whole app. */
 class AppContainer(val platform: Platform, val database: AppDatabase, val clock: AppClock = AppClock.System) {
     val scope = CoroutineScope(SupervisorJob())
     val fs = platform.fs
@@ -79,15 +81,14 @@ class AppContainer(val platform: Platform, val database: AppDatabase, val clock:
     val library = LibraryRepository(api, database, keyValues, saveSync, scope)
     val downloads =
         DownloadManager(FileDownloader(api, fs), fs, paths, database, library, scope, platform::freeBytes, clock) {
-            if (platform.meteredNetwork() && !settings.settings.value.cellularDownloads) {
-                "Téléchargement en attente du Wi-Fi. Pour télécharger en données mobiles : Paramètres → Téléchargements et stockage."
-            } else {
-                null
-            }
+            if (platform.meteredNetwork() && !settings.settings.value.cellularDownloads) waitForWifiText else null
         }
+
+    /** The Wi-Fi wait message, resolved in the current language at startup and after every sync (the download gate is not suspending). */
+    private var waitForWifiText = "Download waiting for Wi-Fi. To download over mobile data: Settings → Downloads and storage."
     val preferences = AccountPreferences(api, settings, scope) { library.consoles(online = true).associate { it.id to it.acceptedCores } }
 
-    /** Dernier état connu du serveur (versions de l’application, fonctions disponibles). */
+    /** Last known server state (app versions, available features). */
     val serverStatus = MutableStateFlow<ServerStatus?>(null)
 
     val sync =
@@ -144,11 +145,12 @@ class AppContainer(val platform: Platform, val database: AppDatabase, val clock:
         } catch (error: ovh.verbois.retrohub.api.ApiException) { /* Keep the last known version. */ }
     }
 
-    /** Après chaque synchro : compte, version du serveur, favoris à télécharger, place à libérer. */
+    /** After every sync: account, server version, favorites to download, space to free. */
     private suspend fun afterSync() {
         try {
             preferences.pull()
         } catch (error: ovh.verbois.retrohub.api.ApiException) { /* Retry at the next sync. */ }
+        waitForWifiText = getString(Res.string.app_download_waiting_wifi)
         refreshServerStatus()
         try {
             account.refreshAvatar(serverStatus.value?.features?.contains(ovh.verbois.retrohub.api.FEATURE_ACCOUNT_AVATARS) == true)
@@ -168,17 +170,18 @@ class AppContainer(val platform: Platform, val database: AppDatabase, val clock:
         if (current.conflictNotifications && conflicts > notifiedConflicts) {
             platform.notify(
                 NOTIFY_CONFLICT,
-                "Une sauvegarde attend votre choix",
-                "Elle a avancé sur ce téléphone et ailleurs. Touchez cette notification pour choisir la version à garder.",
+                getString(Res.string.app_conflict_title),
+                getString(Res.string.app_conflict_text),
             )
         }
         notifiedConflicts = conflicts
     }
 
-    /** Chargement initial : réglages, compte, puis synchro à chaque retour du réseau. */
+    /** Initial load: settings, account, then a sync every time the network is back. */
     suspend fun start() = startLock.withLock {
         if (started) return@withLock
         settings.load()
+        waitForWifiText = getString(Res.string.app_download_waiting_wifi)
         try {
             platform.reportCapture?.initialize()
         } catch (error: Exception) {
@@ -205,18 +208,18 @@ class AppContainer(val platform: Platform, val database: AppDatabase, val clock:
         started = true
     }
 
-    /** Synchro périodique selon les réglages (désactivée si la synchro automatique l’est). */
+    /** Periodic sync according to the settings (off when automatic sync is off). */
     fun applyPeriodicSync() {
         val current = settings.settings.value
         platform.schedulePeriodicSync(if (current.autoSync) current.periodicSyncHours else 0)
     }
 
-    /** Synchronisation demandée par l’application (pas par le joueur) : respecte le réglage. */
+    /** Sync requested by the app (not by the player): honors the setting. */
     fun requestSync() {
         if (settings.settings.value.autoSync) platform.scheduleSync()
     }
 
-    /** Après une connexion : un autre compte remplace la bibliothèque locale de l’ancien. */
+    /** After signing in: another account replaces the previous one's local library. */
     suspend fun afterSignIn() {
         if (account.accountChanged) {
             library.clear()

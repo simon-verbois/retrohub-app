@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_column_catalogue">Catálogo</string>
+    <string name="home_column_recent">Recientes</string>
+    <string name="home_column_favorites">Favoritos</string>
+    <string name="home_favorite">Favorito</string>
+    <string name="home_action_unsupported">Aún no se puede jugar aquí</string>
+    <string name="home_action_downloading">Descargando %1$d %</string>
+    <string name="home_action_resume">Reanudar</string>
+    <string name="home_action_play">Jugar</string>
+    <string name="home_action_download">Descargar · %1$s</string>
+    <string name="home_action_not_on_server">Aún no está en el servidor</string>
+    <string name="home_download_connection_lost">Conexión perdida. La descarga se reanudará donde se detuvo.</string>
+    <string name="home_download_failed">No se pudo descargar. Inténtalo de nuevo.</string>
+    <string name="home_download_not_on_server">Este juego aún no está instalado en el servidor.</string>
+    <string name="home_download_no_space">No hay espacio libre suficiente (se necesitan %1$s). Elimina un juego descargado.</string>
+    <string name="home_download_corrupted">La descarga llegó dañada. Inténtalo de nuevo.</string>
+    <string name="home_download_rom_changed">Hay una nueva versión del juego en el servidor.</string>
+    <string name="home_menu_game_page">Ficha del juego</string>
+    <string name="home_menu_new_game">Partida nueva</string>
+    <string name="home_menu_remove_favorite">Quitar de favoritos</string>
+    <string name="home_menu_add_favorite">Añadir a favoritos</string>
+    <string name="home_menu_mods">Mods</string>
+    <string name="home_menu_retry_download">Reintentar la descarga</string>
+    <string name="home_menu_cancel_download">Cancelar la descarga</string>
+    <string name="home_menu_remove_from_phone">Eliminar del teléfono</string>
+    <string name="home_menu_remove_title">¿Eliminar del teléfono?</string>
+    <string name="home_menu_remove_message">«%1$s» se eliminará de este dispositivo. Tus partidas guardadas se conservan.</string>
+    <string name="home_menu_remove_confirm">Eliminar</string>
+    <string name="home_launching">Iniciando…</string>
+    <plurals name="home_games_count">
+        <item quantity="one">%1$d juego</item>
+        <item quantity="other">%1$d juegos</item>
+    </plurals>
+</resources>

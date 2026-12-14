@@ -17,9 +17,44 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.core.UpdateLevel
 import ovh.verbois.retrohub.core.updateLevel
 import ovh.verbois.retrohub.resources.Res
+import ovh.verbois.retrohub.resources.action_cancel
+import ovh.verbois.retrohub.resources.settings_about_changelog_description
+import ovh.verbois.retrohub.resources.settings_about_emulators
+import ovh.verbois.retrohub.resources.settings_about_licenses
+import ovh.verbois.retrohub.resources.settings_about_licenses_description
+import ovh.verbois.retrohub.resources.settings_about_report
+import ovh.verbois.retrohub.resources.settings_about_report_description
+import ovh.verbois.retrohub.resources.settings_about_saved_reports
+import ovh.verbois.retrohub.resources.settings_about_saved_reports_description
+import ovh.verbois.retrohub.resources.settings_about_update_required
+import ovh.verbois.retrohub.resources.settings_about_version
+import ovh.verbois.retrohub.resources.settings_about_version_available
+import ovh.verbois.retrohub.resources.settings_about_version_current
+import ovh.verbois.retrohub.resources.settings_changelog_added
+import ovh.verbois.retrohub.resources.settings_changelog_changed
+import ovh.verbois.retrohub.resources.settings_changelog_fixed
+import ovh.verbois.retrohub.resources.settings_changelog_next
+import ovh.verbois.retrohub.resources.settings_changelog_removed
+import ovh.verbois.retrohub.resources.settings_download
+import ovh.verbois.retrohub.resources.settings_download_install
+import ovh.verbois.retrohub.resources.settings_install
+import ovh.verbois.retrohub.resources.settings_none
+import ovh.verbois.retrohub.resources.settings_page_changelog
+import ovh.verbois.retrohub.resources.settings_retry
+import ovh.verbois.retrohub.resources.settings_updates_at_launch
+import ovh.verbois.retrohub.resources.settings_updates_check
+import ovh.verbois.retrohub.resources.settings_updates_checking
+import ovh.verbois.retrohub.resources.settings_updates_damaged
+import ovh.verbois.retrohub.resources.settings_updates_download_failed
+import ovh.verbois.retrohub.resources.settings_updates_downloaded
+import ovh.verbois.retrohub.resources.settings_updates_install_failed
+import ovh.verbois.retrohub.resources.settings_updates_permission
+import ovh.verbois.retrohub.resources.settings_updates_unreachable
+import ovh.verbois.retrohub.resources.settings_updates_up_to_date
 import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.components.GroupDivider
 import ovh.verbois.retrohub.ui.components.MessageBanner
@@ -47,25 +82,32 @@ internal fun AboutPage(controller: UiController) {
     if (level != UpdateLevel.NONE) {
         MessageBanner(
             if (level == UpdateLevel.REQUIRED) {
-                "Une mise à jour est nécessaire pour continuer à synchroniser avec ce serveur (version ${android?.latestVersion ?: android?.minVersion})."
+                stringResource(Res.string.settings_about_update_required, android?.latestVersion ?: android?.minVersion.orEmpty())
             } else {
-                "La version ${android?.latestVersion} est disponible."
+                stringResource(Res.string.settings_about_version_available, android?.latestVersion.orEmpty())
             },
             if (level == UpdateLevel.REQUIRED) MessageKind.WARNING else MessageKind.INFO,
         ) {
             // The GitHub build installs the update itself, in the group below.
             android?.downloadUrl?.takeIf { !container.updates.enabled }?.let { url ->
-                PrimaryButton("Télécharger", { platform.openUrl(container.api.resolve(url)) }, icon = Lucide.Download, height = 44.dp)
+                PrimaryButton(stringResource(Res.string.settings_download), {
+                    platform.openUrl(container.api.resolve(url))
+                }, icon = Lucide.Download, height = 44.dp)
             }
         }
     }
     if (container.updates.enabled) UpdatesGroup(controller)
     SettingsGroup {
-        NavigationRow("Nouveautés", Lucide.Sparkles, { controller.nav.go(Route.Settings(SettingsPage.CHANGELOG)) }, "Consulte les changements par version.")
+        NavigationRow(
+            stringResource(Res.string.settings_page_changelog),
+            Lucide.Sparkles,
+            { controller.nav.go(Route.Settings(SettingsPage.CHANGELOG)) },
+            stringResource(Res.string.settings_about_changelog_description),
+        )
         GroupDivider()
         SettingRow(
-            "Signaler un problème",
-            subtitle = "Prépare un rapport de diagnostic.",
+            stringResource(Res.string.settings_about_report),
+            subtitle = stringResource(Res.string.settings_about_report_description),
             icon = Lucide.Share2,
             onClick = {
                 if (platform.reportCapture != null) {
@@ -77,32 +119,46 @@ internal fun AboutPage(controller: UiController) {
         )
         if (platform.reportCapture != null) {
             GroupDivider()
-            NavigationRow("Rapports enregistrés", Lucide.FileText, { container.reportRequest.value = "history" }, "Retrouve vos rapports sur cet appareil.")
+            NavigationRow(
+                stringResource(Res.string.settings_about_saved_reports),
+                Lucide.FileText,
+                { container.reportRequest.value = "history" },
+                stringResource(Res.string.settings_about_saved_reports_description),
+            )
         }
     }
     // What is only read, away from the options the controller moves through.
     SettingsGroup {
         SettingRow(
             "RetroHub",
-            subtitle = "Version ${platform.appVersion}" + if (level == UpdateLevel.NONE && android?.latestVersion != null) " · à jour" else "",
+            subtitle = stringResource(
+                if (level == UpdateLevel.NONE &&
+                    android?.latestVersion != null
+                ) {
+                    Res.string.settings_about_version_current
+                } else {
+                    Res.string.settings_about_version
+                },
+                platform.appVersion,
+            ),
             icon = Lucide.Gamepad2,
         )
         GroupDivider()
         SettingRow(
-            "Licences",
-            subtitle = "Moteur LibretroDroid et cœurs libretro (GPL et licences libres). Icônes Lucide (ISC), police Departure Mono (OFL).",
+            stringResource(Res.string.settings_about_licenses),
+            subtitle = stringResource(Res.string.settings_about_licenses_description),
             icon = Lucide.FileText,
         )
         GroupDivider()
         SettingRow(
-            "Émulateurs embarqués",
-            subtitle = platform.availableCores().sorted().joinToString(", ") { coreLabel(it) }.ifEmpty { "aucun" },
+            stringResource(Res.string.settings_about_emulators),
+            subtitle = platform.availableCores().sorted().joinToString(", ") { coreLabel(it) }.ifEmpty { stringResource(Res.string.settings_none) },
             icon = Lucide.Layers,
         )
     }
 }
 
-/** Mises à jour de la version GitHub : recherche, téléchargement vérifié puis installateur du système. */
+/** Updates of the GitHub build: check, verified download, then the system installer. */
 @Composable
 private fun UpdatesGroup(controller: UiController) {
     val updates = controller.container.updates
@@ -116,23 +172,23 @@ private fun UpdatesGroup(controller: UiController) {
             if (release != null) {
                 MessageBanner(
                     when {
-                        state.problem == UpdateProblem.VERIFY -> "Le fichier téléchargé est abîmé. Réessayez."
-                        state.problem == UpdateProblem.INSTALL -> "L’installation n’a pas pu démarrer. Réessayez."
-                        state.problem == UpdateProblem.NETWORK -> "Le téléchargement a échoué. Vérifiez la connexion."
-                        state.stage == UpdateStage.NEEDS_PERMISSION -> "Autorisez RetroHub à installer des applications, puis revenez ici."
-                        state.downloaded -> "La version ${release.version} est téléchargée."
-                        else -> "La version ${release.version} est disponible."
+                        state.problem == UpdateProblem.VERIFY -> stringResource(Res.string.settings_updates_damaged)
+                        state.problem == UpdateProblem.INSTALL -> stringResource(Res.string.settings_updates_install_failed)
+                        state.problem == UpdateProblem.NETWORK -> stringResource(Res.string.settings_updates_download_failed)
+                        state.stage == UpdateStage.NEEDS_PERMISSION -> stringResource(Res.string.settings_updates_permission)
+                        state.downloaded -> stringResource(Res.string.settings_updates_downloaded, release.version)
+                        else -> stringResource(Res.string.settings_about_version_available, release.version)
                     },
                     if (state.problem != null) MessageKind.ERROR else MessageKind.INFO,
                 ) {
                     if (state.stage == UpdateStage.DOWNLOADING) {
-                        PrimaryButton("Annuler", { updates.cancel() }, icon = Lucide.X, height = 44.dp)
+                        PrimaryButton(stringResource(Res.string.action_cancel), { updates.cancel() }, icon = Lucide.X, height = 44.dp)
                     } else {
                         PrimaryButton(
                             when {
-                                state.stage == UpdateStage.NEEDS_PERMISSION -> "Réessayer"
-                                state.downloaded -> "Installer"
-                                else -> "Télécharger et installer"
+                                state.stage == UpdateStage.NEEDS_PERMISSION -> stringResource(Res.string.settings_retry)
+                                state.downloaded -> stringResource(Res.string.settings_install)
+                                else -> stringResource(Res.string.settings_download_install)
                             },
                             { updates.install() },
                             icon = Lucide.Download,
@@ -141,7 +197,7 @@ private fun UpdatesGroup(controller: UiController) {
                     }
                 }
                 state.progress?.takeIf { state.stage == UpdateStage.DOWNLOADING }?.let { ProgressLine(it, Modifier.fillMaxWidth()) }
-                // The release notes are Markdown sections ("### Changed", "- item"), shown like the Nouveautés page.
+                // The release notes are Markdown sections ("### Changed", "- item"), shown like the What's new page.
                 val notes = remember(release) { if (release.notes.isBlank()) emptyList() else parseChangelog("## [${release.version}]\n${release.notes}") }
                 if (notes.isNotEmpty()) ChangelogContent(notes)
             }
@@ -151,17 +207,17 @@ private fun UpdatesGroup(controller: UiController) {
     SettingsGroup {
         SettingRow(
             when (state.stage) {
-                UpdateStage.CHECKING -> "Recherche en cours…"
-                UpdateStage.UP_TO_DATE -> "À jour"
-                else -> "Rechercher une mise à jour"
+                UpdateStage.CHECKING -> stringResource(Res.string.settings_updates_checking)
+                UpdateStage.UP_TO_DATE -> stringResource(Res.string.settings_updates_up_to_date)
+                else -> stringResource(Res.string.settings_updates_check)
             },
-            subtitle = if (state.stage == UpdateStage.FAILED && state.release == null) "Impossible de joindre GitHub." else null,
+            subtitle = if (state.stage == UpdateStage.FAILED && state.release == null) stringResource(Res.string.settings_updates_unreachable) else null,
             icon = if (state.stage == UpdateStage.UP_TO_DATE) Lucide.CircleCheck else Lucide.RefreshCw,
             onClick = { scope.launch { updates.check() } },
         )
         GroupDivider()
         SwitchRow(
-            "Vérifier au lancement",
+            stringResource(Res.string.settings_updates_at_launch),
             settings.updateCheckAtLaunch,
             { value -> controller.container.settings.update { it.copy(updateCheckAtLaunch = value) } },
             icon = Lucide.Download,
@@ -169,10 +225,10 @@ private fun UpdatesGroup(controller: UiController) {
     }
 }
 
-/** Une version du CHANGELOG : titre et puces par section. */
+/** One CHANGELOG version: title and bullets per section. */
 data class ChangelogEntry(val version: String, val sections: List<Pair<String, List<String>>>)
 
-/** Lecture du CHANGELOG.md (format Keep a Changelog, en français), sans les commentaires. */
+/** Reads CHANGELOG.md (Keep a Changelog format), without the comments. */
 fun parseChangelog(markdown: String): List<ChangelogEntry> {
     val text = markdown.replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
     val entries = mutableListOf<ChangelogEntry>()
@@ -217,10 +273,13 @@ internal fun ChangelogPage() {
 fun ChangelogContent(entries: List<ChangelogEntry>, limit: Int = Int.MAX_VALUE) {
     val shown = remember(entries, limit) { entries.take(limit) }
     shown.forEach { entry ->
-        Text(if (entry.version == "Unreleased") "Prochaine version" else entry.version, style = MaterialTheme.typography.titleLarge)
+        Text(
+            if (entry.version == "Unreleased") stringResource(Res.string.settings_changelog_next) else entry.version,
+            style = MaterialTheme.typography.titleLarge,
+        )
         entry.sections.forEach { (title, items) ->
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(title, style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
+                Text(changelogSectionTitle(title), style = MaterialTheme.typography.labelMedium, color = Palette.TextDim)
                 items.forEach { item ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("•", style = MaterialTheme.typography.bodyMedium)
@@ -230,4 +289,14 @@ fun ChangelogContent(entries: List<ChangelogEntry>, limit: Int = Int.MAX_VALUE) 
             }
         }
     }
+}
+
+/** The Keep a Changelog section names, in the interface language; any other name is shown as written. */
+@Composable
+private fun changelogSectionTitle(title: String): String = when (title) {
+    "Added" -> stringResource(Res.string.settings_changelog_added)
+    "Changed" -> stringResource(Res.string.settings_changelog_changed)
+    "Fixed" -> stringResource(Res.string.settings_changelog_fixed)
+    "Removed" -> stringResource(Res.string.settings_changelog_removed)
+    else -> title
 }

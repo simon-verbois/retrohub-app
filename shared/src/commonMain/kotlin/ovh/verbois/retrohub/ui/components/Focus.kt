@@ -53,10 +53,10 @@ internal class FocusActivity {
 
 internal val LocalFocusActivity = staticCompositionLocalOf { FocusActivity() }
 
-/** Retour haptique léger, fourni par la plateforme (désactivable dans les réglages). */
+/** Light haptic feedback, provided by the platform (can be turned off in the settings). */
 val LocalHaptics = staticCompositionLocalOf<() -> Unit> { {} }
 
-/** Petit son de navigation, quand le focus bouge à la manette (réglage « Sons de navigation »). */
+/** Small navigation sound, when the focus moves with a controller (the "Navigation sounds" setting). */
 val LocalNavSound = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** Outgoing animated screens must not reclaim focus from the incoming page. */
@@ -64,7 +64,7 @@ val LocalScreenActive = staticCompositionLocalOf { true }
 
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
-/** Le bouton A de la manette (et Entrée, OK de télécommande) valide l’élément qui a le focus. */
+/** The controller's A button (and Enter, remote OK) activates the focused element. */
 internal val ConfirmKeys = setOf(Key.ButtonA, Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar)
 
 /**
@@ -80,7 +80,7 @@ fun Modifier.consoleFocus(
     role: Role = Role.Button,
     label: String? = null,
     onFocus: (Boolean) -> Unit = {},
-    /** Appui long, ou bouton □ / X de la manette : le menu de l’élément. */
+    /** Long press, or the controller's square / X button: the element's menu. */
     onLongClick: (() -> Unit)? = null,
     bringIntoView: Boolean = true,
 ): Modifier {
@@ -178,8 +178,8 @@ fun Modifier.consoleFocus(
 }
 
 /**
- * Donne le focus à l’élément principal d’un écran dès qu’on navigue à la manette ou au clavier
- * (en mode tactile, Compose ne focalise pas les éléments cliquables).
+ * Gives the focus to the main element of a screen as soon as one navigates with a controller or a
+ * keyboard (in touch mode, Compose does not focus clickable elements).
  */
 @Composable
 fun AutoFocus(requester: androidx.compose.ui.focus.FocusRequester, enabled: Boolean = true) {

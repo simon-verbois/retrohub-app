@@ -1,6 +1,6 @@
 package ovh.verbois.retrohub.core
 
-/** Code parental : seul son empreinte est gardée sur l’appareil. */
+/** Parental code: only its hash is kept on the device. */
 object Pin {
     fun valid(pin: String): Boolean = pin.length in 4..8 && pin.all { it.isDigit() }
 

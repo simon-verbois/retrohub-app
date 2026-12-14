@@ -16,6 +16,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
+import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.components.AutoFocus
 import ovh.verbois.retrohub.ui.components.GlassButton
 import ovh.verbois.retrohub.ui.components.PrimaryButton
@@ -36,10 +38,10 @@ fun GameFailurePanel(message: String?, onQuit: () -> Unit, onReport: (() -> Unit
             Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Jeu interrompu", style = MaterialTheme.typography.headlineSmall)
-            Text(message ?: "Votre dernière sauvegarde valide est conservée.", style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
-            PrimaryButton("Retour à l’accueil", onQuit, Modifier.fillMaxWidth().focusRequester(first), icon = Lucide.ArrowLeft)
-            onReport?.let { GlassButton("Signaler un problème", it, Modifier.fillMaxWidth(), icon = Lucide.Share2) }
+            Text(stringResource(Res.string.play_failed_title), style = MaterialTheme.typography.headlineSmall)
+            Text(message ?: stringResource(Res.string.play_failed_default), style = MaterialTheme.typography.bodyMedium, color = Palette.TextDim)
+            PrimaryButton(stringResource(Res.string.play_back_home), onQuit, Modifier.fillMaxWidth().focusRequester(first), icon = Lucide.ArrowLeft)
+            onReport?.let { GlassButton(stringResource(Res.string.play_report_problem), it, Modifier.fillMaxWidth(), icon = Lucide.Share2) }
         }
     }
     AutoFocus(first)

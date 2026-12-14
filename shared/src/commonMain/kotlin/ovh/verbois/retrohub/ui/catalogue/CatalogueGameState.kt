@@ -17,6 +17,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import ovh.verbois.retrohub.AppContainer
 import ovh.verbois.retrohub.api.ApiException
 import ovh.verbois.retrohub.api.CatalogueGame
@@ -24,6 +25,8 @@ import ovh.verbois.retrohub.api.CatalogueVersion
 import ovh.verbois.retrohub.api.LibraryUpdate
 import ovh.verbois.retrohub.api.ServerJob
 import ovh.verbois.retrohub.api.SourceFile
+import ovh.verbois.retrohub.api.defaultVersionId
+import ovh.verbois.retrohub.resources.*
 
 /**
  * What a game page knows about one catalogue entry: its versions, the chosen one and the server job that
@@ -79,7 +82,7 @@ class CatalogueGameState internal constructor(private val container: AppContaine
                 if (ready?.downloadable == true) {
                     container.downloads.start(ready)
                 } else {
-                    error = "Ce jeu ne peut pas encore être téléchargé sur ce téléphone."
+                    error = getString(Res.string.catalogue_not_downloadable)
                 }
             } catch (failure: ApiException) {
                 error = failure.message
@@ -174,13 +177,11 @@ fun rememberCatalogueGameState(container: AppContainer, id: String): CatalogueGa
             val detail = container.api.catalogueGame(id)
             state.detail = detail
             if (detail.versions.none { it.id == state.selectedId }) {
-                state.selectedId = detail.versionId
-                    ?: detail.versions.firstOrNull { container.settings.settings.value.preferFrench && "fr" in it.languages }?.id
-                    ?: detail.versions.firstOrNull()?.id
+                state.selectedId = detail.defaultVersionId(container.settings.settings.value.preferredVersionLanguage())
             }
             state.error = null
         } catch (failure: ApiException) {
-            state.error = failure.message ?: "La fiche ne se charge pas. Réessayez."
+            state.error = failure.message ?: getString(Res.string.catalogue_page_failed)
         }
     }
     LaunchedEffect(state.jobId, state.jobRun, online, lifecycle) {

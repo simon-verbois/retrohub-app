@@ -1,5 +1,6 @@
 package ovh.verbois.retrohub
 
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 import ovh.verbois.retrohub.account.AuthState
 import ovh.verbois.retrohub.account.QrCameraException
 import ovh.verbois.retrohub.emulation.InterfaceOrientation
+import ovh.verbois.retrohub.platform.InterfaceLocale
 import ovh.verbois.retrohub.platform.Notifications
 import ovh.verbois.retrohub.ui.RetroHubRoot
 import ovh.verbois.retrohub.ui.UiController
@@ -66,6 +68,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(InterfaceLocale(newBase).wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -87,7 +93,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        (application as RetroHubApp).platform.qrScanner = { scanQrCode() }
+        (application as RetroHubApp).platform.apply {
+            qrScanner = { scanQrCode() }
+            recreateUi = { recreate() }
+            refreshInterfaceLanguage()
+        }
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
@@ -115,10 +125,10 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Les boutons « système » de la manette (B, Y, LB, RB, Start, Select) agissent même quand
-     * aucun élément n’a encore le focus (mode tactile) ; A et la croix restent à Compose.
+     * The gamepad's "system" buttons (B, Y, LB, RB, Start, Select) act even when
+     * no element has focus yet (touch mode); A and the d-pad are left to Compose.
      */
-    // Faux positif de lint : super.dispatchKeyEvent est l’API publique d’Activity.
+    // Lint false positive: super.dispatchKeyEvent is Activity's public API.
     @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val active = controller
@@ -198,7 +208,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         (application as RetroHubApp).platform.refreshControllers()
         immersive()
-        // Retour au premier plan : un 304 coûte peu, la bibliothèque reste à jour.
+        // Back in the foreground: a 304 is cheap, the library stays up to date.
         val container = (application as RetroHubApp).container
         lifecycleScope.launch {
             container.start()
@@ -212,7 +222,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        (application as RetroHubApp).platform.qrScanner = null
+        (application as RetroHubApp).platform.apply {
+            qrScanner = null
+            recreateUi = null
+        }
         qrResult?.complete(null)
         super.onDestroy()
     }
