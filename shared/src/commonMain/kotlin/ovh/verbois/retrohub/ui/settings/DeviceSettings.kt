@@ -76,7 +76,6 @@ import ovh.verbois.retrohub.resources.settings_clear_covers_text
 import ovh.verbois.retrohub.resources.settings_clear_covers_title
 import ovh.verbois.retrohub.resources.settings_confirm_overwrite
 import ovh.verbois.retrohub.resources.settings_console_region
-import ovh.verbois.retrohub.resources.settings_console_region_description
 import ovh.verbois.retrohub.resources.settings_deadzone
 import ovh.verbois.retrohub.resources.settings_download_favorites
 import ovh.verbois.retrohub.resources.settings_downloads_section
@@ -85,7 +84,6 @@ import ovh.verbois.retrohub.resources.settings_fps_counter
 import ovh.verbois.retrohub.resources.settings_free_space
 import ovh.verbois.retrohub.resources.settings_free_space_line
 import ovh.verbois.retrohub.resources.settings_game_language
-import ovh.verbois.retrohub.resources.settings_game_language_description
 import ovh.verbois.retrohub.resources.settings_game_orientation
 import ovh.verbois.retrohub.resources.settings_game_sound
 import ovh.verbois.retrohub.resources.settings_gamepad_connected
@@ -440,7 +438,6 @@ internal fun GameLocalePage(controller: UiController) {
             settings.gameLanguage,
             { it?.let(gameLanguages) ?: followPhone },
             { v -> repo.update { it.copy(gameLanguage = v) } },
-            subtitle = stringResource(Res.string.settings_game_language_description),
             icon = Lucide.Languages,
         )
         GroupDivider()
@@ -450,7 +447,6 @@ internal fun GameLocalePage(controller: UiController) {
             settings.gameRegion,
             rememberLabels(Region.entries) { it.label },
             { v -> repo.update { it.copy(gameRegion = v) } },
-            subtitle = stringResource(Res.string.settings_console_region_description),
             icon = Lucide.MapPin,
             recommended = Region.AUTO,
         )

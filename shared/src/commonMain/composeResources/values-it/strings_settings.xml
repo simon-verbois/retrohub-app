@@ -220,9 +220,7 @@
     <string name="settings_interface_language">Lingua dell’interfaccia</string>
     <string name="settings_follow_phone">Come il telefono (%1$s)</string>
     <string name="settings_game_language">Lingua dei giochi</string>
-    <string name="settings_game_language_description">Lingua usata dai giochi compatibili.</string>
     <string name="settings_console_region">Regione delle console</string>
-    <string name="settings_console_region_description">Regione scelta per le console compatibili.</string>
     <string name="settings_profile">Profilo</string>
     <string name="settings_battery_saver">Risparmio batteria</string>
     <string name="settings_games_section">Partite</string>
@@ -269,6 +267,7 @@
     <string name="settings_advanced_pixels">Pixel di dimensione uniforme</string>
     <string name="settings_frame_skip_every_other">Un fotogramma su due</string>
     <string name="settings_advanced_frame_skip">Salto di fotogrammi</string>
+    <string name="settings_advanced_graphics">API grafica</string>
     <string name="settings_advanced_fast_forward">Velocità dell’avanzamento rapido</string>
     <string name="settings_generation">Generazione %1$d</string>
     <string name="settings_unavailable">Non disponibile</string>

@@ -721,6 +721,20 @@ class NavigationTreeTest {
                 pad(KeyEvent.KEYCODE_DPAD_DOWN)
                 rule.onNode(focused).assertIsDisplayed()
             }
+            // Up past the first setting stays in the settings: it never jumps back into the section list.
+            repeat(16) {
+                pad(KeyEvent.KEYCODE_DPAD_UP)
+                val tag = rule.onNode(focused).fetchSemanticsNode().config.let {
+                    if (SemanticsProperties.TestTag in
+                        it
+                    ) {
+                        it[SemanticsProperties.TestTag]
+                    } else {
+                        ""
+                    }
+                }
+                assertFalse("Section $section: Up reached $tag", tag.startsWith("settings-section-"))
+            }
             pad(KeyEvent.KEYCODE_BUTTON_B)
             rule.onNodeWithTag("settings-section-${section.name.lowercase()}").assertIsFocused()
         }
@@ -736,6 +750,22 @@ class NavigationTreeTest {
                 rule.onNode(focused).assertIsDisplayed()
             }
         }
+    }
+
+    @Test
+    fun downAndUpInTheConsoleGridMoveByColumnNotByReadingOrder() {
+        show()
+        rule.runOnIdle {
+            controller.nav.section(Section.HOME)
+            controller.nav.go(Route.Settings(SettingsPage.CONSOLES))
+        }
+        waitFocused("settings-section-consoles")
+        pad(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertEquals("NES", focusedText().substringBefore(","))
+        pad(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals("GB Advance", focusedText().substringBefore(","))
+        pad(KeyEvent.KEYCODE_DPAD_UP)
+        assertEquals("NES", focusedText().substringBefore(","))
     }
 
     /** Activates the focused control the way an accessibility service does, without touching the screen. */

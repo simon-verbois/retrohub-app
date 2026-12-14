@@ -35,6 +35,9 @@ import okio.Path.Companion.toPath
 import ovh.verbois.retrohub.R
 import ovh.verbois.retrohub.RetroHubApp
 import ovh.verbois.retrohub.api.ApiJson
+import ovh.verbois.retrohub.emulation.CoreOptions
+import ovh.verbois.retrohub.emulation.EmulatorEngine
+import ovh.verbois.retrohub.emulation.GraphicsApi
 import ovh.verbois.retrohub.emulation.MenuShortcut
 import ovh.verbois.retrohub.emulation.Orientation
 import ovh.verbois.retrohub.emulation.PadKey
@@ -50,9 +53,10 @@ import java.io.File
  * keyboard go to the core; the menu button, Select + Start or Back open the menu.
  */
 class GameActivity : ComponentActivity() {
-    private lateinit var engine: LibretroEngine
+    private lateinit var engine: EmulatorEngine
     private lateinit var session: GameSession
-    private lateinit var retroView: GLRetroView
+    private var retroView: GLRetroView? = null
+    private var vulkanView: VulkanRetroView? = null
     private val menuRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val backRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val held = mutableSetOf<Int>()
@@ -159,42 +163,74 @@ class GameActivity : ComponentActivity() {
                 store.setGameActive(plan.playGameId, true)
             }
         }
-        val data =
-            GLRetroViewData(this).apply {
-                coreFilePath = app.platform.corePath(plan.core)
-                gameFilePath = plan.romPath
-                systemDirectory = plan.systemDir
-                savesDirectory = plan.savesDir.also { File(it).mkdirs() }
-                variables = plan.options.map { (key, value) -> Variable(key, value) }.toTypedArray()
-                saveRAMState = sram
-                shader = LibretroEngine.shaderConfig(plan.shader)
-                preferLowLatencyAudio = plan.lowLatencyAudio
-                rumbleEventsEnabled = plan.rumble
-                skipDuplicateFrames = false
-            }
-        retroView = GLRetroView(this, data)
-        lifecycle.addObserver(retroView)
-        engine = LibretroEngine(
-            retroView,
-            app.platform.corePath(plan.core),
-            restoreOnReset = plan.core == "melonds",
-            onFirstFrame = { runCatching { app.platform.reportCapture.firstFrame() } },
-            onFatalError = { code ->
-                val outcome = if (code == GLRetroView.ERROR_GL_NOT_COMPATIBLE ||
-                    (::engine.isInitialized && engine.frames.value > 0L)
-                ) {
-                    "render_failure"
-                } else {
-                    "startup_failure"
-                }
+        val onFirstFrame = { gpu: String?, version: String? ->
+            runCatching { app.platform.reportCapture.firstFrame(gpu, version) }
+            Unit
+        }
+        val onFatalError = { code: Int, glIncompatible: Boolean ->
+            val vulkanStartFailed = vulkanView != null && engine.frames.value == 0L
+            if (vulkanStartFailed) VulkanHealth.failure(this, plan.core)
+            if (vulkanStartFailed && plan.graphics == GraphicsApi.AUTO) {
+                // The game starts again, with OpenGL this time.
+                runOnUiThread { recreate() }
+            } else {
+                val outcome = if (glIncompatible || (::engine.isInitialized && engine.frames.value > 0L)) "render_failure" else "startup_failure"
                 if (::session.isInitialized) {
                     session.reportError(getString(R.string.app_game_stopped), fatal = true)
                 } else {
                     preparationError.value = getString(R.string.app_game_start_failed)
                 }
                 container.scope.launch(Dispatchers.IO) { runCatching { app.platform.reportCapture.failure(outcome, "libretro_$code") } }
-            },
-        ).also { it.bind(this) }
+            }
+        }
+        val corePath = app.platform.corePath(plan.core)
+        val savesDir = plan.savesDir.also { File(it).mkdirs() }
+        if (useVulkan()) {
+            VulkanHealth.starting(this, plan.core)
+            val view = VulkanRetroView(this).also { vulkanView = it }
+            engine = VulkanEngine(
+                view,
+                VulkanEngine.Config(
+                    corePath = corePath,
+                    gamePath = plan.romPath,
+                    systemDir = plan.systemDir,
+                    savesDir = savesDir,
+                    options = plan.options + CoreOptions.vulkanOptions(plan.core),
+                    sram = sram,
+                    language = retroLanguage(),
+                    lowLatencyAudio = plan.lowLatencyAudio,
+                    rumble = plan.rumble,
+                ),
+                onFirstFrame = {
+                    VulkanHealth.worked(this, plan.core)
+                    onFirstFrame("Vulkan", "Vulkan")
+                },
+                onFatalError = { code -> onFatalError(code, false) },
+            )
+        } else {
+            val data =
+                GLRetroViewData(this).apply {
+                    coreFilePath = corePath
+                    gameFilePath = plan.romPath
+                    systemDirectory = plan.systemDir
+                    savesDirectory = savesDir
+                    variables = plan.options.map { (key, value) -> Variable(key, value) }.toTypedArray()
+                    saveRAMState = sram
+                    shader = LibretroEngine.shaderConfig(plan.shader)
+                    preferLowLatencyAudio = plan.lowLatencyAudio
+                    rumbleEventsEnabled = plan.rumble
+                    skipDuplicateFrames = false
+                }
+            val view = GLRetroView(this, data).also { retroView = it }
+            lifecycle.addObserver(view)
+            engine = LibretroEngine(
+                view,
+                corePath,
+                restoreOnReset = plan.core == "melonds",
+                onFirstFrame = { onFirstFrame(null, null) },
+                onFatalError = { code -> onFatalError(code, code == GLRetroView.ERROR_GL_NOT_COMPATIBLE) },
+            ).also { it.bind(this) }
+        }
         current = java.lang.ref.WeakReference(this)
         engine.setAudio(plan.audio)
         router =
@@ -264,12 +300,37 @@ class GameActivity : ComponentActivity() {
                             onCheats = { cheats -> container.scope.launch { container.cheats.put(plan.playGameId, cheats) } },
                             onRumble = { app.platform.rumble(it) },
                             onRotation = { value -> container.settings.update { it.copy(gameRotations = it.gameRotations + (plan.playGameId to value)) } },
-                        ) { AndroidView({ retroView }) }
+                        ) { AndroidView({ vulkanView ?: checkNotNull(retroView) }) }
                         ovh.verbois.retrohub.ui.components.ReportDialogs(container)
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Vulkan when the core and the phone support it and the player asked for it, or "Auto" picks it for this core.
+     * "Auto" leaves it off after a failed start; a player's explicit choice is always honoured.
+     */
+    private fun useVulkan(): Boolean {
+        if (!CoreOptions.supportsVulkan(plan.core) || !NativeVulkan.supported()) return false
+        return when (plan.graphics) {
+            GraphicsApi.OPENGL -> false
+            GraphicsApi.VULKAN -> true
+            GraphicsApi.AUTO -> CoreOptions.vulkanByDefault(plan.core) && !VulkanHealth.failed(this, plan.core)
+        }
+    }
+
+    /** The phone's language as libretro numbers it (RETRO_LANGUAGE_*), for cores that translate themselves. */
+    private fun retroLanguage(): Int = when (java.util.Locale.getDefault().language) {
+        "ja" -> 1
+        "fr" -> 2
+        "es" -> 3
+        "de" -> 4
+        "it" -> 5
+        "nl" -> 6
+        "pt" -> if (java.util.Locale.getDefault().country == "PT") 8 else 7
+        else -> 0
     }
 
     /** Files some cores expect in the system folder (Dolphin: Sys folder). */
@@ -437,7 +498,10 @@ class GameActivity : ComponentActivity() {
 
     override fun onDestroy() {
         releaseInputs()
-        if (::engine.isInitialized) engine.release()
+        if (::engine.isInitialized) {
+            (engine as? LibretroEngine)?.release()
+            (engine as? VulkanEngine)?.release()
+        }
         getSystemService(InputManager::class.java).unregisterInputDeviceListener(inputListener)
         super.onDestroy()
     }
@@ -482,7 +546,7 @@ class GameActivity : ComponentActivity() {
 
     /** For instrumented tests: the game and its view. */
     internal val gameSession get() = session
-    internal val gameView get() = retroView
+    internal val gameView get() = checkNotNull(retroView) { "This game runs on Vulkan" }
 
     /** Frames rendered by the core (end-to-end tests check that the game runs). */
     val frames get() = engine.frames

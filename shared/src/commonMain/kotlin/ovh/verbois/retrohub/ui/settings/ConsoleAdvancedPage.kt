@@ -9,6 +9,7 @@ import ovh.verbois.retrohub.emulation.ConsoleSettings
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.emulation.CoreOptions
 import ovh.verbois.retrohub.emulation.FrameSkip
+import ovh.verbois.retrohub.emulation.GraphicsApi
 import ovh.verbois.retrohub.emulation.Shader
 import ovh.verbois.retrohub.resources.Res
 import ovh.verbois.retrohub.resources.console_fast_forward_description
@@ -19,6 +20,7 @@ import ovh.verbois.retrohub.resources.console_shader_description
 import ovh.verbois.retrohub.resources.settings_advanced_fast_forward
 import ovh.verbois.retrohub.resources.settings_advanced_filter
 import ovh.verbois.retrohub.resources.settings_advanced_frame_skip
+import ovh.verbois.retrohub.resources.settings_advanced_graphics
 import ovh.verbois.retrohub.resources.settings_advanced_pixels
 import ovh.verbois.retrohub.resources.settings_advanced_resolution
 import ovh.verbois.retrohub.resources.settings_default
@@ -86,6 +88,19 @@ internal fun ConsoleAdvancedPage(controller: UiController, id: String) {
             subtitle = stringResource(Res.string.console_shader_description),
             icon = Lucide.Monitor,
         )
+        if (CoreOptions.supportsVulkan(core)) {
+            GroupDivider()
+            val apis = listOf(null, GraphicsApi.OPENGL, GraphicsApi.VULKAN)
+            val apiLabels = labelsBy(apis) { stringResource((it ?: GraphicsApi.AUTO).label) }
+            ChoiceRow(
+                stringResource(Res.string.settings_advanced_graphics),
+                apis,
+                console.advancedVideo[core]?.graphics,
+                apiLabels,
+                { value -> updateVideo { it.copy(graphics = value) } },
+                icon = Lucide.Monitor,
+            )
+        }
         if (maxResolution > 1) {
             GroupDivider()
             val default = CoreOptions.resolution(spec, defaultSettings, device, core)

@@ -10,6 +10,27 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.51.3] - 2026-12-14
+
+### Added
+
+- Vulkan rendering for GameCube, PlayStation 2, Nintendo 3DS and PSP games. In the console's advanced settings, "Graphics API" offers Auto, OpenGL and Vulkan.
+
+### Changed
+
+- "Langue et région" no longer shows explanatory sentences under its settings, and the game language value fits on one line.
+
+### Fixed
+
+- GameCube games such as Zelda: The Wind Waker no longer show a black screen with sound on phones whose OpenGL driver draws nothing (Galaxy S25, Android 17). Auto now uses Vulkan for GameCube, and goes back to OpenGL on its own if Vulkan cannot start.
+- In the console settings, Up and Down now move straight to the control above or below (the console grid, the three touch-layout cards…) instead of visiting every control of a row.
+- In the console settings, the selected row no longer slides under the hint bar at the bottom of the screen.
+- In the console settings, pressing Up on the first setting of a section no longer jumps back into the section list.
+
+### Internal
+
+- A native Vulkan libretro frontend (`app/src/main/cpp/vk_host.cpp`, `VulkanEngine`) runs the cores that support it next to LibretroDroid, which stays the OpenGL path.
+
 ## [2026.51.2] - 2026-12-14
 
 ### Fixed

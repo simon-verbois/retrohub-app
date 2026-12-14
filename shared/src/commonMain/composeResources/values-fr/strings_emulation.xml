@@ -78,4 +78,7 @@
     <string name="emulation_frame_skip_auto">Selon l’appareil</string>
     <string name="emulation_frame_skip_off">Jamais</string>
     <string name="emulation_frame_skip_on">Si nécessaire</string>
+    <string name="emulation_graphics_auto">Auto</string>
+    <string name="emulation_graphics_opengl">OpenGL</string>
+    <string name="emulation_graphics_vulkan">Vulkan</string>
 </resources>

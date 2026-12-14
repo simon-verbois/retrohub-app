@@ -234,6 +234,7 @@ class GameLauncher(
                         emptyMap()
                     },
                     shader = CoreOptions.shader(spec, settings, core),
+                    graphics = CoreOptions.graphics(consoleSettings, core),
                     dsLayoutPortrait = consoleSettings.dsLayoutPortrait ?: GameLayouts.defaultDsLayout(portrait = true),
                     dsLayoutLandscape = consoleSettings.dsLayoutLandscape ?: GameLayouts.defaultDsLayout(portrait = false),
                     dsSwapScreens = consoleSettings.dsSwapScreens == true,

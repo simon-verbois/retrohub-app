@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 import ovh.verbois.retrohub.emulation.ControlPlacement
 import ovh.verbois.retrohub.emulation.DsLayout
 import ovh.verbois.retrohub.emulation.GameRotation
+import ovh.verbois.retrohub.emulation.GraphicsApi
 import ovh.verbois.retrohub.emulation.MenuShortcut
 import ovh.verbois.retrohub.emulation.Orientation
 import ovh.verbois.retrohub.emulation.PortraitPosition
@@ -31,6 +32,7 @@ data class LaunchPlan(
     val statePath: String? = null,
     val options: Map<String, String> = emptyMap(),
     val shader: Shader = Shader.SHARP,
+    val graphics: GraphicsApi = GraphicsApi.AUTO,
     val dsLayoutPortrait: DsLayout = DsLayout.STACKED,
     val dsLayoutLandscape: DsLayout = DsLayout.SIDE_BY_SIDE,
     val dsSwapScreens: Boolean = false,

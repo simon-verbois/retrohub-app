@@ -281,6 +281,28 @@ object CoreOptions {
         "frameskip", "frame_skipping",
     )
 
+    /** Cores that can render through the app's own Vulkan frontend; each one was checked on a real phone. */
+    private val vulkanCores = setOf("dolphin", "armsx2", "azahar", "ppsspp")
+
+    fun supportsVulkan(core: String): Boolean = core in vulkanCores
+
+    /**
+     * Vulkan is what "Auto" picks for Dolphin only: its OpenGL output is black on some recent drivers. The other
+     * cores keep OpenGL, which has been in use longer, until the player chooses Vulkan.
+     */
+    fun vulkanByDefault(core: String): Boolean = core == "dolphin"
+
+    /** The player's choice of graphics API for [core]; AUTO when nothing was chosen. */
+    fun graphics(console: ConsoleSettings, core: String): GraphicsApi = console.advancedVideo[core]?.graphics ?: GraphicsApi.AUTO
+
+    /** Options a core needs to draw with Vulkan instead of the OpenGL values [build] sets. */
+    fun vulkanOptions(core: String): Map<String, String> = when (core) {
+        "armsx2" -> mapOf("armsx2_renderer" to "Vulkan")
+        "azahar" -> mapOf("citra_graphics_api" to "Vulkan")
+        "ppsspp" -> mapOf("ppsspp_backend" to "vulkan")
+        else -> emptyMap()
+    }
+
     fun pictureSettings(console: ConsoleSettings, core: String): ConsoleSettings {
         val legacy = console.takeIf { it.renderPreset == null }
         val advanced = console.advancedVideo[core]

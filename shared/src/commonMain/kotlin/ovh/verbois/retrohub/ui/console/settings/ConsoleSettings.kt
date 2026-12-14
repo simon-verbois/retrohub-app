@@ -254,11 +254,12 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
                 // A fresh column per section: its scroll position never leaks into the next section.
                 key(section) {
                     Column(
-                        Modifier.fillMaxSize().focusRoom(
+                        // The hint bar is outside the scrolled area, so the focused row never slides under it.
+                        Modifier.fillMaxSize().padding(bottom = LocalHintInset.current).focusRoom(
                             10.dp,
                         ).controllerVerticalScroll(
                             rememberScrollState(),
-                        ).padding(start = 10.dp, end = 10.dp, bottom = 24.dp + LocalHintInset.current, top = 4.dp).widthIn(max = 860.dp),
+                        ).padding(start = 10.dp, end = 10.dp, bottom = 24.dp, top = 4.dp).widthIn(max = 860.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         val prefix = section.name
@@ -287,11 +288,15 @@ fun ConsoleSettings(controller: UiController, page: SettingsPage, console: Strin
 
 /**
  * The list and the settings are two separate columns: Up and Down at the end of one never jump to the other.
- * Only Left and Right (handled above) cross from one column to the other.
+ * Only Left and Right (handled above) cross from one column to the other. The settings column moves with
+ * Previous and Next (see `controllerVerticalScroll`), so those directions stay in the column too.
  */
 private val StayInColumn = Modifier.focusProperties {
     onExit = {
-        if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange()
+        when (requestedFocusDirection) {
+            FocusDirection.Up, FocusDirection.Down, FocusDirection.Previous, FocusDirection.Next -> cancelFocusChange()
+            else -> Unit
+        }
     }
 }
 
@@ -318,8 +323,8 @@ private fun ConsoleSettingsSubPage(controller: UiController, page: SettingsPage,
     ConsolePage(title, Modifier.testTag("console-settings-page")) {
         Column(
             // Entering the group focuses its first control.
-            Modifier.fillMaxSize().focusRequester(first).controllerVerticalScroll(rememberScrollState())
-                .padding(horizontal = PageInset).padding(bottom = 24.dp + LocalHintInset.current).widthIn(max = 1000.dp),
+            Modifier.fillMaxSize().padding(bottom = LocalHintInset.current).focusRequester(first).controllerVerticalScroll(rememberScrollState())
+                .padding(horizontal = PageInset).padding(bottom = 24.dp).widthIn(max = 1000.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CompositionLocalProvider(LocalRowFocus provides RowFocus { name -> Modifier.remembered(rows, name) }) {

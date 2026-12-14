@@ -24,6 +24,9 @@ import ovh.verbois.retrohub.resources.emulation_frame_skip_off
 import ovh.verbois.retrohub.resources.emulation_frame_skip_on
 import ovh.verbois.retrohub.resources.emulation_game_language_english
 import ovh.verbois.retrohub.resources.emulation_game_language_french
+import ovh.verbois.retrohub.resources.emulation_graphics_auto
+import ovh.verbois.retrohub.resources.emulation_graphics_opengl
+import ovh.verbois.retrohub.resources.emulation_graphics_vulkan
 import ovh.verbois.retrohub.resources.emulation_hints_always
 import ovh.verbois.retrohub.resources.emulation_hints_auto
 import ovh.verbois.retrohub.resources.emulation_hints_never
@@ -254,12 +257,26 @@ enum class FrameSkip(val label: StringResource) {
     ON(Res.string.emulation_frame_skip_on),
 }
 
+/** The graphics API a core renders with; AUTO lets the app pick the best one the phone supports. */
+@Serializable
+enum class GraphicsApi(val label: StringResource) {
+    AUTO(Res.string.emulation_graphics_auto),
+    OPENGL(Res.string.emulation_graphics_opengl),
+    VULKAN(Res.string.emulation_graphics_vulkan),
+}
+
 /** Position and size of a group of touch controls, changed in the editor. */
 @Serializable
 data class ControlPlacement(val dx: Float = 0f, val dy: Float = 0f, val scale: Float = 1f)
 
 @Serializable
-data class AdvancedVideoSettings(val shader: Shader? = null, val resolution: Int? = null, val integerScale: Boolean? = null, val frameSkip: FrameSkip? = null)
+data class AdvancedVideoSettings(
+    val shader: Shader? = null,
+    val resolution: Int? = null,
+    val integerScale: Boolean? = null,
+    val frameSkip: FrameSkip? = null,
+    val graphics: GraphicsApi? = null,
+)
 
 /** A console's settings, editable by the player; null = recommended value. */
 @Serializable

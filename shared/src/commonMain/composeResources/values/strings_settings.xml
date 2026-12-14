@@ -220,9 +220,7 @@
     <string name="settings_interface_language">Interface language</string>
     <string name="settings_follow_phone">Follow the phone (%1$s)</string>
     <string name="settings_game_language">Game language</string>
-    <string name="settings_game_language_description">Language used by compatible games.</string>
     <string name="settings_console_region">Console region</string>
-    <string name="settings_console_region_description">Region chosen for compatible consoles.</string>
     <string name="settings_profile">Profile</string>
     <string name="settings_battery_saver">Battery saver</string>
     <string name="settings_games_section">Games</string>
@@ -269,6 +267,7 @@
     <string name="settings_advanced_pixels">Uniform-size pixels</string>
     <string name="settings_frame_skip_every_other">Every other frame</string>
     <string name="settings_advanced_frame_skip">Frame skip</string>
+    <string name="settings_advanced_graphics">Graphics API</string>
     <string name="settings_advanced_fast_forward">Fast-forward speed</string>
     <string name="settings_generation">Generation %1$d</string>
     <string name="settings_unavailable">Unavailable</string>

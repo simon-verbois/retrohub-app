@@ -163,6 +163,36 @@ nothing required otherwise.
   Internal resolution increases within each core's device budget. PlayStation and PS2 default to
   native rendering to avoid enhancement-related graphical glitches.
 
+### Vulkan frontend
+
+- LibretroDroid 0.14.0 only creates OpenGL ES contexts. On a Galaxy S25 (Adreno 830, Android 17) the
+  Dolphin core drew a black screen with sound through it, while RetroArch showed the same game and the
+  same core revision with its Vulkan driver (and crashed with its own OpenGL one): the fault is the
+  phone's OpenGL driver, not the integration. The app therefore ships its own Vulkan libretro frontend.
+- `app/src/main/cpp/vk_host.cpp` (library `retrohub_vk`) loads a core, answers the libretro
+  environment, creates the Vulkan instance and device the core asks for (negotiation interface v2,
+  adding `VK_KHR_swapchain`), and presents the picture the core announces with `set_image`: it is
+  blitted, letterboxed by aspect ratio, into a swapchain of a `SurfaceView`. Audio goes through AAudio
+  with a lock-free ring buffer; the audio clock paces the game, with a timer fallback and no pacing in
+  fast-forward. `VulkanEngine` implements `EmulatorEngine` on top of it, so the game screen, saves,
+  states and cheats do not depend on the renderer. `LibretroEngine` stays the OpenGL path.
+- Touch is a libretro pointer: the finger position is mapped over the letterboxed picture.
+- Some cores send a frame with a null `video_cb` after `set_image` (PS2); both forms present the image.
+- Cores that support Vulkan are listed in `CoreOptions.supportsVulkan`, and each one was run on a phone
+  before it was added: dolphin, armsx2, azahar and ppsspp. SwanStation and Flycast contain Vulkan code
+  but are not enabled, because they were not run. `CoreOptions.vulkanOptions` holds the option each
+  core needs to draw with Vulkan.
+- "Graphics API" (Auto, OpenGL, Vulkan) is a per-core advanced video setting. **Auto uses Vulkan for
+  Dolphin only**, since that is the core whose OpenGL output can be black; the other cores keep OpenGL
+  until the player picks Vulkan. A silent black screen cannot be detected, so the choice stays available.
+- **Automatic fallback.** `VulkanHealth` writes a marker file before each Vulkan start and removes it on
+  the first frame. A marker still there at the next launch (the process died, e.g. a driver crash) or an
+  engine failure before the first frame makes Auto use OpenGL for that core, and a failure while Auto is
+  in charge restarts the game on OpenGL. Markers are tied to the app version, so an update tries Vulkan
+  again. An explicit "Vulkan" choice is never overridden.
+- Requires Vulkan 1.1; `NativeVulkan.supported()` checks the loader and the instance. Other phones were
+  not tested: only the Adreno 830 was.
+
 ## Local home collections
 
 - Manual folders, their membership, favorites and ordered home pins are device preferences. They

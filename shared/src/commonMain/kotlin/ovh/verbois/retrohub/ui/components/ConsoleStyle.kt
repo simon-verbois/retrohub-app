@@ -230,7 +230,7 @@ internal fun ConsoleSettingRow(
             if (value != null) {
                 Text(
                     value,
-                    Modifier.widthIn(max = 260.dp),
+                    Modifier.widthIn(max = 340.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalContentColor.current.copy(alpha = 0.74f),
                     maxLines = 2,

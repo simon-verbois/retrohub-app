@@ -149,11 +149,14 @@ class AndroidReports(private val context: Context) : ReportCapture {
         appendLog("stage=$value")
     }
 
-    /** Read GL strings on the GL thread; persist the observation away from the render loop. */
-    fun firstFrame() {
+    /**
+     * Persist the first-frame observation away from the render loop. Without [gpu] and [version] the GL strings are
+     * read, which only works on a GL thread; a Vulkan game passes its own.
+     */
+    fun firstFrame(gpu: String? = null, version: String? = null) {
         val id = synchronized(this) { active?.report?.id } ?: return
-        val gpu = diagnosticLabel(GLES20.glGetString(GLES20.GL_RENDERER).orEmpty())
-        val version = diagnosticLabel(GLES20.glGetString(GLES20.GL_VERSION).orEmpty())
+        val gpu = diagnosticLabel(gpu ?: GLES20.glGetString(GLES20.GL_RENDERER).orEmpty())
+        val version = diagnosticLabel(version ?: GLES20.glGetString(GLES20.GL_VERSION).orEmpty())
         background.launch {
             synchronized(this@AndroidReports) {
                 val game = active?.takeIf { it.report.id == id } ?: return@synchronized

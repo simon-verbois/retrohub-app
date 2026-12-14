@@ -234,6 +234,35 @@ class CoreOptionsTest {
     }
 
     @Test
+    fun graphicsApiIsAutomaticUntilThePlayerChoosesOneForThatCore() {
+        assertEquals(GraphicsApi.AUTO, CoreOptions.graphics(ConsoleSettings(), "dolphin"))
+        val chosen = ConsoleSettings(advancedVideo = mapOf("dolphin" to AdvancedVideoSettings(graphics = GraphicsApi.OPENGL)))
+        assertEquals(GraphicsApi.OPENGL, CoreOptions.graphics(chosen, "dolphin"))
+        assertEquals(GraphicsApi.AUTO, CoreOptions.graphics(chosen, "ppsspp"))
+        assertTrue(CoreOptions.supportsVulkan("dolphin"))
+        assertTrue(!CoreOptions.supportsVulkan("snes9x"))
+    }
+
+    @Test
+    fun autoPicksVulkanForDolphinOnlyAndEveryVulkanCoreHasItsOwnOption() {
+        assertTrue(CoreOptions.vulkanByDefault("dolphin"))
+        for (core in listOf("armsx2", "azahar", "ppsspp")) {
+            assertTrue(CoreOptions.supportsVulkan(core), core)
+            assertTrue(!CoreOptions.vulkanByDefault(core), core)
+            assertTrue(CoreOptions.vulkanOptions(core).isNotEmpty(), core)
+        }
+        assertTrue(CoreOptions.vulkanOptions("dolphin").isEmpty())
+    }
+
+    @Test
+    fun graphicsChoiceSurvivesSerializationAndOlderSettingsStillDecode() {
+        val chosen = AdvancedVideoSettings(graphics = GraphicsApi.VULKAN)
+        val json = ApiJson.encodeToString(AdvancedVideoSettings.serializer(), chosen)
+        assertEquals(chosen, ApiJson.decodeFromString(AdvancedVideoSettings.serializer(), json))
+        assertEquals(null, ApiJson.decodeFromString(AdvancedVideoSettings.serializer(), """{"resolution":2}""").graphics)
+    }
+
+    @Test
     fun dreamcastUsesSupportedPixelDimensionsAndAccurateTransparency() {
         val spec = Consoles["dreamcast"]!!
         val modest = CoreOptions.build(spec, "flycast", settings, DeviceClass.MODEST, false)

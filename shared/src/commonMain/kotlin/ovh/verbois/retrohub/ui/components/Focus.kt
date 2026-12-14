@@ -9,6 +9,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.onFocusedBoundsChanged
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.verticalScroll
@@ -34,6 +35,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -256,29 +258,72 @@ fun Modifier.controllerDialog(onDismiss: () -> Unit, dismissOnStart: Boolean = f
     }
 }
 
-/** Follow row order across mixed widths, and scroll past the last control to reach information. */
+/**
+ * Up and Down follow reading order, except when that would only slide sideways inside the current row (a grid or a row
+ * of cards): then they move straight to the control above or below, keeping the column. Scrolls past the last control
+ * to reach information.
+ */
 @Composable
 fun Modifier.controllerVerticalScroll(scroll: androidx.compose.foundation.ScrollState): Modifier {
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val activity = LocalFocusActivity.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val step = with(androidx.compose.ui.platform.LocalDensity.current) { 120.dp.toPx() }
+    var focusedBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     return verticalScroll(scroll).focusProperties {
         onExit = {
-            if (requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Next) cancelFocusChange()
+            val next = requestedFocusDirection
+            if (next == androidx.compose.ui.focus.FocusDirection.Next || next == androidx.compose.ui.focus.FocusDirection.Down) cancelFocusChange()
         }
+    }.onFocusedBoundsChanged { coordinates ->
+        focusedBounds = coordinates?.takeIf { it.isAttached }?.boundsInRoot()
     }.focusGroup().onPreviewKeyEvent { event ->
-        val direction = when (event.key) {
-            Key.DirectionDown -> androidx.compose.ui.focus.FocusDirection.Next
-            Key.DirectionUp -> androidx.compose.ui.focus.FocusDirection.Previous
+        val (straight, reading, undo) = when (event.key) {
+            Key.DirectionDown -> Triple(
+                androidx.compose.ui.focus.FocusDirection.Down,
+                androidx.compose.ui.focus.FocusDirection.Next,
+                androidx.compose.ui.focus.FocusDirection.Previous,
+            )
+
+            Key.DirectionUp -> Triple(
+                androidx.compose.ui.focus.FocusDirection.Up,
+                androidx.compose.ui.focus.FocusDirection.Previous,
+                androidx.compose.ui.focus.FocusDirection.Next,
+            )
+
             else -> return@onPreviewKeyEvent false
         }
         if (event.type == KeyEventType.KeyDown) {
             activity.generation++
-            if (!focus.moveFocus(direction)) {
-                scope.launch { scroll.animateScrollBy(if (event.key == Key.DirectionDown) step else -step) }
+            val before = focusedBounds
+            var moved = focus.moveFocus(reading)
+            val target = focusedBounds
+            if (moved && before != null && target != null) {
+                // Reading order is the baseline. Prefer going straight to the row above or below (a grid keeps its
+                // column) when it lands in the same row reading order reached, or when reading order only slid
+                // along the current row. Otherwise go back to the reading-order control.
+                val slid = sameRow(before, target)
+                focus.moveFocus(undo)
+                if (focus.moveFocus(straight)) {
+                    val landed = focusedBounds
+                    if (landed == null || !(slid || sameRow(landed, target))) {
+                        var guard = 0
+                        while (guard++ < 6 && focusedBounds?.let { it.top != target.top || it.left != target.left } == true) {
+                            if (!focus.moveFocus(undo)) break
+                        }
+                    }
+                } else {
+                    moved = focus.moveFocus(reading)
+                }
             }
+            if (!moved) scope.launch { scroll.animateScrollBy(if (event.key == Key.DirectionDown) step else -step) }
         }
         true
     }
+}
+
+/** Two controls share a row when they overlap vertically by more than half of the smaller one. */
+private fun sameRow(a: androidx.compose.ui.geometry.Rect, b: androidx.compose.ui.geometry.Rect): Boolean {
+    val overlap = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
+    return overlap > 0.5f * minOf(a.height, b.height)
 }

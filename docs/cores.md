@@ -28,12 +28,12 @@ use the game or firmware settings. Preferences cannot add languages missing from
 | Master System, Mega Drive | genesis_plus_gx | auto region, Nuked YM2612 (MAME on small devices) |
 | PlayStation | pcsx_rearmed (swanstation as an option) | ×2 "NEON enhancement" depending on the profile, libretro memory card; swanstation in software |
 | Nintendo DS | melonds | layout following the orientation, touch screen in "Touch" mode, system language, JIT |
-| Nintendo 3DS | azahar (ARM64 only) | OpenGL ES, native resolution by default, private per-game save directory, orientation-aware dual screens |
-| PlayStation 2 | armsx2 (ARM64 only) | OpenGL ES, native resolution by default, dedicated memory cards and private BIOS/resources |
+| Nintendo 3DS | azahar (ARM64 only) | OpenGL ES (Vulkan as an option), native resolution by default, private per-game save directory, orientation-aware dual screens |
+| PlayStation 2 | armsx2 (ARM64 only) | OpenGL ES (Vulkan as an option), native resolution by default, dedicated memory cards and private BIOS/resources |
 | Atari 2600 | stella2014 | standard palette |
 | Nintendo 64 | parallel_n64 | Glide64 (GLES2), HLE RSP, recompiler, resolution depending on the profile, Controller Pak, enhanced HLE audio (32-tap resampling) and buffered audio output |
-| GameCube | dolphin | hardware rendering, ×1 to ×4 resolution, asynchronous shader compilation, system language, BIOS skipped |
-| PSP | ppsspp | OpenGL ES, 480×272 to 1920×1088, system language, JIT, private per-game Memory Stick saves; system assets bundled for offline play |
+| GameCube | dolphin | Vulkan by default (OpenGL as an option), hardware rendering, ×1 to ×4 resolution, asynchronous shader compilation, system language, BIOS skipped |
+| PSP | ppsspp | OpenGL ES (Vulkan as an option), 480×272 to 1920×1088, system language, JIT, private per-game Memory Stick saves; system assets bundled for offline play |
 | Dreamcast | flycast | ×1 to ×4 resolution, system language, threaded rendering, per-game VMU |
 
 Touch button mapping (RetroPad): `ui/play/PadLayouts.kt`, following the cores. Examples: Mega Drive
@@ -52,7 +52,7 @@ load trees before activation, keeps original ROMs unchanged, and separates gamep
 contexts. Texture variants can stay local to each device; instant saves require the exact full
 mod fingerprint in addition to the core build and ROM. Unsupported installer kinds are rejected.
 The complete pending server/API contract is recorded in `docs/server-requests.md`.
-The selected renderer is OpenGL ES, matching LibretroDroid's context. Sources and option values:
+The default renderer is OpenGL ES, matching LibretroDroid's context; Vulkan is available through the app's own frontend (see `docs/decisions.md`, Vulkan frontend). Sources and option values:
 [Azahar](https://github.com/JohnDoe6345789/azahar_libretro/tree/dc62d51a8b1c0c0db1ee368d244de420a385b2cc/src/citra_libretro)
 and [ARMSX2](https://github.com/ARMSX2/ARMSX2/blob/37ed35b88fe9a0164369c8042f2c9aa707e33667/pcsx2-libretro/Main.cpp).
 Their verified binary hashes are pinned in `cores.lock`; state uploads carry that hash in

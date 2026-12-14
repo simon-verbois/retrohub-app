@@ -220,9 +220,7 @@
     <string name="settings_interface_language">Taal van de interface</string>
     <string name="settings_follow_phone">Zoals de telefoon (%1$s)</string>
     <string name="settings_game_language">Taal van de spellen</string>
-    <string name="settings_game_language_description">Taal die compatibele spellen gebruiken.</string>
     <string name="settings_console_region">Regio van de consoles</string>
-    <string name="settings_console_region_description">Gekozen regio voor compatibele consoles.</string>
     <string name="settings_profile">Profiel</string>
     <string name="settings_battery_saver">Batterijbesparing</string>
     <string name="settings_games_section">Spellen</string>
@@ -269,6 +267,7 @@
     <string name="settings_advanced_pixels">Pixels van gelijke grootte</string>
     <string name="settings_frame_skip_every_other">Om het andere beeld</string>
     <string name="settings_advanced_frame_skip">Beelden overslaan</string>
+    <string name="settings_advanced_graphics">Grafische API</string>
     <string name="settings_advanced_fast_forward">Snelheid van vooruitspoelen</string>
     <string name="settings_generation">Generatie %1$d</string>
     <string name="settings_unavailable">Niet beschikbaar</string>
