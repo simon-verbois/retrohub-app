@@ -193,6 +193,58 @@ nothing required otherwise.
 - Requires Vulkan 1.1; `NativeVulkan.supported()` checks the loader and the instance. Other phones were
   not tested: only the Adreno 830 was.
 
+### Performance levels
+
+- Each console has three levels (`PerformanceTier`: low, medium, high) that set its internal resolution and the few
+  core options that cost time. The level starts from the device class and the profile: Battery or a modest phone is
+  always low; a powerful phone is medium, and high in Quality; a mid-range phone is medium, except for the heavy
+  emulators (GameCube, 3DS, PS2), which start one level lower unless the profile is Quality.
+- Only options whose names and values were read from the core's own list on a phone are set per level
+  (Dolphin anisotropy and anti-aliasing, PPSSPP anisotropy, Flycast anisotropy). The debug build prints every option
+  with its valid values (`RetroHubVk` tag) and reads `core-options-override.txt` from the app's files to compare
+  settings on a phone without rebuilding; release builds ignore that file.
+- **The level learns.** On the Vulkan frontend the game's figures are sampled every 5 s (the first 30 s are
+  ignored: loading and shader compilation). When the game closes, `PerformanceAdvisor` compares them to the frame
+  time. A session of at least a minute where the core's p95 was above 85 % of the frame in 40 % of the samples, or
+  with more than six audio gaps per minute, lowers that console's level by one (down to two below its base). A session
+  with a p95 under 35 % of the frame everywhere brings a lowered level back. Paused games and fast-forward are not
+  sampled. The step is kept per console and core in `AppSettings.performanceSteps`. The player's own resolution
+  always wins. The OpenGL path has no timing, so it does not learn.
+- Measured on a Galaxy S25 Ultra (Dolphin, Wind Waker, Vulkan): the core takes about 8 ms of the 20 ms a frame has at
+  2x, about 10 ms at 3x and 4x; 10x ends above the frame and the phone heats up.
+
+### Audio of the Vulkan frontend
+
+- The sound goes through `AudioRing` (`audio_ring.h`), a lock-free ring between the emulation thread and
+  the AAudio callback. When the ring runs dry (a slow frame, a shader compile) the last sample fades out
+  over 1 ms instead of dropping to zero, which is an audible click, and the output stays silent until
+  25 ms of sound are queued again, then fades in. Without that wait a core that runs slightly too slowly
+  produced many tiny gaps, the "crackle". It is tested on the host (`scripts/test.sh native`): the test
+  feeds a sine, starves it, and fails on any jump a sine cannot make.
+- A swapchain whose present answers "suboptimal" is kept: the picture is shown and only the compositor rotates it.
+  Rebuilding it waited for the queue on every frame (the report's `swapchains` and `suboptimal` counters show it).
+- The instance asks for Vulkan 1.1 at least, even when the core asks for 1.0 (PPSSPP): with a 1.0 instance the loader
+  gives null for the 1.1 functions, and the core crashed calling them. PPSSPP also gets its graphics context
+  destroyed before its content, because it frees the context when the content unloads.
+- It counts underruns, silent time, dropped frames and the lowest queue level, and `runFrame` records how long
+  the core takes per frame and how regularly frames come. They end up in the bug reports.
+
+## Bug reports
+
+- The server's diagnostic is strict (`renderer`, `outcome`, `last_stage` are enums, labels are 160 characters
+  of a fixed alphabet) and the free text is 16 000 characters, so everything else goes in the **journal**.
+  `composeReportLog` builds it in three parts with their own room, so that the noisy one never pushes out the
+  others: the **environment** (app, phone, display, audio outputs, game, settings, core options, GPU), the last
+  sixteen **performance lines** (one every ten seconds: frame rate, frame pacing and audio underruns from the
+  Vulkan frontend, heat, battery, memory), and the **journal** (core and system messages, each stamped with the
+  time since the game started). No game title, name, path, address or account.
+- A manual report made while a game runs sends the neutral outcome (`graceful_quit`) once the game has rendered:
+  `startup_failure` was wrong for a game that was working, and the server has no "running" value (see
+  `docs/server-requests.md`). The journal says the game was running. `renderer` is the engine in charge
+  (`vulkan` or `opengles`), `gpu` the device's own name.
+- The Vulkan frontend logs under `RetroHubVk` and the cores it runs under `RetroCore`: the report's logcat
+  filter lists them, as it does the audio client's warnings. Before, a Vulkan game's report had no native line.
+
 ## Local home collections
 
 - Manual folders, their membership, favorites and ordered home pins are device preferences. They

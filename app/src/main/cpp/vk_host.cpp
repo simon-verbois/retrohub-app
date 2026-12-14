@@ -32,6 +32,8 @@
 #include <libretro.h>
 #include <libretro_vulkan.h>
 
+#include "audio_ring.h"
+
 #define TAG "RetroHubVk"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN, TAG, __VA_ARGS__)
@@ -150,20 +152,34 @@ struct Host {
     bool frameReady = false;
     unsigned frameWidth = 0, frameHeight = 0;
     std::atomic<int64_t> framesPresented{0};
+    std::atomic<uint64_t> swapchainBuilds{0}, suboptimal{0};
     std::mutex viewMutex;
     float viewLeft = 0, viewTop = 0, viewWidth = 1, viewHeight = 1;
     float aspectOverride = 0;
 
     // Audio.
     AAudioStream* stream = nullptr;
-    std::vector<int16_t> ring;
-    std::atomic<uint64_t> ringWrite{0}, ringRead{0};
+    AudioRing audio;
     int coreRate = 48000;
     int deviceRate = 48000;
     std::atomic<bool> audioEnabled{true};
     bool lowLatency = true;
-    double resamplePosition = 0;
     std::atomic<bool> fastForward{false};
+
+    // Frame pacing figures for the reports: how long the core takes per frame and how regularly frames
+    // come, over the last kSamples frames. Written by the emulation thread, read by `stats`.
+    static constexpr uint32_t kSamples = 512;
+    std::atomic<uint32_t> runUs[kSamples]{};
+    std::atomic<uint32_t> intervalUs[kSamples]{};
+    std::atomic<uint32_t> recorded{0};
+    std::atomic<uint64_t> timedFrames{0}, slowFrames{0}, hitches{0};
+    std::atomic<uint32_t> worstRunUs{0}, worstIntervalUs{0};
+    std::chrono::steady_clock::time_point lastEntry;
+    bool hasLastEntry = false;
+
+    // The GPU the core renders on.
+    char gpuName[256] = "unknown";
+    uint32_t gpuApi = 0, gpuDriver = 0, gpuVendor = 0;
 
     // Pacing.
     std::chrono::steady_clock::time_point deadline;
@@ -180,6 +196,14 @@ void addVariable(Host& h, const char* key, const char* label, const std::vector<
     v.label = label ? label : key;
     v.values = values;
     v.value = fallback ? fallback : (values.empty() ? "" : values.front());
+#ifndef NDEBUG
+    // Debug builds list every option with its valid values, to tune the profiles with real names and values.
+    {
+        std::string joined;
+        for (const auto& value : values) joined += (joined.empty() ? "" : ",") + value;
+        LOGI("option %s default=%s values=%s", key, v.value.c_str(), joined.c_str());
+    }
+#endif
     auto override = h.overrides.find(v.key);
     if (override != h.overrides.end()) v.value = override->second;
     for (auto& existing : h.variables) {
@@ -481,17 +505,7 @@ void videoRefresh(const void* data, unsigned width, unsigned height, size_t) {
 size_t audioBatch(const int16_t* samples, size_t frames) {
     Host* h = g;
     if (!h || !h->stream || !h->audioEnabled.load() || h->fastForward.load()) return frames;
-    const size_t capacity = h->ring.size() / 2;
-    uint64_t write = h->ringWrite.load(std::memory_order_relaxed);
-    const uint64_t read = h->ringRead.load(std::memory_order_acquire);
-    size_t room = capacity - static_cast<size_t>(write - read);
-    size_t count = std::min(frames, room);
-    for (size_t i = 0; i < count; ++i) {
-        size_t slot = static_cast<size_t>((write + i) % capacity) * 2;
-        h->ring[slot] = samples[i * 2];
-        h->ring[slot + 1] = samples[i * 2 + 1];
-    }
-    h->ringWrite.store(write + count, std::memory_order_release);
+    h->audio.write(samples, frames);
     return frames;
 }
 
@@ -539,37 +553,12 @@ aaudio_data_callback_result_t audioCallback(AAudioStream*, void*, void* audioDat
         std::memset(out, 0, static_cast<size_t>(numFrames) * 4);
         return AAUDIO_CALLBACK_RESULT_CONTINUE;
     }
-    const size_t capacity = h->ring.size() / 2;
-    uint64_t read = h->ringRead.load(std::memory_order_relaxed);
-    const uint64_t write = h->ringWrite.load(std::memory_order_acquire);
-    const double step = h->deviceRate == h->coreRate ? 1.0 : static_cast<double>(h->coreRate) / h->deviceRate;
-    double position = h->resamplePosition;
-    for (int32_t i = 0; i < numFrames; ++i) {
-        uint64_t whole = read + static_cast<uint64_t>(position);
-        if (whole + 1 >= write) {
-            // Underrun: play silence and let the core catch up.
-            for (int32_t j = i; j < numFrames; ++j) out[j * 2] = out[j * 2 + 1] = 0;
-            h->resamplePosition = 0;
-            h->ringRead.store(write, std::memory_order_release);
-            return AAUDIO_CALLBACK_RESULT_CONTINUE;
-        }
-        const double fraction = position - std::floor(position);
-        const size_t a = static_cast<size_t>(whole % capacity) * 2;
-        const size_t b = static_cast<size_t>((whole + 1) % capacity) * 2;
-        out[i * 2] = static_cast<int16_t>(h->ring[a] + (h->ring[b] - h->ring[a]) * fraction);
-        out[i * 2 + 1] = static_cast<int16_t>(h->ring[a + 1] + (h->ring[b + 1] - h->ring[a + 1]) * fraction);
-        position += step;
-    }
-    const uint64_t consumed = static_cast<uint64_t>(position);
-    h->resamplePosition = position - static_cast<double>(consumed);
-    h->ringRead.store(read + consumed, std::memory_order_release);
+    h->audio.render(out, numFrames);
     return AAUDIO_CALLBACK_RESULT_CONTINUE;
 }
 
 void startAudio(Host& h) {
     h.coreRate = static_cast<int>(h.av.timing.sample_rate > 0 ? h.av.timing.sample_rate : 48000);
-    h.ring.assign(static_cast<size_t>(h.coreRate) * 2 /* frames */ * 2 /* channels */, 0);
-    h.ringRead = h.ringWrite = 0;
     AAudioStreamBuilder* builder = nullptr;
     if (AAudio_createStreamBuilder(&builder) != AAUDIO_OK) return;
     AAudioStreamBuilder_setDirection(builder, AAUDIO_DIRECTION_OUTPUT);
@@ -589,9 +578,12 @@ void startAudio(Host& h) {
         return;
     }
     h.deviceRate = AAudioStream_getSampleRate(h.stream);
-    h.resamplePosition = 0;
+    // Two seconds of room; after a hole the output waits for 25 ms of sound before it resumes.
+    h.audio.reset(h.coreRate, h.deviceRate, static_cast<size_t>(h.coreRate) * 2, static_cast<size_t>(h.coreRate) / 40);
     AAudioStream_requestStart(h.stream);
-    LOGI("audio: core %d Hz, device %d Hz", h.coreRate, h.deviceRate);
+    LOGI("audio: core %d Hz, device %d Hz, %s, burst %d frames, buffer %d of %d frames", h.coreRate, h.deviceRate,
+         AAudioStream_getPerformanceMode(h.stream) == AAUDIO_PERFORMANCE_MODE_LOW_LATENCY ? "low latency" : "standard latency",
+         AAudioStream_getFramesPerBurst(h.stream), AAudioStream_getBufferSizeInFrames(h.stream), AAudioStream_getBufferCapacityInFrames(h.stream));
 }
 
 void stopAudio(Host& h) {
@@ -599,6 +591,56 @@ void stopAudio(Host& h) {
     AAudioStream_requestStop(h.stream);
     AAudioStream_close(h.stream);
     h.stream = nullptr;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Frame pacing figures
+// ---------------------------------------------------------------------------------------------
+
+// Records one frame for `stats`. `entered` and `produced` bracket the core's run and the presentation.
+void recordFrame(Host& h, std::chrono::steady_clock::time_point entered, std::chrono::steady_clock::time_point produced,
+                 std::chrono::duration<double> frameTime) {
+    using std::chrono::duration_cast;
+    using std::chrono::microseconds;
+    const auto run = static_cast<uint32_t>(duration_cast<microseconds>(produced - entered).count());
+    uint32_t interval = 0;
+    if (h.hasLastEntry) {
+        const auto gap = duration_cast<microseconds>(entered - h.lastEntry).count();
+        // A gap over a second is a pause, not a hitch.
+        if (gap < 1000000) {
+            interval = static_cast<uint32_t>(gap);
+            if (gap > 100000) h.hitches.fetch_add(1, std::memory_order_relaxed);
+        }
+    }
+    h.lastEntry = entered;
+    h.hasLastEntry = true;
+    const uint32_t slot = h.recorded.load(std::memory_order_relaxed) % Host::kSamples;
+    h.runUs[slot].store(run, std::memory_order_relaxed);
+    h.intervalUs[slot].store(interval, std::memory_order_relaxed);
+    h.recorded.fetch_add(1, std::memory_order_release);
+    h.timedFrames.fetch_add(1, std::memory_order_relaxed);
+    if (run > duration_cast<microseconds>(frameTime).count()) h.slowFrames.fetch_add(1, std::memory_order_relaxed);
+    if (run > h.worstRunUs.load(std::memory_order_relaxed)) h.worstRunUs.store(run, std::memory_order_relaxed);
+    if (interval > h.worstIntervalUs.load(std::memory_order_relaxed)) h.worstIntervalUs.store(interval, std::memory_order_relaxed);
+}
+
+// The value below which a fraction `q` of the samples fall, in milliseconds (0 if there are none).
+double percentileMs(std::vector<uint32_t>& values, double q) {
+    if (values.empty()) return 0;
+    const size_t index = std::min(values.size() - 1, static_cast<size_t>(q * static_cast<double>(values.size() - 1) + 0.5));
+    std::nth_element(values.begin(), values.begin() + static_cast<std::ptrdiff_t>(index), values.end());
+    return values[index] / 1000.0;
+}
+
+std::vector<uint32_t> window(const std::atomic<uint32_t>* ring, uint32_t recorded, bool skipZero) {
+    std::vector<uint32_t> values;
+    const uint32_t count = std::min(recorded, Host::kSamples);
+    values.reserve(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        const uint32_t value = ring[i].load(std::memory_order_relaxed);
+        if (!skipZero || value > 0) values.push_back(value);
+    }
+    return values;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -770,6 +812,10 @@ bool createInstance(Host& h) {
         const VkApplicationInfo* requested = h.negotiation.get_application_info();
         if (requested) h.appInfo = *requested;
     }
+    LOGI("core asks for Vulkan %u.%u", VK_VERSION_MAJOR(h.appInfo.apiVersion), VK_VERSION_MINOR(h.appInfo.apiVersion));
+    // A core that asks for 1.0 (PPSSPP does) still calls the 1.1 functions of a device that reports more: with a 1.0
+    // instance some loaders return null for them, and the core crashes on a null call. 1.1 is the minimum anyway.
+    if (h.appInfo.apiVersion < VK_API_VERSION_1_1) h.appInfo.apiVersion = VK_API_VERSION_1_1;
     // Never ask for more than the loader offers.
     uint32_t loaderVersion = VK_API_VERSION_1_0;
     auto enumerate = reinterpret_cast<PFN_vkEnumerateInstanceVersion>(vkGetInstanceProcAddr(VK_NULL_HANDLE, "vkEnumerateInstanceVersion"));
@@ -796,6 +842,10 @@ bool createDevice(Host& h) {
     h.gpu = gpus.front();
     VkPhysicalDeviceProperties properties;
     vkGetPhysicalDeviceProperties(h.gpu, &properties);
+    std::snprintf(h.gpuName, sizeof(h.gpuName), "%s", properties.deviceName);
+    h.gpuApi = properties.apiVersion;
+    h.gpuDriver = properties.driverVersion;
+    h.gpuVendor = properties.vendorID;
     LOGI("Vulkan device: %s (API %u.%u.%u, driver %u)", properties.deviceName, VK_VERSION_MAJOR(properties.apiVersion),
          VK_VERSION_MINOR(properties.apiVersion), VK_VERSION_PATCH(properties.apiVersion), properties.driverVersion);
 
@@ -994,6 +1044,7 @@ bool ensureSwapchain(Host& h) {
     VkSemaphoreCreateInfo semaphoreInfo{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
     h.renderDone.assign(count, VK_NULL_HANDLE);
     for (auto& semaphore : h.renderDone) VK_TRY(vkCreateSemaphore(h.device, &semaphoreInfo, nullptr, &semaphore), "vkCreateSemaphore");
+    h.swapchainBuilds.fetch_add(1);
     LOGI("swapchain %ux%u, %u images, format %d", extent.width, extent.height, count, static_cast<int>(chosen.format));
     return true;
 }
@@ -1128,7 +1179,11 @@ bool presentFrame(Host& h) {
         presented = vkQueuePresentKHR(h.queue, &present);
     }
     h.syncIndex = (h.syncIndex + 1) % kSyncCount;
-    if (presented == VK_ERROR_OUT_OF_DATE_KHR || presented == VK_SUBOPTIMAL_KHR) {
+    if (presented == VK_SUBOPTIMAL_KHR) {
+        // The picture is still shown, only the compositor rotates or scales it. Rebuilding the swapchain here made
+        // a driver that always answers "suboptimal" (a rotated panel, the emulator) drain the queue on every frame.
+        if (h.suboptimal.fetch_add(1) == 0) LOGI("present is suboptimal, swapchain kept");
+    } else if (presented == VK_ERROR_OUT_OF_DATE_KHR) {
         destroySwapchain(h);
     } else if (presented == VK_ERROR_SURFACE_LOST_KHR) {
         destroySurface(h);
@@ -1176,8 +1231,13 @@ std::string jstringToString(JNIEnv* env, jstring value) {
 
 void release(Host* h) {
     if (!h) return;
+    // The libretro order is: content, then graphics context. PPSSPP frees its context object when the content unloads and
+    // then crashes on a null pointer if asked to destroy the context afterwards, so it gets the reverse order.
+    const bool contextFirst = h->sysInfo.library_name && std::strcmp(h->sysInfo.library_name, "PPSSPP") == 0;
+    const bool destroyContext = h->hwSet && h->hw.context_destroy && h->device != VK_NULL_HANDLE;
+    if (contextFirst && destroyContext) h->hw.context_destroy();
     if (h->gameLoaded && h->c_unload_game) h->c_unload_game();
-    if (h->hwSet && h->hw.context_destroy && h->device != VK_NULL_HANDLE) h->hw.context_destroy();
+    if (!contextFirst && destroyContext) h->hw.context_destroy();
     if (h->negotiationSet && h->negotiation.destroy_device && h->ownsDevice) h->negotiation.destroy_device();
     if (h->initialized && h->c_deinit) h->c_deinit();
     stopAudio(*h);
@@ -1331,22 +1391,24 @@ JNIEXPORT jint JNICALL Java_ovh_verbois_retrohub_game_NativeVulkan_runFrame(JNIE
         if (!h->window) return kRunIdle;
     }
     h->fastForward = speed > 1;
+    const auto entered = std::chrono::steady_clock::now();
     for (int i = 0; i < std::max(1, speed); ++i) {
         h->frameReady = false;
         h->c_run();
         if (h->shutdownRequested) return kRunShutdown;
     }
     if (h->frameReady) presentFrame(*h);
+    const auto produced = std::chrono::steady_clock::now();
 
     const double fps = h->av.timing.fps > 1 ? h->av.timing.fps : 60.0;
     const auto frameTime = std::chrono::duration<double>(1.0 / fps);
     if (speed <= 1) {
+        recordFrame(*h, entered, produced, frameTime);
         if (h->stream && h->audioEnabled.load()) {
             // The audio clock paces the game: keep about three frames of sound queued.
             const uint64_t target = static_cast<uint64_t>(h->coreRate / fps * 3);
             for (int waited = 0; waited < 200; ++waited) {
-                uint64_t queued = h->ringWrite.load(std::memory_order_acquire) - h->ringRead.load(std::memory_order_acquire);
-                if (queued <= target) break;
+                if (h->audio.queued() <= target) break;
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
             h->deadline = std::chrono::steady_clock::now();
@@ -1357,9 +1419,47 @@ JNIEXPORT jint JNICALL Java_ovh_verbois_retrohub_game_NativeVulkan_runFrame(JNIE
             std::this_thread::sleep_until(h->deadline);
         }
     } else {
+        h->hasLastEntry = false;
         h->deadline = std::chrono::steady_clock::now();
     }
     return kOk;
+}
+
+// One line of figures for the reports, from any thread while the game runs (never after destroy). It avoids
+// "/" and URLs so that the report's redaction leaves it untouched.
+JNIEXPORT jstring JNICALL Java_ovh_verbois_retrohub_game_NativeVulkan_stats(JNIEnv* env, jobject, jlong handle) {
+    auto* h = reinterpret_cast<Host*>(handle);
+    if (!h) return env->NewStringUTF("");
+    const uint32_t recorded = h->recorded.load(std::memory_order_acquire);
+    auto run = window(h->runUs, recorded, false);
+    auto frame = window(h->intervalUs, recorded, true);
+    char text[640];
+    int length = std::snprintf(text, sizeof(text),
+                               "frames=%llu slow=%llu hitches=%llu budget_ms=%.1f | core_ms p50=%.1f p95=%.1f p99=%.1f worst=%.1f | frame_ms p50=%.1f p95=%.1f p99=%.1f worst=%.1f",
+                               static_cast<unsigned long long>(h->timedFrames.load()), static_cast<unsigned long long>(h->slowFrames.load()),
+                               static_cast<unsigned long long>(h->hitches.load()), 1000.0 / (h->av.timing.fps > 1 ? h->av.timing.fps : 60.0), percentileMs(run, 0.50), percentileMs(run, 0.95),
+                               percentileMs(run, 0.99), h->worstRunUs.load() / 1000.0, percentileMs(frame, 0.50), percentileMs(frame, 0.95),
+                               percentileMs(frame, 0.99), h->worstIntervalUs.load() / 1000.0);
+    if (h->stream && length > 0 && length < static_cast<int>(sizeof(text))) {
+        const double lowMs = static_cast<double>(h->audio.takeLowWater()) * 1000.0 / h->coreRate;
+        std::snprintf(text + length, sizeof(text) - static_cast<size_t>(length),
+                      " | audio underruns=%llu silent_ms=%llu dropped=%llu xruns=%d low_ms=%.0f | swapchains=%llu suboptimal=%llu",
+                      static_cast<unsigned long long>(h->audio.underruns()),
+                      static_cast<unsigned long long>(h->audio.silentFrames() * 1000 / static_cast<uint64_t>(h->deviceRate)),
+                      static_cast<unsigned long long>(h->audio.droppedFrames()), AAudioStream_getXRunCount(h->stream), lowMs,
+                      static_cast<unsigned long long>(h->swapchainBuilds.load()), static_cast<unsigned long long>(h->suboptimal.load()));
+    }
+    return env->NewStringUTF(text);
+}
+
+// "name|api|driver|vendor" of the GPU in use: api as major.minor.patch, driver and vendor as hexadecimal.
+JNIEXPORT jstring JNICALL Java_ovh_verbois_retrohub_game_NativeVulkan_gpuInfo(JNIEnv* env, jobject, jlong handle) {
+    auto* h = reinterpret_cast<Host*>(handle);
+    if (!h) return env->NewStringUTF("");
+    char text[400];
+    std::snprintf(text, sizeof(text), "%s|%u.%u.%u|%x|%x", h->gpuName, VK_VERSION_MAJOR(h->gpuApi), VK_VERSION_MINOR(h->gpuApi),
+                  VK_VERSION_PATCH(h->gpuApi), h->gpuDriver, h->gpuVendor);
+    return env->NewStringUTF(text);
 }
 
 JNIEXPORT jlong JNICALL Java_ovh_verbois_retrohub_game_NativeVulkan_frames(JNIEnv*, jobject, jlong handle) {
@@ -1377,7 +1477,7 @@ JNIEXPORT void JNICALL Java_ovh_verbois_retrohub_game_NativeVulkan_setAudio(JNIE
     if (!h) return;
     h->audioEnabled = enabled;
     // Drop what is queued so that resuming does not replay old sound.
-    h->ringRead.store(h->ringWrite.load());
+    h->audio.flush();
 }
 
 JNIEXPORT void JNICALL Java_ovh_verbois_retrohub_game_NativeVulkan_key(JNIEnv*, jobject, jlong handle, jint port, jint id, jboolean pressed) {

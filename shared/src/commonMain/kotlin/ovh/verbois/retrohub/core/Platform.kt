@@ -31,6 +31,9 @@ data class PowerStatus(val phone: BatteryLevel? = null, val controllers: List<Co
 /** What happens to an update APK handed to the system installer. */
 enum class UpdateInstall { STARTED, NEEDS_PERMISSION, FAILED }
 
+/** The menu navigation sounds: focus move, confirm, back, and next / previous tab. */
+enum class NavSound { Move, Confirm, Back, TabNext, TabPrev }
+
 /** What each platform provides to the shared code. */
 interface Platform {
     /** "android" or "ios", sent to the server with the device name. */
@@ -97,7 +100,7 @@ interface Platform {
     fun sdCardRoot(): Path?
 
     /** A short navigation sound in the menus. */
-    fun playClick()
+    fun playSound(sound: NavSound)
 
     fun batteryLow(): Boolean
 

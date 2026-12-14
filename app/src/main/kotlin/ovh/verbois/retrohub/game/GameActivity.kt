@@ -24,6 +24,7 @@ import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
 import com.swordfish.libretrodroid.Variable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -32,15 +33,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
+import ovh.verbois.retrohub.BuildConfig
 import ovh.verbois.retrohub.R
 import ovh.verbois.retrohub.RetroHubApp
 import ovh.verbois.retrohub.api.ApiJson
+import ovh.verbois.retrohub.diagnostics.GameTelemetry
+import ovh.verbois.retrohub.diagnostics.GpuInfo
 import ovh.verbois.retrohub.emulation.CoreOptions
 import ovh.verbois.retrohub.emulation.EmulatorEngine
+import ovh.verbois.retrohub.emulation.FrameFigures
 import ovh.verbois.retrohub.emulation.GraphicsApi
 import ovh.verbois.retrohub.emulation.MenuShortcut
 import ovh.verbois.retrohub.emulation.Orientation
 import ovh.verbois.retrohub.emulation.PadKey
+import ovh.verbois.retrohub.emulation.PerformanceAdvisor
+import ovh.verbois.retrohub.emulation.PerformanceTiers
+import ovh.verbois.retrohub.emulation.SessionWatch
 import ovh.verbois.retrohub.emulation.Stick
 import ovh.verbois.retrohub.sync.unzip
 import ovh.verbois.retrohub.ui.components.ProvideHaptics
@@ -95,6 +103,7 @@ class GameActivity : ComponentActivity() {
         val app = application as RetroHubApp
         val container = app.container
         plan = ApiJson.decodeFromString(LaunchPlan.serializer(), intent.getStringExtra(EXTRA_PLAN) ?: return finish())
+        plan = plan.copy(options = plan.options + debugOptionOverrides())
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             window.attributes = window.attributes.apply {
                 layoutInDisplayCutoutMode = if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -163,8 +172,14 @@ class GameActivity : ComponentActivity() {
                 store.setGameActive(plan.playGameId, true)
             }
         }
-        val onFirstFrame = { gpu: String?, version: String? ->
-            runCatching { app.platform.reportCapture.firstFrame(gpu, version) }
+        val onFirstFrame = { gpu: GpuInfo? ->
+            runCatching {
+                if (gpu == null) {
+                    app.platform.reportCapture.firstFrame()
+                } else {
+                    app.platform.reportCapture.firstFrame(gpu.gpuLabel, gpu.driverLabel, gpu.contextLabel, gpu.describe())
+                }
+            }
             Unit
         }
         val onFatalError = { code: Int, glIncompatible: Boolean ->
@@ -185,7 +200,22 @@ class GameActivity : ComponentActivity() {
         }
         val corePath = app.platform.corePath(plan.core)
         val savesDir = plan.savesDir.also { File(it).mkdirs() }
-        if (useVulkan()) {
+        val vulkan = useVulkan()
+        runCatching {
+            app.platform.reportCapture.engine(
+                if (vulkan) "vulkan" else "opengles",
+                "setting ${plan.graphics.name.lowercase()}${if (!vulkan && CoreOptions.supportsVulkan(
+                        plan.core,
+                    ) && plan.graphics != GraphicsApi.OPENGL
+                ) {
+                    ", Vulkan unavailable or marked failed"
+                } else {
+                    ""
+                }}",
+                if (vulkan) CoreOptions.vulkanOptions(plan.core) else emptyMap(),
+            )
+        }
+        if (vulkan) {
             VulkanHealth.starting(this, plan.core)
             val view = VulkanRetroView(this).also { vulkanView = it }
             engine = VulkanEngine(
@@ -203,7 +233,7 @@ class GameActivity : ComponentActivity() {
                 ),
                 onFirstFrame = {
                     VulkanHealth.worked(this, plan.core)
-                    onFirstFrame("Vulkan", "Vulkan")
+                    onFirstFrame((engine as? VulkanEngine)?.gpuInfo() ?: GpuInfo("Vulkan", "unknown", "0", "0"))
                 },
                 onFatalError = { code -> onFatalError(code, false) },
             )
@@ -227,12 +257,21 @@ class GameActivity : ComponentActivity() {
                 view,
                 corePath,
                 restoreOnReset = plan.core == "melonds",
-                onFirstFrame = { onFirstFrame(null, null) },
+                onFirstFrame = { onFirstFrame(null) },
                 onFatalError = { code -> onFatalError(code, code == GLRetroView.ERROR_GL_NOT_COMPATIBLE) },
             ).also { it.bind(this) }
         }
         current = java.lang.ref.WeakReference(this)
         engine.setAudio(plan.audio)
+        // Figures for the reports: frames shown, and the engine's own line (frame pacing, audio underruns).
+        app.platform.reportCapture.setProbe {
+            GameTelemetry(
+                frames = engine.frames.value,
+                paused = ::session.isInitialized && session.ui.value.paused,
+                details = (engine as? VulkanEngine)?.telemetry(),
+            )
+        }
+        watchPerformance()
         router =
             InputRouter(
                 engine,
@@ -519,6 +558,7 @@ class GameActivity : ComponentActivity() {
         session.pause()
         lifecycleScope.launch {
             session.finish()
+            learnPerformance()
             withContext(Dispatchers.IO) { runCatching { (application as RetroHubApp).platform.reportCapture.closeGame() } }
             if (returnToHome) {
                 startActivity(
@@ -551,7 +591,58 @@ class GameActivity : ComponentActivity() {
     /** Frames rendered by the core (end-to-end tests check that the game runs). */
     val frames get() = engine.frames
 
+    private val performance = SessionWatch(warmupSamples = PERFORMANCE_WARMUP_SAMPLES)
+
+    /**
+     * The Vulkan frontend times the core; every few seconds the figures go to [performance], which judges the session
+     * when the game closes. A paused game and fast-forward say nothing about the level, so they are skipped.
+     */
+    private fun watchPerformance() {
+        val vulkan = engine as? VulkanEngine ?: return
+        lifecycleScope.launch {
+            while (true) {
+                delay(PERFORMANCE_SAMPLE_MILLIS)
+                val state = if (::session.isInitialized) session.ui.value else null
+                if (state?.paused == true || state?.fastForward == true) continue
+                FrameFigures.parse(vulkan.telemetry())?.let { performance.add(it, (PERFORMANCE_SAMPLE_MILLIS / 1000).toInt()) }
+            }
+        }
+    }
+
+    /** Keeps the console's learned level for the next launch (see [PerformanceAdvisor]). */
+    private fun learnPerformance() {
+        val figures = performance.figures()
+        if (BuildConfig.DEBUG) android.util.Log.i("RetroHubPerf", "session judged: $figures")
+        if (figures == null) return
+        val key = PerformanceTiers.stepKey(plan.console, plan.core)
+        (application as RetroHubApp).container.settings.update { settings ->
+            val current = settings.performanceSteps[key] ?: 0
+            val next = PerformanceAdvisor.nextStep(current, figures)
+            when {
+                next == current -> settings
+                next == 0 -> settings.copy(performanceSteps = settings.performanceSteps - key)
+                else -> settings.copy(performanceSteps = settings.performanceSteps + (key to next))
+            }
+        }
+    }
+
+    /**
+     * Debug builds only: `core-options-override.txt` in the app's files (one `key=value` per line) replaces core
+     * options, to compare settings on a real phone without a rebuild. Release builds never read it.
+     */
+    private fun debugOptionOverrides(): Map<String, String> {
+        if (!BuildConfig.DEBUG) return emptyMap()
+        val file = File(filesDir, "core-options-override.txt").takeIf { it.isFile } ?: return emptyMap()
+        return runCatching {
+            file.readLines().map { it.trim() }.filter { '=' in it && !it.startsWith("#") }
+                .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
+        }.getOrDefault(emptyMap())
+    }
+
     companion object {
+        private const val PERFORMANCE_SAMPLE_MILLIS = 5_000L
+        private const val PERFORMANCE_WARMUP_SAMPLES = 6
+
         const val EXTRA_PLAN = "plan"
 
         /** Running game, for instrumented tests. */

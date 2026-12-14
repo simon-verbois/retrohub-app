@@ -160,11 +160,11 @@ class CoreOptionsTest {
     fun resolutionFollowsTheProfileTheDeviceAndThePlayer() {
         val gc = Consoles["gamecube"]!!
         assertEquals(1, CoreOptions.resolution(gc, settings.copy(performance = PerformanceProfile.BATTERY), DeviceClass.POWERFUL))
-        assertEquals(2, CoreOptions.resolution(gc, settings.copy(performance = PerformanceProfile.QUALITY), DeviceClass.POWERFUL))
+        assertEquals(3, CoreOptions.resolution(gc, settings.copy(performance = PerformanceProfile.QUALITY), DeviceClass.POWERFUL))
         assertEquals(1, CoreOptions.resolution(gc, settings.copy(performance = PerformanceProfile.QUALITY), DeviceClass.MODEST))
         assertEquals(2, CoreOptions.resolution(gc, settings.withConsole("gamecube") { it.copy(resolution = 2) }, DeviceClass.MODEST))
         assertEquals(
-            "2",
+            "3",
             CoreOptions.build(
                 gc,
                 "dolphin",

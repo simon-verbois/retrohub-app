@@ -45,6 +45,12 @@ internal object NativeVulkan {
 
     external fun frames(handle: Long): Long
 
+    /** One line of frame pacing and audio figures for the reports. Only while the game runs. */
+    external fun stats(handle: Long): String
+
+    /** `name|api|driver|vendor` of the GPU in use (api as major.minor.patch, the others in hexadecimal). */
+    external fun gpuInfo(handle: Long): String
+
     external fun rumble(handle: Long): Float
 
     external fun setAudio(handle: Long, enabled: Boolean)

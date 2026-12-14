@@ -41,7 +41,11 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import ovh.verbois.retrohub.core.NavSound
 import ovh.verbois.retrohub.ui.theme.Palette
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 internal class FocusActivity {
     var generation = 0
@@ -58,8 +62,8 @@ internal val LocalFocusActivity = staticCompositionLocalOf { FocusActivity() }
 /** Light haptic feedback, provided by the platform (can be turned off in the settings). */
 val LocalHaptics = staticCompositionLocalOf<() -> Unit> { {} }
 
-/** Small navigation sound, when the focus moves with a controller (the "Navigation sounds" setting). */
-val LocalNavSound = staticCompositionLocalOf<() -> Unit> { {} }
+/** Navigation sounds in the menus with a controller or keyboard (the "Navigation sounds" setting). */
+val LocalNavSound = staticCompositionLocalOf<(NavSound) -> Unit> { {} }
 
 /** Outgoing animated screens must not reclaim focus from the incoming page. */
 val LocalScreenActive = staticCompositionLocalOf { true }
@@ -124,7 +128,7 @@ fun Modifier.consoleFocus(
             scaleY = scale
         }.onFocusChanged {
             if (it.isFocused && !focused) {
-                if (keyboard) navSound()
+                if (keyboard) navSound(NavSound.Move)
             }
             focused = it.isFocused
             onFocus(it.isFocused)
@@ -134,6 +138,7 @@ fun Modifier.consoleFocus(
                 // Consume both edges before combinedClickable can perform its own activation.
                 if (event.type == KeyEventType.KeyUp) {
                     haptics()
+                    navSound(NavSound.Confirm)
                     onClick()
                 }
                 true
@@ -163,6 +168,7 @@ fun Modifier.consoleFocus(
         ) {
             activity.generation++
             haptics()
+            if (keyboard) navSound(NavSound.Confirm)
             onClick?.invoke()
         }.drawWithContent {
             drawContent()
@@ -212,11 +218,42 @@ fun Modifier.trackFocus(): Modifier {
     return onFocusChanged { activity.focused = it.hasFocus }
 }
 
+/**
+ * Keeps the navigation sounds clean. A screen change moves the focus by itself (several elements in a few
+ * milliseconds): a Move right after Confirm, Back or a tab change would stack on top of it, so it is dropped.
+ * The same sound reported twice (a key seen by the screen and by the activity) plays once.
+ */
+internal class NavSoundGate(private val play: (NavSound) -> Unit) {
+    private var lastMove: TimeMark? = null
+    private var lastAction: TimeMark? = null
+    private var lastKind: NavSound? = null
+
+    fun request(sound: NavSound) {
+        if (sound == NavSound.Move) {
+            if (lastAction?.let { it.elapsedNow() < SETTLE } == true) return
+            if (lastMove?.let { it.elapsedNow() < MOVE_GAP } == true) return
+            lastMove = TimeSource.Monotonic.markNow()
+        } else {
+            if (sound == lastKind && lastAction?.let { it.elapsedNow() < DUPLICATE } == true) return
+            lastKind = sound
+            lastAction = TimeSource.Monotonic.markNow()
+        }
+        play(sound)
+    }
+
+    private companion object {
+        val SETTLE = 450.milliseconds
+        val MOVE_GAP = 45.milliseconds
+        val DUPLICATE = 120.milliseconds
+    }
+}
+
 @Composable
-fun ProvideHaptics(enabled: Boolean, vibrate: () -> Unit, sound: (() -> Unit)? = null, content: @Composable () -> Unit) {
+fun ProvideHaptics(enabled: Boolean, vibrate: () -> Unit, sound: ((NavSound) -> Unit)? = null, content: @Composable () -> Unit) {
+    val gate = remember(sound == null) { sound?.let { play -> NavSoundGate(play) } }
     CompositionLocalProvider(
         LocalHaptics provides if (enabled) vibrate else ({}),
-        LocalNavSound provides (sound ?: {}),
+        LocalNavSound provides (gate?.let { it::request } ?: {}),
         content = content,
     )
 }

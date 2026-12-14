@@ -10,6 +10,7 @@ const val FEATURE_DIAGNOSTICS = "emulator_diagnostics"
 const val FEATURE_BUG_REPORTS = "bug_reports_v1"
 const val MAX_LOG_CHARS = 16_000
 const val MAX_DESCRIPTION_CHARS = 2_000
+private const val MAX_RAW_LOG_CHARS = 200_000
 
 /** Exact v1 server schema. Unknown hardware stays explicit; no guessed GPU or driver. */
 @Serializable
@@ -62,7 +63,7 @@ data class LocalReport(
         appendLine("RetroHub $appVersion · $kind · $id")
         appendLine(description)
         diagnostic?.let { appendLine(ApiJson.encodeToString(EmulatorDiagnostic.serializer(), it.copy(consent = false))) }
-        appendLine("--- Journal technique ---")
+        appendLine("--- Technical journal ---")
         append(logs)
     }
 }
@@ -90,8 +91,8 @@ private val logRedactions = listOf(
     Regex("[A-Za-z0-9_+/=-]{48,}") to "[opaque value]",
 )
 
-/** Bound raw lines before redaction, and never retain a credential-bearing line. */
-fun sanitizeLog(input: String): String = input.lineSequence().take(1_000).map { line ->
+/** Bound raw lines before redaction (the most recent ones), and never retain a credential-bearing line. */
+fun sanitizeLog(input: String): String = input.takeLast(MAX_RAW_LOG_CHARS).lines().takeLast(1_000).asSequence().map { line ->
     if (credentials.containsMatchIn(line)) {
         "[credential line removed]"
     } else {

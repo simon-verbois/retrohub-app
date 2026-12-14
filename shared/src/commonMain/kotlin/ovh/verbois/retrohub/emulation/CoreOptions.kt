@@ -154,7 +154,6 @@ object CoreOptions {
                         "reicast_threaded_rendering" to "enabled",
                         "reicast_frame_skipping" to "disabled",
                         "reicast_alpha_sorting" to "per-triangle (normal)",
-                        "reicast_anisotropic_filtering" to if (device == DeviceClass.MODEST) "disabled" else "4",
                         "reicast_enable_purupuru" to "enabled",
                         "reicast_per_content_vmus" to "VMU A1",
                     )
@@ -173,12 +172,15 @@ object CoreOptions {
             if (advanced?.resolution != null && resolutionKey != null) options[resolutionKey]?.let { put(resolutionKey, it) }
             if (advanced?.frameSkip != null) putAll(frameSkipOption(core, effective.frameSkip))
         }
-        return options + overrides(spec, core, effective) + custom + video + CoreLocale.options(core, settings) + when (core) {
-            "azahar" -> mapOf("citra_use_libretro_save_path" to "LibRetro Default", "citra_graphics_api" to "OpenGL")
-            "ppsspp" -> mapOf("ppsspp_backend" to "opengl")
-            "armsx2" -> mapOf("armsx2_renderer" to "OpenGL")
-            else -> emptyMap()
-        }
+        return options + PerformanceTiers.options(core, PerformanceTiers.of(spec.id, core, settings, device)) + overrides(spec, core, effective) + custom +
+            video +
+            CoreLocale.options(core, settings) +
+            when (core) {
+                "azahar" -> mapOf("citra_use_libretro_save_path" to "LibRetro Default", "citra_graphics_api" to "OpenGL")
+                "ppsspp" -> mapOf("ppsspp_backend" to "opengl")
+                "armsx2" -> mapOf("armsx2_renderer" to "OpenGL")
+                else -> emptyMap()
+            }
     }
 
     /** The player's choices translated into each core's options. */
@@ -320,22 +322,8 @@ object CoreOptions {
         val console = settings.console(spec.id)
         val max = maxResolution(spec.id, core)
         pictureSettings(console, core).resolution?.let { return it.coerceIn(1, max) }
-        if (max == 1 || selectedPreset(spec, console) == RenderPreset.ORIGINAL ||
-            settings.performance == PerformanceProfile.BATTERY || device == DeviceClass.MODEST
-        ) {
-            return 1
-        }
-        val quality = settings.performance == PerformanceProfile.QUALITY
-        return when (spec.id) {
-            // PCSX's NEON enhancement can distort some polygons and 2D effects.
-            "psx", "ps2" -> 1
-
-            "gamecube", "3ds" -> if (device == DeviceClass.POWERFUL || quality) 2 else 1
-
-            "n64", "dreamcast", "psp" -> if (device == DeviceClass.POWERFUL && quality) 3 else 2
-
-            else -> 1
-        }
+        if (max == 1 || selectedPreset(spec, console) == RenderPreset.ORIGINAL) return 1
+        return PerformanceTiers.resolution(spec.id, PerformanceTiers.of(spec.id, core, settings, device)).coerceIn(1, max)
     }
 
     /** Multipliers offered to the player for each 3D console (a single one = no setting). */

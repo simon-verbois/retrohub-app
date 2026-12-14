@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import ovh.verbois.retrohub.R
+import ovh.verbois.retrohub.diagnostics.GpuInfo
 import ovh.verbois.retrohub.emulation.ByteArraySnapshot
 import ovh.verbois.retrohub.emulation.CoreVariable
 import ovh.verbois.retrohub.emulation.EmulatorEngine
@@ -182,6 +183,14 @@ internal class VulkanEngine(
             drainTasks()
             NativeVulkan.destroy(owner)
         }
+    }
+
+    /** Frame pacing and audio figures for the reports, null when the game is not running. */
+    fun telemetry(): String? = synchronized(lock) { handle.takeIf { it != 0L }?.let { NativeVulkan.stats(it) } }
+
+    /** The GPU the core renders on, null before the game has started. */
+    fun gpuInfo(): GpuInfo? = synchronized(lock) {
+        handle.takeIf { it != 0L }?.let { NativeVulkan.gpuInfo(it) }?.let(GpuInfo::parse)
     }
 
     private fun drainTasks() {

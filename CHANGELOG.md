@@ -10,6 +10,32 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.51.4] - 2026-12-14
+
+### Added
+
+- Navigation sounds in the app's own style (short chiptune blips): moving the selection, confirming, going back and changing tab or section.
+
+### Changed
+
+- Each console now has three performance levels (low, medium, high) set from your phone and your performance profile. They choose the image resolution and a few costly options, and a powerful phone in Quality mode renders GameCube games at 3x.
+- The app learns from your games on the Vulkan renderer: if a console ran too close to its frame time or the sound stuttered, it starts one level lower next time, and comes back up when there is room to spare. A resolution you picked yourself is never changed.
+- Bug reports are more complete and better organised: the phone, its display and audio outputs, the game's settings, the GPU, then one line of figures every ten seconds (frame rate, frame pacing, audio underruns, heat, battery, memory), then the journal with time stamps. The three parts have their own room, so a noisy core cannot push the others out.
+- A report made while a game is running no longer says the game failed to start.
+
+### Fixed
+
+- The "Navigation sounds" setting played nothing on phones where the system touch sounds are off. The sounds no longer depend on that system setting and follow the media volume.
+- Games on the Vulkan renderer (GameCube) could crackle when the sound ran dry: the sound now fades out and back in around a gap instead of cutting, and waits for a little sound before it resumes.
+- Games on the Vulkan renderer could stutter on phones whose display is rotated against its panel: every frame was shown with a swapchain rebuilt, stalling the GPU each time. On the test emulator the PSP cube went from 53 to 60 images per second and from 18 to 3 sound gaps in 10 seconds.
+- PSP games on the Vulkan renderer crashed the app on some GPUs: the renderer now gives the core the Vulkan 1.1 functions it calls, and closes the core in the order it expects.
+- Reports of a Vulkan game contained none of the renderer's or the core's messages, and named the GPU "Vulkan" and the renderer "OpenGL ES". They now carry the real GPU name, the renderer in use and those messages.
+
+### Internal
+
+- Native test of the audio ring (`scripts/test.sh native`) and an instrumented test of a running game's report.
+- Debug builds list every core option with its values and accept `core-options-override.txt` to try settings on a phone.
+
 ## [2026.51.3] - 2026-12-14
 
 ### Added

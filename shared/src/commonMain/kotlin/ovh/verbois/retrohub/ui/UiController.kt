@@ -239,10 +239,19 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
         scope.launch { show(getString(message, *args)) }
     }
 
+    /** Navigation sounds (set by the root; a no-op when the setting is off). */
+    var navSound: (ovh.verbois.retrohub.core.NavSound) -> Unit = {}
+
     /** The controller’s "system" buttons, valid everywhere in the interface. */
     enum class Button { B, Y, LB, RB, START, SELECT }
 
-    fun onButton(button: Button): Boolean = when {
+    fun onButton(button: Button): Boolean {
+        // Back normally reaches the root's key observer; this covers a key that no element received.
+        if (button == Button.B) navSound(ovh.verbois.retrohub.core.NavSound.Back)
+        return dispatchButton(button)
+    }
+
+    private fun dispatchButton(button: Button): Boolean = when {
         exitRequested || downloadRequest != null || pinRequest != null || launchIssue != null -> {
             if (button == Button.B) back()
             true
@@ -262,8 +271,10 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
         Button.LB -> {
             gameMenu = false
             if (!portrait && nav.contentRoute == Route.Home && !searching && !menuOpen) {
+                navSound(ovh.verbois.retrohub.core.NavSound.TabPrev)
                 cycleHomeColumn(-1)
             } else if (portrait) {
+                navSound(ovh.verbois.retrohub.core.NavSound.TabPrev)
                 nav.cycleSection(-1)
             }
             true
@@ -272,8 +283,10 @@ class UiController(val container: AppContainer, private val scope: CoroutineScop
         Button.RB -> {
             gameMenu = false
             if (!portrait && nav.contentRoute == Route.Home && !searching && !menuOpen) {
+                navSound(ovh.verbois.retrohub.core.NavSound.TabNext)
                 cycleHomeColumn(1)
             } else if (portrait) {
+                navSound(ovh.verbois.retrohub.core.NavSound.TabNext)
                 nav.cycleSection(1)
             }
             true

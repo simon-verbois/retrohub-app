@@ -383,6 +383,8 @@ data class AppSettings(
     val lockSettings: Boolean = true,
     val lockedGames: Set<String> = emptySet(),
     val gameRotations: Map<String, GameRotation> = emptyMap(),
+    /** Per console and core (see [PerformanceTiers.stepKey]): levels learned from past sessions, 0 or below. */
+    val performanceSteps: Map<String, Int> = emptyMap(),
     val consoles: Map<String, ConsoleSettings> = emptyMap(),
     val gameLanguage: GameLanguage? = null,
     val gameRegion: Region = Region.AUTO,

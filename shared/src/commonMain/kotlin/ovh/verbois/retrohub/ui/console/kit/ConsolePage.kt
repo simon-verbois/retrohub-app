@@ -39,6 +39,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ovh.verbois.retrohub.core.NavSound
+import ovh.verbois.retrohub.ui.components.LocalNavSound
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
 
 /** Height of the hint bar, which floats over the bottom of every console screen. */
@@ -71,12 +73,15 @@ fun ConsolePage(
     val active = LocalScreenActive.current
     val currentTab by rememberUpdatedState(tab)
     val change by rememberUpdatedState(onTab)
+    val navSound = LocalNavSound.current
     Column(
         modifier.fillMaxSize().onPreviewKeyEvent { event ->
             if (!active || tabs.size < 2 || (event.key != Key.ButtonL1 && event.key != Key.ButtonR1)) return@onPreviewKeyEvent false
             if (event.type == KeyEventType.KeyUp) {
                 val step = if (event.key == Key.ButtonR1) 1 else -1
-                change((currentTab + step).coerceIn(0, tabs.lastIndex))
+                val next = (currentTab + step).coerceIn(0, tabs.lastIndex)
+                if (next != currentTab) navSound(if (step > 0) NavSound.TabNext else NavSound.TabPrev)
+                change(next)
             }
             true
         },

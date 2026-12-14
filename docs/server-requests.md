@@ -715,6 +715,17 @@ through `GET /admin/bug-reports` (web administration, Reports tab) and delete on
 `DELETE /admin/bug-reports/{user_id}/{device_id}/{id}`. The app's contract is unchanged. After a
 crash the dialog offers sending to the server first; sharing a text file is the secondary choice.
 
+Request (2026-12-14): richer reports without parsing the journal. The app now sends its environment and frame
+figures as text in `logs`, which is fine for reading but not for filtering. In order of value:
+
+- [ ] Add `running` to the diagnostic's `outcome`: a report made while a game still runs has no failure to
+  describe, and the app sends `graceful_quit` for lack of better. Existing values stay valid.
+- [ ] Accept an optional `metrics` object in the bug report (numbers only, at most 32 keys, `extra="forbid"`
+  on the values): `fps`, `core_ms_p95`, `frame_ms_p95`, `slow_frames`, `hitches`, `audio_underruns`,
+  `audio_silent_ms`, `thermal` (0 to 6). It would let the administration list the reports with a hitch or an
+  audio problem and compare versions. The Reports tab would also show the three parts of the journal.
+- Workaround meanwhile: the figures are in the journal's "Performance" lines.
+
 ## PSP integration (2026-11-22)
 
 19. [x] **PlayStation Portable through PPSSPP.** The server registers `psp` / `ppsspp`,

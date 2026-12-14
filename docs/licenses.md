@@ -29,6 +29,7 @@ libretro buildbot; their source is in each core's libretro repository.
 | RetroArch Monochrome icons | CC-BY-4.0 | Console silhouettes from the [Libretro assets contributors](https://github.com/libretro/retroarch-assets), commit `8c918e2872482139273374ef4cc6c7aff34d7585`; converted from SVG to Compose vector resources and normalized to 24 units |
 | Departure Mono 1.500 (Helena Zhang) | SIL OFL 1.1 (`docs/fonts/DepartureMono-OFL.txt`) | Interface font, bundled as `departure_mono.otf` |
 | Manrope | SIL OFL 1.1 (`docs/fonts/Manrope-OFL.txt`) | Font of the project website only |
+| Navigation sounds (`app/src/main/res/raw/nav_*.wav`) | Original works of the RetroHub project | Synthesized by `scripts/gen-sounds.py`, nothing sampled |
 | "Laser Club" illustrations | Original works of the RetroHub project | Placeholder artwork for missing covers |
 
 Cores come from the libretro buildbot (`scripts/fetch-cores.sh`, `cores.lock`). Snes9x and

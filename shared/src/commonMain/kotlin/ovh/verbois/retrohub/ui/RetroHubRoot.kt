@@ -6,12 +6,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.Density
@@ -31,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.AppContainer
 import ovh.verbois.retrohub.account.AuthState
 import ovh.verbois.retrohub.api.FEATURE_LIBRARY_EVENTS
+import ovh.verbois.retrohub.core.NavSound
 import ovh.verbois.retrohub.resources.*
 import ovh.verbois.retrohub.ui.components.AnimatedBackground
 import ovh.verbois.retrohub.ui.components.LocalServer
@@ -87,7 +94,7 @@ fun RetroHubRoot(container: AppContainer, onExit: () -> Unit = {}, onController:
         }
     }
     RetroHubTheme(settings.theme, reducedMotion = settings.reduceMotion || container.platform.reducedMotion) {
-        val sound = if (settings.navigationSounds) ({ container.platform.playClick() }) else null
+        val sound = if (settings.navigationSounds) ({ s: NavSound -> container.platform.playSound(s) }) else null
         val density = LocalDensity.current
         ProvideHaptics(settings.haptics, { container.platform.vibrate() }, sound) {
             CompositionLocalProvider(
@@ -95,7 +102,15 @@ fun RetroHubRoot(container: AppContainer, onExit: () -> Unit = {}, onController:
                 LocalServer provides (auth as? AuthState.SignedIn)?.account?.server,
                 LocalDensity provides Density(density.density, density.fontScale * settings.textSize.scale),
             ) {
-                BoxWithConstraints(Modifier.fillMaxSize().trackFocus()) {
+                val navSound = ovh.verbois.retrohub.ui.components.LocalNavSound.current
+                SideEffect { controller.navSound = navSound }
+                BoxWithConstraints(
+                    Modifier.fillMaxSize().trackFocus().onPreviewKeyEvent { event ->
+                        // Back (B, Escape) in any menu; observed only, the screens still handle it.
+                        if (event.type == KeyEventType.KeyUp && (event.key == Key.ButtonB || event.key == Key.Escape)) navSound(NavSound.Back)
+                        false
+                    },
+                ) {
                     val portrait = maxHeight > maxWidth
                     LaunchedEffect(portrait) { controller.portrait = portrait }
                     AnimatedBackground(

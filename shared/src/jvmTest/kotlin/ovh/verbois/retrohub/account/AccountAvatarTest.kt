@@ -135,7 +135,7 @@ private class AvatarPlatform : Platform {
     override fun notify(id: Int, title: String, text: String) = Unit
     override fun startBackgroundDownload(playGameId: String, title: String) = Unit
     override fun sdCardRoot() = null
-    override fun playClick() = Unit
+    override fun playSound(sound: ovh.verbois.retrohub.core.NavSound) = Unit
     override fun batteryLow() = false
     override fun shareLogs(summary: String) = Unit
 }

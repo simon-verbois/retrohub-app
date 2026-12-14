@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # App tests, by level:
 #   scripts/test.sh unit           JVM tests (API contract, sync, emulation, UI), no emulator
+#   scripts/test.sh native         C++ tests of the Vulkan frontend's audio ring, on the host (g++)
 #   scripts/test.sh instrumented   Room, WorkManager, controller navigation (emulator running)
 #   scripts/test.sh e2e            full flow against the real RetroHub backend (emulator running)
 #   scripts/test.sh performance  real-clock home performance and rapid input, optimized build
@@ -57,6 +58,16 @@ french_locale() {
 unit() {
   echo "== JVM unit tests"
   "${gradle[@]}" :shared:jvmTest
+}
+
+# The native audio ring of the Vulkan frontend, on the host: no phone, no emulator.
+native() {
+  echo "== Native tests (audio ring)"
+  local binary
+  binary="$(mktemp)"
+  g++ -std=c++17 -O1 -Wall -Wextra -Werror app/src/test/cpp/audio_ring_test.cpp -o "$binary"
+  "$binary" || { rm -f "$binary"; return 1; }
+  rm -f "$binary"
 }
 
 instrumented() {
@@ -172,9 +183,10 @@ performance() {
 
 case "$level" in
   unit) unit ;;
+  native) native ;;
   instrumented) instrumented ;;
   e2e) e2e ;;
   performance) performance ;;
-  all) unit; instrumented; e2e ;;
-  *) echo "Usage: $0 [unit|instrumented|e2e|performance|all]" >&2; exit 2 ;;
+  all) unit; native; instrumented; e2e ;;
+  *) echo "Usage: $0 [unit|native|instrumented|e2e|performance|all]" >&2; exit 2 ;;
 esac

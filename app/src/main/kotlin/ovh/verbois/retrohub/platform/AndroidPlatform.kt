@@ -4,6 +4,8 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.hardware.input.InputManager
+import android.media.AudioAttributes
+import android.media.SoundPool
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -37,6 +39,7 @@ import ovh.verbois.retrohub.core.BatteryLevel
 import ovh.verbois.retrohub.core.ControllerBattery
 import ovh.verbois.retrohub.core.DeviceClass
 import ovh.verbois.retrohub.core.InterfaceLanguage
+import ovh.verbois.retrohub.core.NavSound
 import ovh.verbois.retrohub.core.Platform
 import ovh.verbois.retrohub.core.PowerStatus
 import ovh.verbois.retrohub.core.TokenVault
@@ -264,8 +267,36 @@ class AndroidPlatform(private val context: Context) : Platform {
             android.os.Environment.getExternalStorageState(it) == android.os.Environment.MEDIA_MOUNTED
     }?.toOkioPath()
 
-    override fun playClick() {
-        context.getSystemService(android.media.AudioManager::class.java).playSoundEffect(android.media.AudioManager.FX_KEY_CLICK, 0.4f)
+    // Own sounds, not the system click: that one follows the "touch sounds" setting (often off) and is
+    // too faint to hear. They follow the media volume, like the games, and never take the audio focus.
+    private val navSounds: SoundPool = SoundPool.Builder()
+        .setMaxStreams(4)
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build(),
+        ).build()
+    private val navSoundIds: Map<NavSound, Int> = mapOf(
+        NavSound.Move to R.raw.nav_move,
+        NavSound.Confirm to R.raw.nav_confirm,
+        NavSound.Back to R.raw.nav_back,
+        NavSound.TabNext to R.raw.nav_tab_next,
+        NavSound.TabPrev to R.raw.nav_tab_prev,
+    ).mapValues { (_, resource) -> navSounds.load(context, resource, 1) }
+    private val navSoundVolume = mapOf(
+        NavSound.Move to 0.6f,
+        NavSound.Confirm to 0.9f,
+        NavSound.Back to 0.8f,
+        NavSound.TabNext to 0.8f,
+        NavSound.TabPrev to 0.8f,
+    )
+
+    override fun playSound(sound: NavSound) {
+        val id = navSoundIds[sound] ?: return
+        val volume = navSoundVolume[sound] ?: 1f
+        // Returns 0 while the file is still loading: the first sound after launch may be skipped.
+        navSounds.play(id, volume, volume, if (sound == NavSound.Move) 0 else 1, 0, 1f)
     }
 
     override fun batteryLow(): Boolean {
