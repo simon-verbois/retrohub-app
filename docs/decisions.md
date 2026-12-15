@@ -94,6 +94,14 @@ nothing required otherwise.
 - Advanced options: the list comes from the running core (`retro_get_variable`); a choice is kept
   for the whole console and takes precedence over every other setting.
 - Cheat codes are stored on the device, per game; the server has no field for them.
+- Settings come in three levels: **This device** (global), then **each console**, then **each game**. A
+  game stores only what it changes (`AppSettings.gameSettings`, keyed by the library game id, same
+  fields as `ConsoleSettings`), and `ConsoleSettings.overlay` puts it over the console's: a set value
+  replaces, an unset one is inherited. Lists and maps replace as a whole, and an empty one means "like
+  the console", so a game cannot empty a console's turbo or remap. Putting a value back to the console's
+  one drops the override. The launcher reads the console through `AppSettings.forGame`, so cores and
+  profiles only see the merged result. A change made while playing goes where the value comes from
+  (`withPlayChange`). Game settings are device-only: the server has no field for them.
 - "What's new" reads the repository's `CHANGELOG.md`, bundled as is in the app, and is available
   from About settings. It does not open automatically at startup.
 

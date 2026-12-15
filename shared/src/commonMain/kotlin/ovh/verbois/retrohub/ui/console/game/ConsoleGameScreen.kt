@@ -524,6 +524,16 @@ private fun GameOptionTiles(
                     onAction,
                 ) { open(GameSheet.CHEATS) }
             }
+            item("settings") {
+                OptionTile(
+                    Res.string.nav_settings_game_settings,
+                    stringResource(if (settings.gameSettings[game.id] != null) Res.string.settings_game_custom else Res.string.settings_like_console),
+                    Lucide.SlidersHorizontal,
+                    memory,
+                    "settings",
+                    onAction,
+                ) { controller.nav.go(Route.Settings(SettingsPage.GAME_SETTINGS, game.id)) }
+            }
             item("rotation") {
                 OptionTile(Res.string.console_game_tile_rotation, rotation.label, Lucide.RotateCw, memory, "rotation", onAction) {
                     open(GameSheet.ROTATION)

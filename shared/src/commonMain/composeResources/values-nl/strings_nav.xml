@@ -17,6 +17,7 @@
     <string name="nav_settings_advanced">Geavanceerde instellingen</string>
     <string name="nav_settings_remap">Controllerknoppen</string>
     <string name="nav_settings_game">Spelopties</string>
+    <string name="nav_settings_game_settings">Spelinstellingen</string>
     <string name="nav_settings_mods">Mods</string>
     <string name="nav_settings_about">Over</string>
     <string name="nav_settings_changelog">Nieuw</string>

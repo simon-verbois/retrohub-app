@@ -23,6 +23,7 @@
     <string name="settings_title_advanced">Avanzate · %1$s</string>
     <string name="settings_title_remap">Controller · %1$s</string>
     <string name="settings_title_mods">Mod · %1$s</string>
+    <string name="settings_title_game_settings">Impostazioni · %1$s</string>
     <string name="settings_on">Attivo</string>
     <string name="settings_off">Disattivato</string>
     <string name="settings_enabled">Attivato</string>
@@ -278,6 +279,9 @@
     <string name="settings_console_core_customized">%1$s · personalizzato</string>
     <string name="settings_visible_consoles">Console visibili</string>
     <string name="settings_like_app">Come l’app</string>
+    <string name="settings_like_console">Come la console</string>
+    <string name="settings_game_reset">Usa le impostazioni della console</string>
+    <string name="settings_game_custom">Personalizzate</string>
     <string name="settings_console_legacy">Personalizzato (precedente)</string>
     <string name="settings_console_original_description">Riproduce il rendering d’epoca.</string>
     <string name="settings_console_hd_description">Ottimizza l’immagine per il tuo dispositivo.</string>

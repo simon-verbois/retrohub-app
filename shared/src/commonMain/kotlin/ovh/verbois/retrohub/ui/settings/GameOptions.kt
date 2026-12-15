@@ -36,6 +36,7 @@ import ovh.verbois.retrohub.data.LocalSave
 import ovh.verbois.retrohub.emulation.GameRotation
 import ovh.verbois.retrohub.game.Cheat
 import ovh.verbois.retrohub.resources.Res
+import ovh.verbois.retrohub.resources.nav_settings_game_settings
 import ovh.verbois.retrohub.resources.settings_ask_code
 import ovh.verbois.retrohub.resources.settings_cancel_download
 import ovh.verbois.retrohub.resources.settings_cancel_download_description
@@ -58,6 +59,7 @@ import ovh.verbois.retrohub.resources.settings_delete_from_phone
 import ovh.verbois.retrohub.resources.settings_delete_from_phone_description
 import ovh.verbois.retrohub.resources.settings_delete_from_phone_text
 import ovh.verbois.retrohub.resources.settings_delete_from_phone_title
+import ovh.verbois.retrohub.resources.settings_game_custom
 import ovh.verbois.retrohub.resources.settings_game_mods_description
 import ovh.verbois.retrohub.resources.settings_game_rotation
 import ovh.verbois.retrohub.resources.settings_game_rotation_description
@@ -65,6 +67,7 @@ import ovh.verbois.retrohub.resources.settings_game_rotation_spoken
 import ovh.verbois.retrohub.resources.settings_game_storage
 import ovh.verbois.retrohub.resources.settings_history_offline
 import ovh.verbois.retrohub.resources.settings_history_unavailable
+import ovh.verbois.retrohub.resources.settings_like_console
 import ovh.verbois.retrohub.resources.settings_new_game
 import ovh.verbois.retrohub.resources.settings_new_game_description
 import ovh.verbois.retrohub.resources.settings_new_game_text
@@ -100,6 +103,7 @@ import ovh.verbois.retrohub.ui.components.FilterChip
 import ovh.verbois.retrohub.ui.components.FormDialog
 import ovh.verbois.retrohub.ui.components.GlassButton
 import ovh.verbois.retrohub.ui.components.GroupDivider
+import ovh.verbois.retrohub.ui.components.NavigationRow
 import ovh.verbois.retrohub.ui.components.SectionLabel
 import ovh.verbois.retrohub.ui.components.SettingRow
 import ovh.verbois.retrohub.ui.components.SettingsGroup
@@ -116,6 +120,14 @@ internal fun GameOptionsPage(controller: UiController, gameId: String) {
     val settings by container.settings.settings.collectAsState()
     val game = games.firstOrNull { it.id == gameId } ?: return
     SettingsColumns(primary = {
+        SettingsGroup {
+            NavigationRow(
+                stringResource(Res.string.nav_settings_game_settings),
+                Lucide.SlidersHorizontal,
+                { controller.nav.go(ovh.verbois.retrohub.ui.nav.Route.Settings(ovh.verbois.retrohub.ui.nav.SettingsPage.GAME_SETTINGS, game.id)) },
+                value = stringResource(if (settings.gameSettings[game.id] != null) Res.string.settings_game_custom else Res.string.settings_like_console),
+            )
+        }
         if (game.console == "3ds") {
             SettingsGroup {
                 SettingRow(

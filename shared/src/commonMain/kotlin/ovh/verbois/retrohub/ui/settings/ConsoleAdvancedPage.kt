@@ -3,6 +3,7 @@ package ovh.verbois.retrohub.ui.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.emulation.AdvancedVideoSettings
 import ovh.verbois.retrohub.emulation.ConsoleSettings
@@ -41,22 +42,23 @@ import ovh.verbois.retrohub.ui.icons.Lucide
 import ovh.verbois.retrohub.ui.play.CoreOptionText
 
 @Composable
-internal fun ConsoleAdvancedPage(controller: UiController, id: String) {
+internal fun ConsoleAdvancedPage(controller: UiController, id: String, gameId: String? = null) {
     val spec = Consoles[id] ?: return
     val repo = controller.container.settings
     val settings by repo.settings.collectAsState()
-    val console = settings.console(id)
+    val target = remember(id, gameId) { SettingsTarget(id, gameId) }
+    val console = target.read(settings)
     val core = console.core ?: spec.cores.first()
     val device = controller.container.platform.deviceClass
     val effective = CoreOptions.pictureSettings(console, core)
     val maxResolution = CoreOptions.maxResolution(id, core)
     val editable = CoreOptions.playerOptions(core, id)
-    val defaultSettings = settings.withConsole(id) {
+    val defaultSettings = target.view(settings).withConsole(id) {
         it.copy(shader = null, resolution = null, advancedVideo = it.advancedVideo - core)
     }
     fun updateVideo(clearLegacy: (ConsoleSettings) -> ConsoleSettings = { it }, change: (AdvancedVideoSettings) -> AdvancedVideoSettings) {
         repo.update { app ->
-            app.withConsole(id) {
+            target.write(app) {
                 val updated = change(it.advancedVideo[core] ?: AdvancedVideoSettings())
                 val byCore = if (updated == AdvancedVideoSettings()) it.advancedVideo - core else it.advancedVideo + (core to updated)
                 clearLegacy(it).copy(advancedVideo = byCore)
@@ -149,7 +151,7 @@ internal fun ConsoleAdvancedPage(controller: UiController, id: String) {
             )
         }
         if (editable.isNotEmpty()) {
-            val clean = settings.withConsole(id) {
+            val clean = target.view(settings).withConsole(id) {
                 it.copy(options = it.options - editable.keys, optionsByCore = it.optionsByCore - core)
             }
             val defaults = CoreOptions.build(spec, core, clean, device, controller.portrait)
@@ -172,7 +174,7 @@ internal fun ConsoleAdvancedPage(controller: UiController, id: String) {
                     valueLabels,
                     { value ->
                         repo.update { app ->
-                            app.withConsole(id) {
+                            target.write(app) {
                                 val current = it.optionsByCore[core].orEmpty()
                                 val updated = if (value == null) current - key else current + (key to value)
                                 val byCore = if (updated.isEmpty()) it.optionsByCore - core else it.optionsByCore + (core to updated)
@@ -219,7 +221,7 @@ internal fun ConsoleAdvancedPage(controller: UiController, id: String) {
             listOf(2, 3, 4, 6),
             console.fastForwardSpeed ?: 3,
             { "×$it" },
-            { speed -> repo.update { it.withConsole(id) { old -> old.copy(fastForwardSpeed = speed.takeUnless { it == 3 }) } } },
+            { speed -> repo.update { target.write(it) { old -> old.copy(fastForwardSpeed = speed.takeUnless { it == 3 }) } } },
             subtitle = stringResource(Res.string.console_fast_forward_description),
             icon = Lucide.FastForward,
             recommended = 3,

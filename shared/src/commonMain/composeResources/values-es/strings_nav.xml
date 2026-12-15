@@ -17,6 +17,7 @@
     <string name="nav_settings_advanced">Ajustes avanzados</string>
     <string name="nav_settings_remap">Botones del mando</string>
     <string name="nav_settings_game">Opciones del juego</string>
+    <string name="nav_settings_game_settings">Ajustes del juego</string>
     <string name="nav_settings_mods">Mods</string>
     <string name="nav_settings_about">Acerca de</string>
     <string name="nav_settings_changelog">Novedades</string>

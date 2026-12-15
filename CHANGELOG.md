@@ -10,6 +10,16 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.51.6] - 2026-12-15
+
+### Added
+
+- Settings can now be set for one game, on top of its console: the game's options have a new Game settings page with the same choices as the console's (screen layout, picture, controls, emulator, advanced options). Only what you change applies to that game, everything else follows the console, and one button gives the console's settings back. A touch layout or core option changed while playing goes to the game when it already sets that value, otherwise to the console as before.
+
+### Changed
+
+- The Mods page of the landscape interface is redesigned for the handheld layout: the cover, the number of active mods and the Apply and Options buttons stay on the left, the mods sit on a card on the right, and the occasional actions (refresh, reinstall, switch everything off, server profile) moved into an Options panel (Y). Press Start on an installed mod that is switched off to remove it, and the previous profiles are a second tab (LB/RB). Errors show as a banner above the list.
+
 ## [2026.51.5] - 2026-12-15
 
 ### Changed

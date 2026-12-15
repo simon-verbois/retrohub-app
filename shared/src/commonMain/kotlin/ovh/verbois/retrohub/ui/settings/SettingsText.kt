@@ -5,6 +5,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.emulation.Consoles
 import ovh.verbois.retrohub.resources.Res
+import ovh.verbois.retrohub.resources.nav_settings_game_settings
 import ovh.verbois.retrohub.resources.settings_page_about
 import ovh.verbois.retrohub.resources.settings_page_account
 import ovh.verbois.retrohub.resources.settings_page_appearance
@@ -26,6 +27,7 @@ import ovh.verbois.retrohub.resources.settings_page_security
 import ovh.verbois.retrohub.resources.settings_page_storage
 import ovh.verbois.retrohub.resources.settings_page_sync
 import ovh.verbois.retrohub.resources.settings_title_advanced
+import ovh.verbois.retrohub.resources.settings_title_game_settings
 import ovh.verbois.retrohub.resources.settings_title_mods
 import ovh.verbois.retrohub.resources.settings_title_remap
 import ovh.verbois.retrohub.ui.nav.SettingsPage
@@ -56,6 +58,12 @@ fun settingsPageTitle(page: SettingsPage, console: String? = null, gameTitle: St
 
     page == SettingsPage.MODS && gameTitle != null -> stringResource(Res.string.settings_title_mods, gameTitle)
 
+    page == SettingsPage.GAME_SETTINGS && gameTitle != null -> stringResource(Res.string.settings_title_game_settings, gameTitle)
+
+    page == SettingsPage.GAME_ADVANCED && gameTitle != null -> stringResource(Res.string.settings_title_advanced, gameTitle)
+
+    page == SettingsPage.GAME_REMAP && gameTitle != null -> stringResource(Res.string.settings_title_remap, gameTitle)
+
     else ->
         stringResource(
             when (page) {
@@ -77,6 +85,9 @@ fun settingsPageTitle(page: SettingsPage, console: String? = null, gameTitle: St
                 SettingsPage.REMAP -> Res.string.settings_page_remap
                 SettingsPage.GAME -> Res.string.settings_page_game
                 SettingsPage.MODS -> Res.string.settings_page_mods
+                SettingsPage.GAME_SETTINGS -> Res.string.nav_settings_game_settings
+                SettingsPage.GAME_ADVANCED -> Res.string.settings_page_console_advanced
+                SettingsPage.GAME_REMAP -> Res.string.settings_page_remap
                 SettingsPage.ABOUT -> Res.string.settings_page_about
                 SettingsPage.CHANGELOG -> Res.string.settings_page_changelog
             },

@@ -65,6 +65,11 @@ enum class SettingsPage(private val titleRes: StringResource) {
     GAME(Res.string.nav_settings_game),
     MODS(Res.string.nav_settings_mods),
 
+    // A game's own settings, on top of its console's: [Route.Settings.console] is then the game id.
+    GAME_SETTINGS(Res.string.nav_settings_game_settings),
+    GAME_ADVANCED(Res.string.nav_settings_advanced),
+    GAME_REMAP(Res.string.nav_settings_remap),
+
     ABOUT(Res.string.nav_settings_about),
     CHANGELOG(Res.string.nav_settings_changelog),
     ;

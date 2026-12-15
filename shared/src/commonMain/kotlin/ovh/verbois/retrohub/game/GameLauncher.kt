@@ -61,7 +61,9 @@ class GameLauncher(
         withContext(Dispatchers.IO) {
             // Low battery: power-saving settings apply to this game, without changing the profile.
             val saver = chosen.batterySaver && chosen.performance != ovh.verbois.retrohub.emulation.PerformanceProfile.BATTERY && batteryLow()
-            val settings = if (saver) chosen.copy(performance = ovh.verbois.retrohub.emulation.PerformanceProfile.BATTERY) else chosen
+            // The game's own settings sit on top of its console's, so everything below reads the console as usual.
+            val settings = (if (saver) chosen.copy(performance = ovh.verbois.retrohub.emulation.PerformanceProfile.BATTERY) else chosen)
+                .forGame(start.console, start.id)
             val spec = start.spec ?: return@withContext LaunchCheck.Blocked(getString(Res.string.launch_unsupported_console))
             saves.prepareGame(start.playGameId, start.console)
             var game = start

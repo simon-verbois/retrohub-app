@@ -335,7 +335,7 @@ class GameActivity : ComponentActivity() {
                                 session.pause()
                                 container.openReport()
                             },
-                            onConsoleSettings = { change -> container.settings.update { it.withConsole(plan.console, change) } },
+                            onConsoleSettings = { change -> container.settings.update { it.withPlayChange(plan.console, plan.gameId, change) } },
                             onCheats = { cheats -> container.scope.launch { container.cheats.put(plan.playGameId, cheats) } },
                             onRumble = { app.platform.rumble(it) },
                             onRotation = { value -> container.settings.update { it.copy(gameRotations = it.gameRotations + (plan.playGameId to value)) } },

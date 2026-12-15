@@ -94,6 +94,10 @@
     <string name="console_game_info">Informationen</string>
     <string name="console_game_info_languages">Sprachen</string>
     <string name="console_game_info_versions">Versionen</string>
+    <plurals name="console_mods_enabled">
+        <item quantity="one">%1$d Mod aktiv</item>
+        <item quantity="other">%1$d Mods aktiv</item>
+    </plurals>
     <plurals name="console_game_versions_count">
         <item quantity="one">%1$d Version</item>
         <item quantity="other">%1$d Versionen</item>

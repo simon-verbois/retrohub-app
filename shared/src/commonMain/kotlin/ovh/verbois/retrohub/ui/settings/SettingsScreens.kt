@@ -157,9 +157,19 @@ fun SettingsPageBody(controller: UiController, page: SettingsPage, console: Stri
         SettingsPage.REMAP -> RemapPage(controller, console ?: "nes")
         SettingsPage.GAME -> GameOptionsPage(controller, console.orEmpty())
         SettingsPage.MODS -> ModsPage(controller, console.orEmpty())
+        SettingsPage.GAME_SETTINGS -> WithGame(controller, console) { ConsolePage(controller, it.console, it.id) }
+        SettingsPage.GAME_ADVANCED -> WithGame(controller, console) { ConsoleAdvancedPage(controller, it.console, it.id) }
+        SettingsPage.GAME_REMAP -> WithGame(controller, console) { RemapPage(controller, it.console, it.id) }
         SettingsPage.ABOUT -> AboutPage(controller)
         SettingsPage.CHANGELOG -> ChangelogPage()
     }
+}
+
+/** A console settings page for one game, whose id the route carries. */
+@Composable
+private fun WithGame(controller: UiController, gameId: String?, content: @Composable (ovh.verbois.retrohub.library.Game) -> Unit) {
+    val games by controller.container.library.games.collectAsState()
+    games.firstOrNull { it.id == gameId }?.let { content(it) }
 }
 
 @Composable

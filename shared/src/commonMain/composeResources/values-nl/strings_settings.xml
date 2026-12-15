@@ -23,6 +23,7 @@
     <string name="settings_title_advanced">Geavanceerd · %1$s</string>
     <string name="settings_title_remap">Controller · %1$s</string>
     <string name="settings_title_mods">Mods · %1$s</string>
+    <string name="settings_title_game_settings">Instellingen · %1$s</string>
     <string name="settings_on">Aan</string>
     <string name="settings_off">Uit</string>
     <string name="settings_enabled">Ingeschakeld</string>
@@ -278,6 +279,9 @@
     <string name="settings_console_core_customized">%1$s · aangepast</string>
     <string name="settings_visible_consoles">Zichtbare consoles</string>
     <string name="settings_like_app">Zoals de app</string>
+    <string name="settings_like_console">Zoals de console</string>
+    <string name="settings_game_reset">Instellingen van de console gebruiken</string>
+    <string name="settings_game_custom">Aangepast</string>
     <string name="settings_console_legacy">Aangepast (oud)</string>
     <string name="settings_console_original_description">Geeft het beeld van destijds weer.</string>
     <string name="settings_console_hd_description">Optimaliseert het beeld voor je toestel.</string>

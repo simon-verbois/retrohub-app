@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import ovh.verbois.retrohub.emulation.AppSettings
 import ovh.verbois.retrohub.emulation.BootMode
 import ovh.verbois.retrohub.emulation.ConsoleSettings
 import ovh.verbois.retrohub.emulation.Consoles
@@ -87,6 +88,7 @@ import ovh.verbois.retrohub.resources.settings_ds_landscape
 import ovh.verbois.retrohub.resources.settings_ds_layouts
 import ovh.verbois.retrohub.resources.settings_ds_portrait
 import ovh.verbois.retrohub.resources.settings_ds_swap
+import ovh.verbois.retrohub.resources.settings_game_reset
 import ovh.verbois.retrohub.resources.settings_generation
 import ovh.verbois.retrohub.resources.settings_hidden
 import ovh.verbois.retrohub.resources.settings_key_dpad_down
@@ -95,6 +97,7 @@ import ovh.verbois.retrohub.resources.settings_key_dpad_right
 import ovh.verbois.retrohub.resources.settings_key_dpad_up
 import ovh.verbois.retrohub.resources.settings_key_unknown
 import ovh.verbois.retrohub.resources.settings_like_app
+import ovh.verbois.retrohub.resources.settings_like_console
 import ovh.verbois.retrohub.resources.settings_page_console_advanced
 import ovh.verbois.retrohub.resources.settings_page_remap
 import ovh.verbois.retrohub.resources.settings_per_device
@@ -250,20 +253,37 @@ private fun VisibleConsoles(controller: UiController) {
     }
 }
 
+/**
+ * Where a console settings page reads and writes: the console itself, or one game ([gameId]) whose own choices
+ * sit on top of the console's.
+ */
+internal class SettingsTarget(val console: String, val gameId: String? = null) {
+    fun read(settings: AppSettings): ConsoleSettings = settings.consoleFor(console, gameId)
+
+    fun write(settings: AppSettings, change: (ConsoleSettings) -> ConsoleSettings): AppSettings =
+        if (gameId == null) settings.withConsole(console, change) else settings.withGameChange(console, gameId, change)
+
+    /** The settings as this target sees them, for computing what a value would default to. */
+    fun view(settings: AppSettings): AppSettings = settings.forGame(console, gameId)
+
+    fun routeTo(page: SettingsPage, game: SettingsPage): Route.Settings = if (gameId == null) Route.Settings(page, console) else Route.Settings(game, gameId)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ConsolePage(controller: UiController, id: String) {
+internal fun ConsolePage(controller: UiController, id: String, gameId: String? = null) {
     val container = controller.container
     val repo = container.settings
     val settings by repo.settings.collectAsState()
     val spec = Consoles[id] ?: return
-    val console = settings.console(id)
-    val update = { change: (ConsoleSettings) -> ConsoleSettings -> repo.update { it.withConsole(id, change) } }
+    val target = remember(id, gameId) { SettingsTarget(id, gameId) }
+    val console = target.read(settings)
+    val update = { change: (ConsoleSettings) -> ConsoleSettings -> repo.update { target.write(it, change) } }
     val core = console.core ?: spec.cores.first()
     val presets = listOf(RenderPreset.ORIGINAL, RenderPreset.HIGH_DEFINITION)
     val choices = if (CoreOptions.hasLegacyPicture(spec, console)) presets + listOf(null) else presets
     // A choice of "same as the application" for the optional values below.
-    val likeApp = stringResource(Res.string.settings_like_app)
+    val likeApp = stringResource(if (gameId == null) Res.string.settings_like_app else Res.string.settings_like_console)
     val presetLabels = labelsBy(choices) { stringResource(it?.label ?: Res.string.settings_console_legacy) }
     val presetDescriptions = labelsBy(choices) {
         stringResource(
@@ -319,7 +339,7 @@ internal fun ConsolePage(controller: UiController, id: String) {
         if (spec.cores.size > 1) {
             GroupDivider()
             ChoiceRow(stringResource(Res.string.settings_console_emulator), spec.cores, core, ::coreLabel, { v ->
-                container.preferences.setCore(id, v)
+                if (gameId == null) container.preferences.setCore(id, v) else update { it.copy(core = v) }
             }, subtitle = stringResource(Res.string.settings_console_emulator_description), icon = Lucide.Cpu, recommended = spec.cores.first())
         }
     }
@@ -355,7 +375,11 @@ internal fun ConsolePage(controller: UiController, id: String) {
         }
     }
     val touchLabels = rememberLabels(TouchPreset.entries) { it.label }
-    val perDevice = stringResource(Res.string.settings_per_device, touchLabels(settings.touchPreset))
+    val perDevice = if (gameId == null) {
+        stringResource(Res.string.settings_per_device, touchLabels(settings.touchPreset))
+    } else {
+        likeApp
+    }
     SectionLabel(stringResource(Res.string.settings_section_controls))
     SettingsGroup {
         ChoiceRow(
@@ -377,7 +401,7 @@ internal fun ConsolePage(controller: UiController, id: String) {
         NavigationRow(
             stringResource(Res.string.settings_page_remap),
             Lucide.Gamepad2,
-            { controller.nav.go(Route.Settings(SettingsPage.REMAP, id)) },
+            { controller.nav.go(target.routeTo(SettingsPage.REMAP, SettingsPage.GAME_REMAP)) },
             subtitle = stringResource(Res.string.settings_console_remap_description),
             value = if (console.remap.isEmpty()) {
                 stringResource(Res.string.settings_remap_original)
@@ -405,7 +429,7 @@ internal fun ConsolePage(controller: UiController, id: String) {
         }
     }
     SettingsGroup {
-        if (settings.consoles[id] != null) {
+        if (gameId == null && settings.consoles[id] != null) {
             SettingRow(
                 stringResource(Res.string.settings_console_reset),
                 subtitle = stringResource(Res.string.settings_console_reset_description),
@@ -414,8 +438,16 @@ internal fun ConsolePage(controller: UiController, id: String) {
             )
             GroupDivider()
         }
+        if (gameId != null && settings.gameSettings[gameId] != null) {
+            SettingRow(
+                stringResource(Res.string.settings_game_reset),
+                icon = Lucide.RotateCcw,
+                onClick = { repo.update { it.copy(gameSettings = it.gameSettings - gameId) } },
+            )
+            GroupDivider()
+        }
         NavigationRow(stringResource(Res.string.settings_page_console_advanced), Lucide.SlidersHorizontal, {
-            controller.nav.go(Route.Settings(SettingsPage.CONSOLE_ADVANCED, id))
+            controller.nav.go(target.routeTo(SettingsPage.CONSOLE_ADVANCED, SettingsPage.GAME_ADVANCED))
         }, stringResource(Res.string.settings_console_advanced_description))
     }
 }
@@ -468,11 +500,12 @@ private val RemapKeys =
     )
 
 @Composable
-internal fun RemapPage(controller: UiController, id: String) {
+internal fun RemapPage(controller: UiController, id: String, gameId: String? = null) {
     val repo = controller.container.settings
     val settings by repo.settings.collectAsState()
     val gamepad by controller.container.platform.gamepadConnected.collectAsState()
-    val console = settings.console(id)
+    val target = remember(id, gameId) { SettingsTarget(id, gameId) }
+    val console = target.read(settings)
     var waiting by remember { mutableStateOf<PadKey?>(null) }
     DisposableEffect(waiting) {
         val key = waiting
@@ -481,7 +514,7 @@ internal fun RemapPage(controller: UiController, id: String) {
                 null
             } else {
                 { code ->
-                    repo.update { it.withConsole(id) { c -> c.copy(remap = c.remap.filterValues { v -> v != code } + (key.name to code)) } }
+                    repo.update { target.write(it) { c -> c.copy(remap = c.remap.filterValues { v -> v != code } + (key.name to code)) } }
                     waiting = null
                 }
             }
@@ -511,7 +544,7 @@ internal fun RemapPage(controller: UiController, id: String) {
     }
     if (console.remap.isNotEmpty()) {
         GlassButton(stringResource(Res.string.settings_remap_original), {
-            repo.update { it.withConsole(id) { c -> c.copy(remap = emptyMap()) } }
+            repo.update { target.write(it) { c -> c.copy(remap = emptyMap()) } }
         }, icon = Lucide.RotateCcw)
     }
 }

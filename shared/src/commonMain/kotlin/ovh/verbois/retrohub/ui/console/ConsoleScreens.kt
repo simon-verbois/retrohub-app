@@ -5,6 +5,7 @@ import ovh.verbois.retrohub.ui.UiController
 import ovh.verbois.retrohub.ui.console.catalogue.ConsoleCatalogue
 import ovh.verbois.retrohub.ui.console.game.ConsoleGameScreen
 import ovh.verbois.retrohub.ui.console.home.ConsoleHome
+import ovh.verbois.retrohub.ui.console.mods.ConsoleModsScreen
 import ovh.verbois.retrohub.ui.console.settings.ConsoleSettings
 import ovh.verbois.retrohub.ui.game.ConflictScreen
 import ovh.verbois.retrohub.ui.game.ProgressionScreen
@@ -38,6 +39,8 @@ fun ConsoleScreen(controller: UiController, route: Route) {
             ConsoleGameScreen(controller, route.console)
         } else if (settingsLocked(controller)) {
             SettingsLockedPage(controller)
+        } else if (route.page == ovh.verbois.retrohub.ui.nav.SettingsPage.MODS && route.console != null) {
+            ConsoleModsScreen(controller, route.console)
         } else {
             ConsoleSettings(controller, route.page, route.console)
         }

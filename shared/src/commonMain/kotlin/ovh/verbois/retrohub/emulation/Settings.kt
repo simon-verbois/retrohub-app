@@ -311,7 +311,60 @@ data class ConsoleSettings(
     val optionsByCore: Map<String, Map<String, String>> = emptyMap(),
     val renderPreset: RenderPreset? = null,
     val advancedVideo: Map<String, AdvancedVideoSettings> = emptyMap(),
-)
+) {
+    /** [over] on top of these settings: whatever it sets replaces the value here, the rest is inherited. */
+    fun overlay(over: ConsoleSettings): ConsoleSettings = slots.fold(this) { result, slot -> if (slot.isSet(over)) slot.copyFrom(result, over) else result }
+
+    /** What [edited] changes from these settings, in the form of [overlay]: unchanged values stay unset. */
+    fun diff(edited: ConsoleSettings): ConsoleSettings =
+        slots.fold(ConsoleSettings()) { result, slot -> if (slot.differs(this, edited)) slot.copyFrom(result, edited) else result }
+
+    /**
+     * One overridable value. A nullable value is "set" when not null; a set or a map when not empty, so a game
+     * cannot override a console's list with an empty one: empty means "like the console".
+     */
+    internal class Slot<T>(
+        private val get: (ConsoleSettings) -> T,
+        private val set: (ConsoleSettings, T) -> ConsoleSettings,
+        private val unset: (T) -> Boolean,
+    ) {
+        fun isSet(from: ConsoleSettings) = !unset(get(from))
+        fun differs(a: ConsoleSettings, b: ConsoleSettings) = get(a) != get(b)
+        fun copyFrom(to: ConsoleSettings, from: ConsoleSettings) = set(to, get(from))
+    }
+
+    companion object {
+        private fun <T : Any> optional(get: (ConsoleSettings) -> T?, set: (ConsoleSettings, T?) -> ConsoleSettings) = Slot(get, set) { it == null }
+
+        private fun <T> collection(get: (ConsoleSettings) -> T, set: (ConsoleSettings, T) -> ConsoleSettings, empty: (T) -> Boolean) = Slot(get, set, empty)
+
+        /** Every value a game can override. The legacy language and region are global now and stay out. */
+        internal val slots: List<Slot<*>> = listOf(
+            optional({ it.core }, { c, v -> c.copy(core = v) }),
+            optional({ it.shader }, { c, v -> c.copy(shader = v) }),
+            optional({ it.dsLayoutPortrait }, { c, v -> c.copy(dsLayoutPortrait = v) }),
+            optional({ it.dsLayoutLandscape }, { c, v -> c.copy(dsLayoutLandscape = v) }),
+            optional({ it.dsSwapScreens }, { c, v -> c.copy(dsSwapScreens = v) }),
+            optional({ it.resolution }, { c, v -> c.copy(resolution = v) }),
+            optional({ it.widescreen }, { c, v -> c.copy(widescreen = v) }),
+            optional({ it.fastForwardSpeed }, { c, v -> c.copy(fastForwardSpeed = v) }),
+            optional({ it.integerScale }, { c, v -> c.copy(integerScale = v) }),
+            optional({ it.aspect }, { c, v -> c.copy(aspect = v) }),
+            optional({ it.boot }, { c, v -> c.copy(boot = v) }),
+            optional({ it.frameSkip }, { c, v -> c.copy(frameSkip = v) }),
+            optional({ it.analog }, { c, v -> c.copy(analog = v) }),
+            optional({ it.orientation }, { c, v -> c.copy(orientation = v) }),
+            optional({ it.touchPreset }, { c, v -> c.copy(touchPreset = v) }),
+            optional({ it.renderPreset }, { c, v -> c.copy(renderPreset = v) }),
+            collection({ it.turbo }, { c, v -> c.copy(turbo = v) }, { it.isEmpty() }),
+            collection({ it.remap }, { c, v -> c.copy(remap = v) }, { it.isEmpty() }),
+            collection({ it.touchLayout }, { c, v -> c.copy(touchLayout = v) }, { it.isEmpty() }),
+            collection({ it.options }, { c, v -> c.copy(options = v) }, { it.isEmpty() }),
+            collection({ it.optionsByCore }, { c, v -> c.copy(optionsByCore = v) }, { it.isEmpty() }),
+            collection({ it.advancedVideo }, { c, v -> c.copy(advancedVideo = v) }, { it.isEmpty() }),
+        )
+    }
+}
 
 /** Legacy collections remain decodable without changing older local preferences. */
 @Serializable
@@ -383,6 +436,8 @@ data class AppSettings(
     val lockSettings: Boolean = true,
     val lockedGames: Set<String> = emptySet(),
     val gameRotations: Map<String, GameRotation> = emptyMap(),
+    /** Per game id: only what this game changes from its console's settings (see [ConsoleSettings.overlay]). */
+    val gameSettings: Map<String, ConsoleSettings> = emptyMap(),
     /** Per console and core (see [PerformanceTiers.stepKey]): levels learned from past sessions, 0 or below. */
     val performanceSteps: Map<String, Int> = emptyMap(),
     val consoles: Map<String, ConsoleSettings> = emptyMap(),
@@ -392,6 +447,42 @@ data class AppSettings(
     fun console(id: String): ConsoleSettings = consoles[id] ?: ConsoleSettings()
 
     fun withConsole(id: String, update: (ConsoleSettings) -> ConsoleSettings): AppSettings = copy(consoles = consoles + (id to update(console(id))))
+
+    /** What a game really runs with: its console's settings with the game's own choices on top. */
+    fun consoleFor(consoleId: String, gameId: String?): ConsoleSettings =
+        console(consoleId).let { base -> gameId?.let { gameSettings[it] }?.let(base::overlay) ?: base }
+
+    /** These settings with the game's choices applied to its console, for code that only knows the console. */
+    fun forGame(consoleId: String, gameId: String?): AppSettings =
+        if (gameId == null || gameSettings[gameId] == null) this else copy(consoles = consoles + (consoleId to consoleFor(consoleId, gameId)))
+
+    /**
+     * A change made from the game's own settings pages: only what ends up different from the console is kept for
+     * the game, so putting a value back to the console's one lets the game follow the console again.
+     */
+    fun withGameChange(consoleId: String, gameId: String, change: (ConsoleSettings) -> ConsoleSettings): AppSettings {
+        val own = console(consoleId).diff(change(consoleFor(consoleId, gameId)))
+        return copy(gameSettings = if (own == ConsoleSettings()) gameSettings - gameId else gameSettings + (gameId to own))
+    }
+
+    /**
+     * A change made while playing (touch layout, a core option…): each value changed goes where it comes from,
+     * to the game when the game sets it, otherwise to the console as before.
+     */
+    fun withPlayChange(consoleId: String, gameId: String, change: (ConsoleSettings) -> ConsoleSettings): AppSettings {
+        val effective = consoleFor(consoleId, gameId)
+        val changed = change(effective)
+        val ownBefore = gameSettings[gameId] ?: ConsoleSettings()
+        var own = ownBefore
+        var shared = console(consoleId)
+        for (slot in ConsoleSettings.slots) {
+            if (slot.differs(effective, changed)) {
+                if (slot.isSet(ownBefore)) own = slot.copyFrom(own, changed) else shared = slot.copyFrom(shared, changed)
+            }
+        }
+        val owned = if (own == ConsoleSettings()) gameSettings - gameId else gameSettings + (gameId to own)
+        return copy(consoles = consoles + (consoleId to shared), gameSettings = owned)
+    }
 
     /** Language of the emulator menus: the player's choice, otherwise the phone's (the cores only offer two here). */
     fun effectiveGameLanguage(deviceLanguage: String = deviceLanguageCode()): GameLanguage =
