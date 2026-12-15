@@ -28,6 +28,30 @@ class ModRepositoryTest {
     }
 
     @Test
+    fun theChecklistKeepsSeveralModsAndDropsTheOnesThatLoseTheirDependency() {
+        val grass = modRelease("grass")
+        val trees = modRelease("trees")
+        val addon = modRelease("addon").copy(requires = listOf(grass.selection))
+        val state = ModLocalState(catalogue = ModCatalogue(gameId = "zelda", releases = listOf(grass, trees, addon)))
+        val withTrees = repository.selecting(state, trees.selection, true, emptyList())
+        val all = repository.selecting(state, addon.selection, true, withTrees)
+        assertEquals(setOf(trees.selection, grass.selection, addon.selection), all.toSet())
+        assertEquals(setOf(trees.selection), repository.selecting(state, grass.selection, false, all).toSet())
+    }
+
+    @Test
+    fun theConfirmationKnowsWhetherACombinationResumesProgress() {
+        val camera = modRelease("camera", ModPlanner.ROMFS, listOf(ModFile("a.bin", 3, "b".repeat(64))))
+        val textures = modRelease("textures")
+        val state = ModLocalState(catalogue = ModCatalogue(gameId = "zelda", releases = listOf(camera, textures)))
+        assertNull(repository.progress(modGame, state, listOf(textures.selection)))
+        assertEquals(ModProgress.NEW, repository.progress(modGame, state, listOf(camera.selection)))
+        val fingerprint = ModPlanner.fingerprint(listOf(camera), true)!!
+        val known = modGame.copy(remote = modGame.remote.copy(modSaveContexts = listOf(ModSaveContext("context", fingerprint))))
+        assertEquals(ModProgress.FOUND, repository.progress(known, state, listOf(camera.selection, textures.selection)))
+    }
+
+    @Test
     fun aNewDeviceCannotSilentlyLaunchVanillaWhenTheAccountSelectedMods() = runTest {
         val release = modRelease()
         val remote = ModProfile(1, listOf(release.selection))

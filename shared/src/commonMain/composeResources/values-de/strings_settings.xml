@@ -385,9 +385,6 @@
     <string name="settings_mods_install_server">Profil des Servers installieren</string>
     <string name="settings_mods_install_server_description">Wendet die auf dem Server aktiven Mods an.</string>
     <string name="settings_mods_none">Keine Mods verfügbar</string>
-    <string name="settings_mods_incompatible_description">Erklärt, warum diese Mod nicht verfügbar ist.</string>
-    <string name="settings_mods_disable_version_description">Deaktiviert diese Version.</string>
-    <string name="settings_mods_enable_version_description">Aktiviert diese Version der Mod.</string>
     <string name="settings_mods_incompatible">Nicht kompatibel</string>
     <string name="settings_mods_installed">Installiert</string>
     <string name="settings_mods_available">Verfügbar</string>
@@ -399,6 +396,8 @@
     <string name="settings_mods_confirm_local">Diese Qualität gilt für dieses Gerät.</string>
     <string name="settings_mods_confirm_gameplay">Dieses Profil nutzt einen eigenen Spielfortschritt. Der Fortschritt des Originalspiels bleibt erhalten.</string>
     <string name="settings_mods_confirm_default">Dein Spielfortschritt bleibt erhalten. Schnellspeicherstände benötigen dieselben Mods.</string>
+    <string name="settings_mods_confirm_progress_found">Du machst mit dem Fortschritt weiter, den du mit diesen Mods erzielt hast.</string>
+    <string name="settings_mods_confirm_progress_new">Neuer Fortschritt mit diesen Mods. Dein anderer Fortschritt bleibt erhalten.</string>
     <string name="settings_mods_confirm_original">Zum Originalspiel zurückkehren?</string>
     <string name="settings_mods_confirm_profile">Dieses Profil aktivieren?</string>
     <string name="settings_mods_apply">Anwenden</string>

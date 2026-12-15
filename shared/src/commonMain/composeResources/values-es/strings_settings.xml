@@ -385,9 +385,6 @@
     <string name="settings_mods_install_server">Instalar el perfil del servidor</string>
     <string name="settings_mods_install_server_description">Aplica los mods activos en el servidor.</string>
     <string name="settings_mods_none">Ningún mod disponible</string>
-    <string name="settings_mods_incompatible_description">Explica por qué este mod no está disponible.</string>
-    <string name="settings_mods_disable_version_description">Desactiva esta versión.</string>
-    <string name="settings_mods_enable_version_description">Activa esta versión del mod.</string>
     <string name="settings_mods_incompatible">No compatible</string>
     <string name="settings_mods_installed">Instalado</string>
     <string name="settings_mods_available">Disponible</string>
@@ -399,6 +396,8 @@
     <string name="settings_mods_confirm_local">Esta calidad se aplica a este dispositivo.</string>
     <string name="settings_mods_confirm_gameplay">Este perfil usa su propio progreso. El progreso del juego original se conserva.</string>
     <string name="settings_mods_confirm_default">Tu progreso en el juego se conserva. Las partidas guardadas instantáneas requieren los mismos mods.</string>
+    <string name="settings_mods_confirm_progress_found">Retomas el progreso que hiciste con estos mods.</string>
+    <string name="settings_mods_confirm_progress_new">Progreso nuevo con estos mods. Tu otro progreso se conserva.</string>
     <string name="settings_mods_confirm_original">¿Volver al juego original?</string>
     <string name="settings_mods_confirm_profile">¿Activar este perfil?</string>
     <string name="settings_mods_apply">Aplicar</string>

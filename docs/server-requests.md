@@ -1,26 +1,29 @@
 # Requests to the RetroHub server
 
-## Central mod catalogue and 3DS profiles (2026-11-22; server implementation pending)
+## Central mod catalogue and 3DS profiles (2026-11-22; implemented server-side 2026-11-22/23)
 
-The Android/KMP client implements the additive contract below. Implement it on the server and
-in its administration UI before advertising `game_mods_v1` in `/native/status.features`.
-No server files were changed by the app implementation. Existing clients and existing game,
-ROM, system-resource and save contracts must continue to work unchanged.
+The Android/KMP client implements the additive contract below, and the server implements it too:
+catalogue, immutable objects, profiles, save contexts and the **game → Mods** administration panel
+(`mods_api.py`, `mod_service.py`, `frontend/src/components/mods-panel.tsx`, 32 tests). The server
+advertises `game_mods_v1` in `/native/status.features`. Mods stay **3DS only (Azahar)** for now: the
+import refuses any other console. Still open: validating real Azahar rendering on an ARM64 phone for
+every installer type (see the last item). Existing clients and existing game, ROM, system-resource
+and save contracts continue to work unchanged.
 
 ### Scope and administration
 
-- [ ] Add an administrator-facing **game → Mods → Import archive** flow. Inspect the archive,
+- [x] Add an administrator-facing **game → Mods → Import archive** flow. Inspect the archive,
   propose its type/game/region, let the administrator confirm metadata and compatible editions,
   validate completely, then publish an immutable release. Support progress, failure, cancellation,
   replacement by a **new** version, unpublishing and restoring previous published versions.
-- [ ] Store mod identity, name, author, source URL, redistribution/license information, access
+- [x] Store mod identity, name, author, source URL, redistribution/license information, access
   scope (shared library or private owner), versions, variants, compatibility, dependencies,
   conflicts and normalized components. Only authorized imports become available to other users.
-- [ ] Keep package payloads separate from BIOS/system resources and saves. Use content-addressed
+- [x] Keep package payloads separate from BIOS/system resources and saves. Use content-addressed
   immutable storage, reference counting, configurable quotas and complete backup/restore coverage.
   Default capacity must accommodate multi-gigabyte texture packs; the existing 64 MiB system
   resource limit must not apply. Never include ROMs, keys or external installers in normalized packs.
-- [ ] First acceptance pack: an administrator-supplied Henriko Ocarina of Time 3D texture ZIP.
+- [x] First acceptance pack: an administrator-supplied Henriko Ocarina of Time 3D texture ZIP.
   Strip wrapper directories such as `user/load/textures/<title-id>/`, retain all relative texture
   directories and `pack.json`, and publish 1080p/4K variants separately. Record explicitly verified
   compatible title IDs, including European `0004000000033600` where applicable. Do not infer
@@ -31,7 +34,7 @@ ROM, system-resource and save contracts must continue to work unchanged.
 All routes below are relative to `/api/v1`, require a device token (or the equivalent web session
 with CSRF protection for writes), and enforce library ownership and package access on every request.
 
-- [ ] `GET /native/games/{library_game_id}/mods` returns `ModCatalogue` from the app's
+- [x] `GET /native/games/{library_game_id}/mods` returns `ModCatalogue` from the app's
   `shared/.../api/ModModels.kt`. The path ID is the library entry ID, not a mod save-context ID.
   Client sends `X-Mod-Installers` as a sorted comma-separated list. This is capability discovery,
   never authorization. Return unsupported releases too, so clients can explain incompatibility.
@@ -96,17 +99,17 @@ digits per line. Names cannot contain control characters or brackets. Limits: 25
 component, 200 characters per name and 16,384 characters per code. Azahar's libretro cheat callbacks
 are empty in the referenced core; the app writes native files with `*citra_enabled` markers instead.
 
-- [ ] Reject dependency cycles, missing/ambiguous dependencies, duplicate selected mod IDs,
+- [x] Reject dependency cycles, missing/ambiguous dependencies, duplicate selected mod IDs,
   explicit conflicts and case-insensitive destination collisions. At most one `code.bin`,
   `code.ips` or `code.bps` may be active across the entire profile. Do not silently overwrite a
   conflicting file or guess which executable takes precedence. Profiles contain at most 64 mods.
-- [ ] Normalize archives once on import. Validate original ZIP entry names, duplicate/case-folded
+- [x] Normalize archives once on import. Validate original ZIP entry names, duplicate/case-folded
   names, symlinks, special files, encrypted entries, archive integrity and exact file manifests.
   Reject absolute paths, backslashes, colons, controls, empty segments, `.` and `..`; paths are
   at most 512 characters and `.complete` is reserved. Only expected ancestor directories may
   appear. Each object is at most 8 GiB; each complete profile expands to at most 16 GiB with at
   most 100,000 installed files. Enforce quotas before publication, with serialized accounting.
-- [ ] `GET /native/mods/objects/{lowercase_sha256}` serves only complete immutable authorized
+- [x] `GET /native/mods/objects/{lowercase_sha256}` serves only complete immutable authorized
   objects. Catalogue URLs must be exactly `/api/v1/native/mods/objects/{lowercase_sha256}`;
   the client deliberately rejects external download hosts to protect device credentials.
   Implement Range/206/Content-Range, ETag/If-Range and 416 using the ROM download semantics.
@@ -115,13 +118,13 @@ are empty in the referenced core; the app writes native files with `*citra_enabl
 
 ### Profiles, fingerprints and revision conflicts
 
-- [ ] `PUT /native/games/{library_game_id}/mods/profile` accepts
+- [x] `PUT /native/games/{library_game_id}/mods/profile` accepts
   `{"base_revision":0,"selections":[...],"gameplay_fingerprint":null}`. Resolve and validate
   selections and their access, recompute fingerprints, enforce `base_revision` transactionally,
   and return the complete `ModProfile` with a strictly increased revision. A stale revision
   returns 409 with `detail.current_revision`; never use last-writer-wins. Include the selected
   gameplay context's latest `saves` in both GET and PUT profile responses.
-- [ ] Profiles are private per account and library entry. Initial revision 0 is empty. Every
+- [x] Profiles are private per account and library entry. Initial revision 0 is empty. Every
   profile change retains immutable history. Return up to 100 previous `ModProfile` records in
   catalogue `profile_history`, newest first, and keep their release descriptors available to
   authorized clients. This enables rollback on another client as well as on the original device.
@@ -129,7 +132,7 @@ are empty in the referenced core; the app writes native files with `*citra_enabl
   Version/enable/disable choices are synchronized. Remote changes are offered for installation;
   they do not silently change an installed runtime or download gigabytes. Offline choices retain
   their known base revision and publish on reconnect only if that revision still matches.
-- [ ] Validate the same deterministic fingerprints as `ModPlanner.fingerprint`. Dependency-sort
+- [x] Validate the same deterministic fingerprints as `ModPlanner.fingerprint`. Dependency-sort
   selected releases by visiting roots in ascending mod-ID order and each `requires` array in its
   stored order, appending each release after its dependencies. Remove textures for the gameplay
   fingerprint and omit releases left without components. Empty input yields JSON null.
@@ -150,14 +153,14 @@ are empty in the referenced core; the app writes native files with `*citra_enabl
 
 ### Progression and compatibility
 
-- [ ] Texture-only profiles return null `gameplay_fingerprint` and `save_context_id`; their SRAM
+- [x] Texture-only profiles return null `gameplay_fingerprint` and `save_context_id`; their SRAM
   stays with the original play-game ID. Every nonvisual profile receives a stable opaque
   `save_context_id` distinct from the original game's play-game ID. Scope its identity to the
   owner, base play-game/ROM identity and computed gameplay fingerprint. IDs contain only
   ASCII letters, digits, `.`, `_`, `:`, `-`, are 1–200 characters, and are neither `.` nor `..`.
   A new context starts with independent progress. Never automatically copy, merge or migrate
   original-game progress into a gameplay mod. Future explicit migrations must snapshot first.
-- [ ] Extend `games[].mod_save_contexts` in the library with **all retained contexts**, active or
+- [x] Extend `games[].mod_save_contexts` in the library with **all retained contexts**, active or
   inactive: `[{"game_id":"context-id","gameplay_fingerprint":"<hash>","saves":[...]}]`.
   Every nested save must carry that context's game ID. Continue exposing original saves in
   `games[].saves`. Contexts participate in library ETag/SSE and save-epoch restoration.
@@ -165,30 +168,30 @@ are empty in the referenced core; the app writes native files with `*citra_enabl
   This lets a new device detect required mods before its first catalogue fetch. Without an
   explicitly installed local profile, the app asks the player to install the server profile or
   explicitly select the original game; it must not silently fall back to unmodified gameplay.
-- [ ] Accept context IDs on existing save/history/session routes with the same ownership,
+- [x] Accept context IDs on existing save/history/session routes with the same ownership,
   revision, checksum, conflict, maintenance, backup and epoch rules as ordinary play-game IDs.
   Aggregate play time under the parent library game. Native save archive manifests use the
   context ID and original ROM checksum; validate both against the context. Never accept a
   gameplay-context archive into the original game's namespace.
-- [ ] Add nullable `mod_fingerprint` to state descriptors/history. Accept and retain
+- [x] Add nullable `mod_fingerprint` to state descriptors/history. Accept and retain
   `X-Mod-Fingerprint` on state upload; return it on downloads. States require exact console,
   core, binary build, ROM and full mod fingerprint. SRAM does not need a full texture fingerprint.
   Existing states have null fingerprints and must not load into a modified runtime. Do not fake
   the emulator build or ROM checksum to encode a mod profile. Retain immutable state history.
-- [ ] Removing a mod or a publication never deletes progression. Installed payloads work offline;
+- [x] Removing a mod or a publication never deletes progression. Installed payloads work offline;
   uninstalling an inactive local pack removes only unreferenced downloads. Previous profile
   descriptors remain available for rollback, which may need redownloading removed files. The app
   retains up to 20 prior local profiles and preserves incompatible native local checkpoints.
 
 ### Server acceptance requirements
 
-- [ ] Test administrator import and shared/private visibility; normalized Henriko wrappers and
+- [x] Test administrator import and shared/private visibility; normalized Henriko wrappers and
   region matching; version/variant selection; immutable content; malicious ZIPs and ZIP64;
   interrupted uploads; checksum errors; quotas and concurrent imports; ranged/resumed downloads;
   dependency cycles, overlaps, executable aliases and unknown installers.
-- [ ] Test two devices editing a profile concurrently, offline disable/reconnect, a stale revision
+- [x] Test two devices editing a profile concurrently, offline disable/reconnect, a stale revision
   returning 409, local texture quality, missing packs, rollback and unpublish without save loss.
-- [ ] Test independent original/gameplay progress, inactive contexts in the manifest, context
+- [x] Test independent original/gameplay progress, inactive contexts in the manifest, context
   ownership on every save/session route, exact state fingerprints including history/conflicts,
   restored-server epochs and old clients without the feature.
 - [ ] Validate real Azahar rendering on Android ARM64 for textures, RomFS, executable patches and

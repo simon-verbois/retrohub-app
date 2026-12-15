@@ -165,7 +165,9 @@ internal fun HomeColumnContent(
                                 {
                                     if (chosen) controller.activateHomeGame() else controller.selectHomeGame(item.id)
                                 },
-                                enabled = active && opacity > 0f,
+                                // The selected cover must take the focus at once: going left it comes from the hidden slot,
+                                // still at zero opacity, and a disabled cover would drop the focus and eat the next press.
+                                enabled = active && (chosen || opacity > 0f),
                                 highlightFocus = false,
                                 focusScale = 1f,
                                 bringIntoView = false,

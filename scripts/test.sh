@@ -170,8 +170,8 @@ performance() {
     adb shell settings put global "$key" 1
   done
   local output result=0
-  output="$(timeout 240s adb shell am instrument -w -r \
-    -e class ovh.verbois.retrohub.performance.HomePerformanceTest \
+  output="$(timeout 600s adb shell am instrument -w -r \
+    -e class ovh.verbois.retrohub.performance.HomePerformanceTest,ovh.verbois.retrohub.performance.HomeRapidNavigationTest \
     "$app_id.test/androidx.test.runner.AndroidJUnitRunner" | tr -d '\r')" || result=$?
   echo "$output"
   mkdir -p "build/performance/$variant"

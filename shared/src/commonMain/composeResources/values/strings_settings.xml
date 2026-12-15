@@ -385,9 +385,6 @@
     <string name="settings_mods_install_server">Install the server’s profile</string>
     <string name="settings_mods_install_server_description">Applies the mods active on the server.</string>
     <string name="settings_mods_none">No mods available</string>
-    <string name="settings_mods_incompatible_description">Explains why this mod is unavailable.</string>
-    <string name="settings_mods_disable_version_description">Disables this version.</string>
-    <string name="settings_mods_enable_version_description">Enables this version of the mod.</string>
     <string name="settings_mods_incompatible">Not compatible</string>
     <string name="settings_mods_installed">Installed</string>
     <string name="settings_mods_available">Available</string>
@@ -399,6 +396,8 @@
     <string name="settings_mods_confirm_local">This quality applies to this device.</string>
     <string name="settings_mods_confirm_gameplay">This profile uses its own progress. The original game’s progress is kept.</string>
     <string name="settings_mods_confirm_default">Your progress in the game is kept. Instant saves need the same mods.</string>
+    <string name="settings_mods_confirm_progress_found">You pick up the progress you made with these mods.</string>
+    <string name="settings_mods_confirm_progress_new">New progress with these mods. Your other progress is kept.</string>
     <string name="settings_mods_confirm_original">Go back to the original game?</string>
     <string name="settings_mods_confirm_profile">Enable this profile?</string>
     <string name="settings_mods_apply">Apply</string>

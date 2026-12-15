@@ -9,6 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -21,11 +25,11 @@ import ovh.verbois.retrohub.core.formatBytes
 import ovh.verbois.retrohub.mods.ModLocalState
 import ovh.verbois.retrohub.mods.ModPlanner
 import ovh.verbois.retrohub.mods.ModProblem
+import ovh.verbois.retrohub.mods.ModProgress
 import ovh.verbois.retrohub.resources.Res
 import ovh.verbois.retrohub.resources.action_cancel
 import ovh.verbois.retrohub.resources.settings_close
 import ovh.verbois.retrohub.resources.settings_delete
-import ovh.verbois.retrohub.resources.settings_enabled
 import ovh.verbois.retrohub.resources.settings_mods_apply
 import ovh.verbois.retrohub.resources.settings_mods_available
 import ovh.verbois.retrohub.resources.settings_mods_confirm_default
@@ -33,11 +37,11 @@ import ovh.verbois.retrohub.resources.settings_mods_confirm_gameplay
 import ovh.verbois.retrohub.resources.settings_mods_confirm_local
 import ovh.verbois.retrohub.resources.settings_mods_confirm_original
 import ovh.verbois.retrohub.resources.settings_mods_confirm_profile
+import ovh.verbois.retrohub.resources.settings_mods_confirm_progress_found
+import ovh.verbois.retrohub.resources.settings_mods_confirm_progress_new
 import ovh.verbois.retrohub.resources.settings_mods_disable_all
 import ovh.verbois.retrohub.resources.settings_mods_disable_all_description
-import ovh.verbois.retrohub.resources.settings_mods_disable_version_description
 import ovh.verbois.retrohub.resources.settings_mods_downloading
-import ovh.verbois.retrohub.resources.settings_mods_enable_version_description
 import ovh.verbois.retrohub.resources.settings_mods_error_install
 import ovh.verbois.retrohub.resources.settings_mods_error_maintenance
 import ovh.verbois.retrohub.resources.settings_mods_error_offline
@@ -45,7 +49,6 @@ import ovh.verbois.retrohub.resources.settings_mods_error_profile_changed
 import ovh.verbois.retrohub.resources.settings_mods_error_server
 import ovh.verbois.retrohub.resources.settings_mods_history
 import ovh.verbois.retrohub.resources.settings_mods_incompatible
-import ovh.verbois.retrohub.resources.settings_mods_incompatible_description
 import ovh.verbois.retrohub.resources.settings_mods_install_server
 import ovh.verbois.retrohub.resources.settings_mods_install_server_description
 import ovh.verbois.retrohub.resources.settings_mods_installed
@@ -90,6 +93,11 @@ internal fun ModsPage(controller: UiController, gameId: String) {
     var work by remember(gameId) { mutableStateOf<Job?>(null) }
     var confirm by remember(gameId) { mutableStateOf<Pair<List<ModSelection>, Boolean>?>(null) }
     var removing by remember(gameId) { mutableStateOf<ModSelection?>(null) }
+    // The checklist the player is editing; null while it matches the active profile.
+    var draft by remember(gameId) { mutableStateOf<List<ModSelection>?>(null) }
+    val activeSelections = state.active?.releases.orEmpty().map { it.selection }
+    val selected = draft ?: activeSelections
+    val changed = selected.toSet() != activeSelections.toSet()
     val busy = work?.isActive == true
 
     fun run(action: suspend () -> Unit) {
@@ -160,6 +168,17 @@ internal fun ModsPage(controller: UiController, gameId: String) {
                 progress = fraction,
             )
             GlassButton(stringResource(Res.string.action_cancel), { work?.cancel() }, icon = Lucide.X)
+        }
+        if (changed && !busy) {
+            PrimaryButton(
+                stringResource(Res.string.settings_mods_apply),
+                {
+                    // Only the quality of an already enabled version stays on this device.
+                    val sameVersions = selected.map { it.id to it.version }.toSet() == activeSelections.map { it.id to it.version }.toSet()
+                    confirm = selected to sameVersions
+                },
+                Modifier.testTag("mods-apply"),
+            )
         }
         SettingsGroup {
             SettingRow(
@@ -256,7 +275,8 @@ internal fun ModsPage(controller: UiController, gameId: String) {
             SettingsGroup {
                 versions.forEachIndexed { index, release ->
                     if (index > 0) GroupDivider()
-                    val enabled = state.active?.releases?.any { it.selection == release.selection } == true
+                    val checked = release.selection in selected
+                    val enabled = release.selection in activeSelections
                     val installed = state.installed.any { it.selection == release.selection }
                     val reason = repository.compatibility(game, release)
                     val size = release.components.mapNotNull { it.artifact }.sumOf { it.size }
@@ -264,18 +284,13 @@ internal fun ModsPage(controller: UiController, gameId: String) {
                     val label = listOf(release.selection.version, variant).filter { it.isNotBlank() }.joinToString(" · ")
                     SettingRow(
                         label,
-                        Modifier.testTag("mod-${release.selection.id}-${release.selection.variant}"),
-                        subtitle = stringResource(
-                            when {
-                                reason != null -> Res.string.settings_mods_incompatible_description
-                                enabled -> Res.string.settings_mods_disable_version_description
-                                else -> Res.string.settings_mods_enable_version_description
-                            },
-                        ),
-                        icon = if (enabled) Lucide.Check else Lucide.Layers,
+                        Modifier.testTag("mod-${release.selection.id}-${release.selection.variant}").semantics {
+                            toggleableState = ToggleableState(checked)
+                        },
+                        icon = if (checked) Lucide.CircleCheck else Lucide.Circle,
+                        role = Role.Checkbox,
                         value = when {
                             reason != null -> stringResource(Res.string.settings_mods_incompatible)
-                            enabled -> stringResource(Res.string.settings_enabled)
                             installed -> stringResource(Res.string.settings_mods_installed)
                             size > 0 -> formatBytes(size)
                             else -> stringResource(Res.string.settings_mods_available)
@@ -289,10 +304,7 @@ internal fun ModsPage(controller: UiController, gameId: String) {
                                         error = reason
                                     } else {
                                         try {
-                                            val localVariant = !enabled && state.active?.releases?.any {
-                                                it.selection.id == release.selection.id && it.selection.version == release.selection.version
-                                            } == true
-                                            confirm = repository.selecting(state, release.selection, !enabled) to localVariant
+                                            draft = repository.selecting(state, release.selection, !checked, selected)
                                         } catch (failure: Exception) {
                                             error = failure
                                         }
@@ -349,9 +361,12 @@ internal fun ModsPage(controller: UiController, gameId: String) {
     confirm?.let { (selections, localVariant) ->
         val gameplay = selections.mapNotNull { selection -> releasesFor(state).firstOrNull { it.selection == selection } }
             .any { r -> r.components.any { it.installer != ModPlanner.TEXTURES } }
+        val progress = remember(selections, state) { if (gameplay && !localVariant) repository.progress(game, state, selections) else null }
         val explanation = stringResource(
             when {
                 localVariant -> Res.string.settings_mods_confirm_local
+                progress == ModProgress.FOUND -> Res.string.settings_mods_confirm_progress_found
+                progress == ModProgress.NEW -> Res.string.settings_mods_confirm_progress_new
                 gameplay -> Res.string.settings_mods_confirm_gameplay
                 else -> Res.string.settings_mods_confirm_default
             },
@@ -362,7 +377,10 @@ internal fun ModsPage(controller: UiController, gameId: String) {
             stringResource(Res.string.settings_mods_apply),
             onConfirm = {
                 confirm = null
-                run { repository.apply(game, selections, online, localVariant) }
+                run {
+                    repository.apply(game, selections, online, localVariant)
+                    draft = null
+                }
             },
             onDismiss = { confirm = null },
         )

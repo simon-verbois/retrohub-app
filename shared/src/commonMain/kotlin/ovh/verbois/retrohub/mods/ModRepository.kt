@@ -31,6 +31,9 @@ data class ModLocalState(
     val pendingBaseRevision: Int? = null,
 )
 
+/** Whether a combination of gameplay mods resumes progress already made or starts a new one. */
+enum class ModProgress { FOUND, NEW }
+
 data class ModTransfer(val received: Long = 0, val total: Long = 0)
 data class ModRuntime(val plan: ModPlan, val saveGameId: String, val saves: List<RemoteSave>, val owner: String)
 
@@ -135,11 +138,47 @@ class ModRepository(
 
     fun compatibility(game: Game, release: ModRelease): ModProblem? = ModPlanner.compatibility(release, environment(game))
 
-    /** Add dependencies automatically; conflicts and overlapping destinations require a player choice. */
-    fun selecting(state: ModLocalState, selection: ModSelection, enabled: Boolean): List<ModSelection> {
-        val selected = state.active?.releases.orEmpty().map { it.selection }.filterNot { it.id == selection.id }.toMutableList()
-        if (!enabled) return selected
-        val available = state.catalogue?.releases.orEmpty() + state.installed
+    /**
+     * What [selections] mean for the player's progress: null when only the original game's progress is
+     * used (no gameplay mod) or when the plan is invalid (applying will report why).
+     */
+    fun progress(game: Game, state: ModLocalState, selections: List<ModSelection>): ModProgress? {
+        val available = (state.catalogue?.releases.orEmpty() + state.installed + state.history.flatMap { it.releases }).distinctBy { it.selection }
+        val fingerprint = try {
+            ModPlanner.plan(selections, available, environment(game)).gameplayFingerprint
+        } catch (_: ModProblem) {
+            null
+        } ?: return null
+        val known = listOfNotNull(state.active?.profile, state.catalogue?.profile).map { it.gameplayFingerprint } +
+            state.history.map { it.profile.gameplayFingerprint } +
+            state.catalogue?.profileHistory.orEmpty().map { it.gameplayFingerprint } +
+            game.remote.modSaveContexts.map { it.gameplayFingerprint } +
+            game.remote.modProfile?.gameplayFingerprint
+        return if (fingerprint in known) ModProgress.FOUND else ModProgress.NEW
+    }
+
+    /**
+     * The selection after checking or unchecking [selection] in [current] (the active profile by default).
+     * Checking adds its dependencies and replaces another version of the same mod; unchecking also drops
+     * the mods that need it. Conflicts and overlapping destinations are reported when the plan is built.
+     */
+    fun selecting(
+        state: ModLocalState,
+        selection: ModSelection,
+        enabled: Boolean,
+        current: List<ModSelection> = state.active?.releases.orEmpty().map { it.selection },
+    ): List<ModSelection> {
+        val available = state.catalogue?.releases.orEmpty() + state.installed + state.history.flatMap { it.releases }
+        val selected = current.filterNot { it.id == selection.id }.toMutableList()
+        if (!enabled) {
+            // A mod whose dependency is gone cannot stay selected.
+            do {
+                val orphan = selected.firstOrNull { value ->
+                    available.firstOrNull { it.selection == value }?.requires.orEmpty().any { required -> required !in selected }
+                }?.also { selected.remove(it) }
+            } while (orphan != null)
+            return selected
+        }
         val visiting = mutableSetOf<ModSelection>()
         fun add(value: ModSelection) {
             if (!visiting.add(value)) return

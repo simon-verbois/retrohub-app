@@ -10,6 +10,21 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.51.5] - 2026-12-15
+
+### Changed
+
+- The mods of a game are now a checklist: tick several mods at once, then apply the whole selection in one step. Unticking a mod also unticks the mods that need it, and the explanatory lines under each version are gone.
+- Before applying a set of mods that changes the gameplay, the confirmation now says whether you pick up the progress you already made with that combination or start a new one.
+
+### Fixed
+
+- On the home, after moving right, a press on Left (and the reverse) sometimes did nothing and a second press was needed: the cover that became selected could not take the controller focus yet, so the next press was spent getting it back. Quick taps in both directions now move one game each.
+
+### Internal
+
+- A new home navigation test runs with real animations: quick taps right then left, on the games and on the categories, must each move one step and keep the focus. The navigation tests that run with animations off could not see this bug.
+
 ## [2026.51.4] - 2026-12-14
 
 ### Added

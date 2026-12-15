@@ -385,9 +385,6 @@
     <string name="settings_mods_install_server">Serverprofiel installeren</string>
     <string name="settings_mods_install_server_description">Past de op de server actieve mods toe.</string>
     <string name="settings_mods_none">Geen mods beschikbaar</string>
-    <string name="settings_mods_incompatible_description">Legt uit waarom deze mod niet beschikbaar is.</string>
-    <string name="settings_mods_disable_version_description">Schakelt deze versie uit.</string>
-    <string name="settings_mods_enable_version_description">Schakelt deze versie van de mod in.</string>
     <string name="settings_mods_incompatible">Niet compatibel</string>
     <string name="settings_mods_installed">Geïnstalleerd</string>
     <string name="settings_mods_available">Beschikbaar</string>
@@ -399,6 +396,8 @@
     <string name="settings_mods_confirm_local">Deze kwaliteit geldt voor dit toestel.</string>
     <string name="settings_mods_confirm_gameplay">Dit profiel gebruikt een eigen voortgang. De voortgang van het originele spel blijft bewaard.</string>
     <string name="settings_mods_confirm_default">Je voortgang in het spel blijft bewaard. Snelle opslagbestanden vereisen dezelfde mods.</string>
+    <string name="settings_mods_confirm_progress_found">Je gaat verder met de voortgang die je met deze mods had.</string>
+    <string name="settings_mods_confirm_progress_new">Nieuwe voortgang met deze mods. Je andere voortgang blijft bewaard.</string>
     <string name="settings_mods_confirm_original">Terug naar het originele spel?</string>
     <string name="settings_mods_confirm_profile">Dit profiel inschakelen?</string>
     <string name="settings_mods_apply">Toepassen</string>
