@@ -9,9 +9,9 @@
     <string name="mods_problem_missing_release">Falta una versión del mod. Actualiza la lista de mods.</string>
     <string name="mods_problem_circular">Estos mods dependen unos de otros. Elige otra combinación.</string>
     <string name="mods_problem_conflict">Estos mods no se pueden activar a la vez.</string>
-    <string name="mods_problem_same_file">Varios mods reemplazan el mismo fichero. Desactiva uno.</string>
-    <string name="mods_problem_same_folder">Varios mods reemplazan la misma carpeta. Desactiva uno.</string>
-    <string name="mods_problem_same_program">Varios mods modifican el programa del juego. Desactiva uno.</string>
+    <string name="mods_problem_same_file">%1$s reemplazan el mismo fichero. Desactiva uno.</string>
+    <string name="mods_problem_same_folder">%1$s reemplazan la misma carpeta. Desactiva uno.</string>
+    <string name="mods_problem_same_program">%1$s modifican el programa del juego. Desactiva uno.</string>
     <string name="mods_problem_too_big">Estos mods ocupan demasiado espacio. Elige una combinación más ligera.</string>
     <string name="mods_problem_game_needed">Descarga una versión compatible del juego antes de instalar este mod.</string>
     <string name="mods_problem_emulator_unsupported">Este mod no funciona con el emulador de este dispositivo.</string>

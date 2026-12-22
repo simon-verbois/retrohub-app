@@ -24,13 +24,24 @@ class ReportSender(private val capture: ReportCapture, private val api: RetroHub
                 FEATURE_BUG_REPORTS in features -> ApprovedReport(
                     destination,
                     "/native/bug-reports",
-                    ApiJson.encodeToString(BugReport.serializer(), BugReport(report.id, report.appVersion, report.kind, text, report.logs, report.diagnostic)),
+                    ApiJson.encodeToString(
+                        BugReport.serializer(),
+                        BugReport(
+                            report.id,
+                            report.appVersion,
+                            report.kind,
+                            text,
+                            report.logs,
+                            report.diagnostic?.forServer(features),
+                            report.metrics.takeIf { FEATURE_BUG_REPORT_METRICS in features && it.isNotEmpty() },
+                        ),
+                    ),
                 )
 
                 FEATURE_DIAGNOSTICS in features && report.diagnostic != null -> ApprovedReport(
                     destination,
                     "/native/diagnostics",
-                    ApiJson.encodeToString(EmulatorDiagnostic.serializer(), report.diagnostic),
+                    ApiJson.encodeToString(EmulatorDiagnostic.serializer(), report.diagnostic.forServer(features)),
                 )
 
                 else -> error(unsupported)

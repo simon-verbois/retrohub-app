@@ -29,6 +29,8 @@ data class ModLocalState(
     val recoveryRequired: Boolean = false,
     val profileConflict: Boolean = false,
     val pendingBaseRevision: Int? = null,
+    /** The mods in the order the player arranged them, enabled or not; the enabled ones are in load order. */
+    val order: List<String> = emptyList(),
 )
 
 /** Whether a combination of gameplay mods resumes progress already made or starts a new one. */
@@ -136,6 +138,14 @@ class ModRepository(
         }
     }
 
+    /** Why these versions cannot run together (same program, same file), or null. */
+    fun conflict(game: Game, releases: List<ModRelease>): ModProblem? = try {
+        ModPlanner.plan(releases.map { it.selection }, releases, environment(game))
+        null
+    } catch (problem: ModProblem) {
+        problem
+    }
+
     fun compatibility(game: Game, release: ModRelease): ModProblem? = ModPlanner.compatibility(release, environment(game))
 
     /**
@@ -192,91 +202,94 @@ class ModRepository(
         return selected
     }
 
-    suspend fun apply(game: Game, selections: List<ModSelection>, online: Boolean, localVariant: Boolean = false) = withContext(Dispatchers.IO) {
-        lock.withLock {
-            val account = owner()
-            var current = read(account, game.id)
-            stopped(game, current)
-            val available = (current.catalogue?.releases.orEmpty() + current.installed + current.history.flatMap { it.releases }).distinctBy { it.selection }
-            val plan = ModPlanner.plan(selections, available, environment(game))
-            val store = files(account)
-            if (!downloadAllowed() && plan.releases.flatMap { it.components }.mapNotNull { it.artifact }.any { !store.availableOffline(it) }) {
-                throw ModProblem(ModReason.NETWORK_POLICY)
-            }
-            transfers.update { it + (game.id to ModTransfer()) }
-            try {
-                store.install(plan, online) { received, total ->
-                    checkOwner(account)
-                    transfers.update { it + (game.id to ModTransfer(received, total)) }
-                }
-                checkOwner(account)
-                val desired = plan.releases.map { it.selection }
-                val localOnly =
-                    localVariant && sameVersions(desired, current.active?.profile?.selections.orEmpty()) &&
-                        plan.gameplayFingerprint == current.active?.profile?.gameplayFingerprint
-                val profile = when {
-                    localOnly -> current.active!!.profile
-
-                    online && supported() -> {
-                        val revision = current.catalogue?.profile?.revision ?: 0
-                        api.updateModProfile(game.id, ModProfileUpdate(revision, desired, plan.gameplayFingerprint)).also {
-                            checkOwner(account)
-                            validateProfile(game, it, plan)
-                            if (it.revision <= revision) throw ModProblem(ModReason.PROFILE_NOT_CONFIRMED)
-                        }
-                    }
-
-                    else -> {
-                        val serverHistory = current.catalogue?.profileHistory.orEmpty().map { profile -> ModInstallation(profile, plan.releases) }
-                        val known = (listOfNotNull(current.active) + current.history + serverHistory).firstOrNull {
-                            sameVersions(it.profile.selections, desired) &&
-                                it.profile.gameplayFingerprint == plan.gameplayFingerprint
-                        }
-                        if (plan.gameplayFingerprint != null &&
-                            known == null
-                        ) {
-                            throw ModProblem(ModReason.FIRST_CONNECTION)
-                        }
-                        known?.profile?.copy(selections = desired) ?: ModProfile(selections = desired)
-                    }
-                }
-                validateProfile(game, profile, plan)
+    suspend fun apply(game: Game, selections: List<ModSelection>, online: Boolean, localVariant: Boolean = false, order: List<String>? = null) =
+        withContext(Dispatchers.IO) {
+            lock.withLock {
+                val account = owner()
+                var current = read(account, game.id)
                 stopped(game, current)
-                val saveId = if (plan.gameplayFingerprint == null) game.playGameId else profile.saveContextId!!
-                val romSha = environment(game).romSha
-                if (ModPlanner.hash(romSha)) {
-                    val base = root.parent!! / "core-saves" / account / game.console / sha256(saveId.encodeToByteArray()) / romSha
-                    store.prepare(plan, plan.fingerprint?.let { base / "mod-profiles" / it } ?: base)
+                val available = (current.catalogue?.releases.orEmpty() + current.installed + current.history.flatMap { it.releases })
+                    .distinctBy { it.selection }
+                val plan = ModPlanner.plan(selections, available, environment(game))
+                val store = files(account)
+                if (!downloadAllowed() && plan.releases.flatMap { it.components }.mapNotNull { it.artifact }.any { !store.availableOffline(it) }) {
+                    throw ModProblem(ModReason.NETWORK_POLICY)
                 }
-                checkOwner(account)
-                val next = ModInstallation(profile, plan.releases)
-                val previous = current.active ?: ModInstallation(ModProfile(), emptyList())
-                val history = if (previous.releases != next.releases) {
-                    (listOf(previous) + current.history).distinctBy { it.releases.map { release -> release.selection } }.take(20)
-                } else {
-                    current.history
+                transfers.update { it + (game.id to ModTransfer()) }
+                try {
+                    store.install(plan, online) { received, total ->
+                        checkOwner(account)
+                        transfers.update { it + (game.id to ModTransfer(received, total)) }
+                    }
+                    checkOwner(account)
+                    val desired = plan.releases.map { it.selection }
+                    val localOnly =
+                        localVariant && sameVersions(desired, current.active?.profile?.selections.orEmpty()) &&
+                            plan.gameplayFingerprint == current.active?.profile?.gameplayFingerprint
+                    val profile = when {
+                        localOnly -> current.active!!.profile
+
+                        online && supported() -> {
+                            val revision = current.catalogue?.profile?.revision ?: 0
+                            api.updateModProfile(game.id, ModProfileUpdate(revision, desired, plan.gameplayFingerprint)).also {
+                                checkOwner(account)
+                                validateProfile(game, it, plan)
+                                if (it.revision <= revision) throw ModProblem(ModReason.PROFILE_NOT_CONFIRMED)
+                            }
+                        }
+
+                        else -> {
+                            val serverHistory = current.catalogue?.profileHistory.orEmpty().map { profile -> ModInstallation(profile, plan.releases) }
+                            val known = (listOfNotNull(current.active) + current.history + serverHistory).firstOrNull {
+                                sameVersions(it.profile.selections, desired) &&
+                                    it.profile.gameplayFingerprint == plan.gameplayFingerprint
+                            }
+                            if (plan.gameplayFingerprint != null &&
+                                known == null
+                            ) {
+                                throw ModProblem(ModReason.FIRST_CONNECTION)
+                            }
+                            known?.profile?.copy(selections = desired) ?: ModProfile(selections = desired)
+                        }
+                    }
+                    validateProfile(game, profile, plan)
+                    stopped(game, current)
+                    val saveId = if (plan.gameplayFingerprint == null) game.playGameId else profile.saveContextId!!
+                    val romSha = environment(game).romSha
+                    if (ModPlanner.hash(romSha)) {
+                        val base = root.parent!! / "core-saves" / account / game.console / sha256(saveId.encodeToByteArray()) / romSha
+                        store.prepare(plan, plan.fingerprint?.let { base / "mod-profiles" / it } ?: base)
+                    }
+                    checkOwner(account)
+                    val next = ModInstallation(profile, plan.releases)
+                    val previous = current.active ?: ModInstallation(ModProfile(), emptyList())
+                    val history = if (previous.releases != next.releases) {
+                        (listOf(previous) + current.history).distinctBy { it.releases.map { release -> release.selection } }.take(20)
+                    } else {
+                        current.history
+                    }
+                    current = current.copy(
+                        active = next,
+                        history = history,
+                        installed = (current.installed + plan.releases).distinctBy { it.selection },
+                        pending = if (localOnly) current.pending else !(online && supported()),
+                        pendingBaseRevision = when {
+                            localOnly -> current.pendingBaseRevision
+                            online && supported() -> null
+                            else -> current.pendingBaseRevision ?: current.catalogue?.profile?.revision ?: 0
+                        },
+                        recoveryRequired = false,
+                        profileConflict = if (online && supported() && !localOnly) false else current.profileConflict,
+                        catalogue = if (!localOnly && online && supported()) current.catalogue?.copy(profile = profile) else current.catalogue,
+                        order = order ?: current.order,
+                    )
+                    write(account, game.id, current)
+                    changed()
+                } finally {
+                    transfers.update { it - game.id }
                 }
-                current = current.copy(
-                    active = next,
-                    history = history,
-                    installed = (current.installed + plan.releases).distinctBy { it.selection },
-                    pending = if (localOnly) current.pending else !(online && supported()),
-                    pendingBaseRevision = when {
-                        localOnly -> current.pendingBaseRevision
-                        online && supported() -> null
-                        else -> current.pendingBaseRevision ?: current.catalogue?.profile?.revision ?: 0
-                    },
-                    recoveryRequired = false,
-                    profileConflict = if (online && supported() && !localOnly) false else current.profileConflict,
-                    catalogue = if (!localOnly && online && supported()) current.catalogue?.copy(profile = profile) else current.catalogue,
-                )
-                write(account, game.id, current)
-                changed()
-            } finally {
-                transfers.update { it - game.id }
             }
         }
-    }
 
     private fun sameVersions(a: List<ModSelection>, b: List<ModSelection>): Boolean =
         a.map { it.id to it.version }.toSet() == b.map { it.id to it.version }.toSet()

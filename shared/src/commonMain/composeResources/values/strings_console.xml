@@ -132,4 +132,6 @@
     <string name="console_game_fresh_title">New game?</string>
     <string name="console_game_fresh_message">The last save is kept.</string>
     <string name="console_game_delete_message">The saves are kept.</string>
+    <string name="console_hint_move">Move</string>
+    <string name="console_hint_drop">Drop</string>
 </resources>

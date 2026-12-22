@@ -132,4 +132,6 @@
     <string name="console_game_fresh_title">Nieuw spel?</string>
     <string name="console_game_fresh_message">Het laatste spel blijft bewaard.</string>
     <string name="console_game_delete_message">De opslagbestanden blijven bewaard.</string>
+    <string name="console_hint_move">Verplaatsen</string>
+    <string name="console_hint_drop">Neerzetten</string>
 </resources>

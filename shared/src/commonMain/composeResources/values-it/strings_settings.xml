@@ -412,4 +412,15 @@
     <string name="settings_mods_error_profile_changed">Il profilo è cambiato su un altro dispositivo. Aggiorna le mod, poi scegli il profilo da mantenere.</string>
     <string name="settings_mods_error_server">Il server non è riuscito a preparare le mod. Riprova dopo l’aggiornamento.</string>
     <string name="settings_mods_error_install">L’installazione non è riuscita. Controlla lo spazio libero e riprova.</string>
+    <plurals name="settings_mods_replaces">
+        <item quantity="one">Sostituisce %1$d file</item>
+        <item quantity="other">Sostituisce %1$d file</item>
+    </plurals>
+    <plurals name="settings_mods_replaced">
+        <item quantity="one">%1$d file sostituito</item>
+        <item quantity="other">%1$d file sostituiti</item>
+    </plurals>
+    <string name="settings_mods_move_up">Sposta su</string>
+    <string name="settings_mods_move_down">Sposta giù</string>
+    <string name="settings_mods_reorder">Riordina</string>
 </resources>

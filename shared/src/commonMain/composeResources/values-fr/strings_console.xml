@@ -132,4 +132,6 @@
     <string name="console_game_fresh_title">Nouvelle partie ?</string>
     <string name="console_game_fresh_message">La dernière partie reste gardée.</string>
     <string name="console_game_delete_message">Les sauvegardes sont gardées.</string>
+    <string name="console_hint_move">Déplacer</string>
+    <string name="console_hint_drop">Poser</string>
 </resources>

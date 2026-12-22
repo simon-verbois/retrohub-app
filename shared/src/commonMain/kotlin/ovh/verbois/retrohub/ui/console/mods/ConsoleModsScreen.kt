@@ -3,6 +3,7 @@ package ovh.verbois.retrohub.ui.console.mods
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -49,10 +51,13 @@ import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.api.ModRelease
 import ovh.verbois.retrohub.core.formatBytes
 import ovh.verbois.retrohub.library.Game
+import ovh.verbois.retrohub.mods.ModLayering
 import ovh.verbois.retrohub.resources.Res
 import ovh.verbois.retrohub.resources.action_cancel
 import ovh.verbois.retrohub.resources.components_back
 import ovh.verbois.retrohub.resources.components_choose
+import ovh.verbois.retrohub.resources.console_hint_drop
+import ovh.verbois.retrohub.resources.console_hint_move
 import ovh.verbois.retrohub.resources.console_hint_options
 import ovh.verbois.retrohub.resources.console_mods_enabled
 import ovh.verbois.retrohub.resources.nav_settings_mods
@@ -72,6 +77,9 @@ import ovh.verbois.retrohub.resources.settings_mods_preparing
 import ovh.verbois.retrohub.resources.settings_mods_refresh
 import ovh.verbois.retrohub.resources.settings_mods_reinstall
 import ovh.verbois.retrohub.resources.settings_mods_remove
+import ovh.verbois.retrohub.resources.settings_mods_reorder
+import ovh.verbois.retrohub.resources.settings_mods_replaced
+import ovh.verbois.retrohub.resources.settings_mods_replaces
 import ovh.verbois.retrohub.resources.settings_mods_sync_profile
 import ovh.verbois.retrohub.resources.settings_mods_unavailable
 import ovh.verbois.retrohub.resources.settings_offline_badge
@@ -82,6 +90,7 @@ import ovh.verbois.retrohub.ui.components.GameArt
 import ovh.verbois.retrohub.ui.components.LocalScreenActive
 import ovh.verbois.retrohub.ui.components.OrbitLoader
 import ovh.verbois.retrohub.ui.components.PixelCard
+import ovh.verbois.retrohub.ui.components.ReorderableColumn
 import ovh.verbois.retrohub.ui.components.controllerVerticalScroll
 import ovh.verbois.retrohub.ui.components.pixelFrame
 import ovh.verbois.retrohub.ui.console.kit.ConsoleButton
@@ -134,6 +143,9 @@ private fun ConsoleMods(controller: UiController, game: Game) {
     var options by remember { mutableStateOf(false) }
     // The release under the focus, for the hint that removes it from the device.
     var focused by remember { mutableStateOf<ModRelease?>(null) }
+    // The mod whose place is being changed with the D-pad, and the one whose handle has the focus.
+    var grabbed by remember { mutableStateOf<String?>(null) }
+    var handled by remember { mutableStateOf<String?>(null) }
     val history = model.history
     val tabbed = history.isNotEmpty()
     val shownTab = if (tabbed) tab.coerceIn(0, 1) else 0
@@ -141,10 +153,15 @@ private fun ConsoleMods(controller: UiController, game: Game) {
 
     ProvideHints(
         *buildList {
-            add(Hint(Pad.A, stringResource(Res.string.components_choose)))
-            if (model.changed && !model.busy) add(Hint(Pad.X, stringResource(Res.string.settings_mods_apply)) { model.requestApply() })
-            if (removable != null) add(Hint(Pad.START, stringResource(Res.string.settings_mods_remove)) { model.requestRemove(removable) })
-            add(Hint(Pad.Y, stringResource(Res.string.console_hint_options)) { options = true })
+            if (grabbed != null) {
+                add(Hint(Pad.DPAD, stringResource(Res.string.console_hint_move)))
+                add(Hint(Pad.A, stringResource(Res.string.console_hint_drop)) { grabbed = null })
+            } else {
+                add(Hint(Pad.A, stringResource(if (handled != null) Res.string.console_hint_move else Res.string.components_choose)))
+                if (model.changed && !model.busy) add(Hint(Pad.X, stringResource(Res.string.settings_mods_apply)) { model.requestApply() })
+                if (removable != null) add(Hint(Pad.START, stringResource(Res.string.settings_mods_remove)) { model.requestRemove(removable) })
+                add(Hint(Pad.Y, stringResource(Res.string.console_hint_options)) { options = true })
+            }
             add(Hint(Pad.B, stringResource(Res.string.components_back)) { controller.back() })
         }.toTypedArray(),
     )
@@ -153,6 +170,11 @@ private fun ConsoleMods(controller: UiController, game: Game) {
         ConsolePage(
             stringResource(Res.string.nav_settings_mods),
             Modifier.testTag("console-mods").onPreviewKeyEvent { event ->
+                val id = grabbed
+                if (id != null && (event.key == Key.DirectionUp || event.key == Key.DirectionDown)) {
+                    if (event.type == KeyEventType.KeyDown) model.move(id, model.order.indexOf(id) + if (event.key == Key.DirectionDown) 1 else -1)
+                    return@onPreviewKeyEvent true
+                }
                 when (event.key) {
                     Key.ButtonX -> {
                         if (event.type == KeyEventType.KeyUp) model.requestApply()
@@ -185,7 +207,15 @@ private fun ConsoleMods(controller: UiController, game: Game) {
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Notices(model)
                     if (shownTab == 0) {
-                        ModList(model, memory, onFocus = { focused = it })
+                        ModList(model, memory, grabbed, onGrab = {
+                            grabbed = if (grabbed ==
+                                it
+                            ) {
+                                null
+                            } else {
+                                it
+                            }
+                        }, onHandle = { handled = it }, onFocus = { focused = it })
                     } else {
                         HistoryList(model)
                     }
@@ -285,7 +315,14 @@ private fun Notice(text: String, icon: androidx.compose.ui.graphics.vector.Image
 }
 
 @Composable
-private fun ColumnScope.ModList(model: ModsModel, memory: ovh.verbois.retrohub.ui.console.kit.FocusMemory, onFocus: (ModRelease?) -> Unit) {
+private fun ColumnScope.ModList(
+    model: ModsModel,
+    memory: ovh.verbois.retrohub.ui.console.kit.FocusMemory,
+    grabbed: String?,
+    onGrab: (String) -> Unit,
+    onHandle: (String?) -> Unit,
+    onFocus: (ModRelease?) -> Unit,
+) {
     val mods = model.mods
     if (model.showEmpty) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -293,21 +330,48 @@ private fun ColumnScope.ModList(model: ModsModel, memory: ovh.verbois.retrohub.u
         }
         return
     }
-    val first = mods.firstOrNull()?.second?.firstOrNull()
-    Column(
-        listPanel().controllerVerticalScroll(rememberScrollState()).focusGroup().padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        for ((name, versions) in mods) {
-            OptionHeading(name)
-            for (release in versions) {
-                val key = "${release.selection.id}/${release.selection.version}/${release.selection.variant}"
-                ModRow(model, release, Modifier.remembered(memory, key), onFocus)
+    val first = mods.firstOrNull()?.third?.firstOrNull()
+    val layering = model.layering
+    Column(listPanel().controllerVerticalScroll(rememberScrollState()).focusGroup().padding(8.dp)) {
+        ReorderableColumn(mods.map { it.first }, { id, to -> model.move(id, to) }, Modifier.fillMaxWidth(), spacing = 4.dp) { id, handle, dragging ->
+            val (_, name, versions) = mods.first { it.first == id }
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ModHeader(name, layering[id], handle, grabbed == id || dragging, onGrab = { onGrab(id) }, onFocus = { onHandle(if (it) id else null) })
+                for (release in versions) {
+                    val key = "${release.selection.id}/${release.selection.version}/${release.selection.variant}"
+                    ModRow(model, release, Modifier.remembered(memory, key), onFocus)
+                }
             }
         }
     }
     if (first != null) {
         RestoreFocus(memory, "${first.selection.id}/${first.selection.version}/${first.selection.variant}")
+    }
+}
+
+/** The mod's name, what its place in the order does to the files of the others, and the handle that moves it. */
+@Composable
+private fun ModHeader(name: String, layering: ModLayering?, handle: Modifier, moving: Boolean, onGrab: () -> Unit, onFocus: (Boolean) -> Unit) {
+    val reorder = stringResource(Res.string.settings_mods_reorder)
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FocusSurface(
+            onGrab,
+            handle.size(44.dp).semantics { contentDescription = reorder },
+            tone = if (moving) Tone.PRIMARY else Tone.QUIET,
+            focusScale = 1.04f,
+            onFocus = onFocus,
+        ) {
+            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                Icon(Lucide.GripVertical, null, Modifier.size(22.dp))
+            }
+        }
+        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (layering != null) {
+            if (layering.replaces > 0) ConsoleTag(pluralStringResource(Res.plurals.settings_mods_replaces, layering.replaces, layering.replaces))
+            if (layering.replaced > 0) {
+                ConsoleTag(pluralStringResource(Res.plurals.settings_mods_replaced, layering.replaced, layering.replaced), color = Palette.TextDim)
+            }
+        }
     }
 }
 
@@ -338,7 +402,6 @@ private fun ModRow(model: ModsModel, release: ModRelease, modifier: Modifier, on
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            SelectionMark(checked)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(model.label(release), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (details.isNotEmpty()) {
@@ -350,6 +413,7 @@ private fun ModRow(model: ModsModel, release: ModRelease, modifier: Modifier, on
                 installed -> ConsoleTag(stringResource(Res.string.settings_mods_installed))
                 size > 0 -> Text(formatBytes(size), style = MaterialTheme.typography.bodyMedium, color = dim, maxLines = 1)
             }
+            SelectionMark(checked)
         }
     }
 }

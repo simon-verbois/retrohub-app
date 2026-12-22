@@ -31,6 +31,7 @@ object ModStateSerializer : KSerializer<ModLocalState> {
                 recoveryRequired = value.recoveryRequired,
                 profileConflict = value.profileConflict,
                 pendingBaseRevision = value.pendingBaseRevision,
+                order = value.order,
             ),
         )
     }
@@ -51,6 +52,7 @@ object ModStateSerializer : KSerializer<ModLocalState> {
             recoveryRequired = stored.recoveryRequired,
             profileConflict = stored.profileConflict,
             pendingBaseRevision = stored.pendingBaseRevision,
+            order = stored.order,
         )
     }
 }
@@ -67,6 +69,7 @@ private data class StoredModState(
     val recoveryRequired: Boolean = false,
     val profileConflict: Boolean = false,
     val pendingBaseRevision: Int? = null,
+    val order: List<String> = emptyList(),
 )
 
 @Serializable

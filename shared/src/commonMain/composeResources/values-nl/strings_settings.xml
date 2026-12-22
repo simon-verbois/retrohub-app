@@ -412,4 +412,15 @@
     <string name="settings_mods_error_profile_changed">Het profiel is op een ander toestel gewijzigd. Vernieuw de mods en kies dan het profiel dat je wilt behouden.</string>
     <string name="settings_mods_error_server">De server kon de mods niet voorbereiden. Probeer het opnieuw na het vernieuwen.</string>
     <string name="settings_mods_error_install">De installatie is mislukt. Controleer de vrije ruimte en probeer het opnieuw.</string>
+    <plurals name="settings_mods_replaces">
+        <item quantity="one">Vervangt %1$d bestand</item>
+        <item quantity="other">Vervangt %1$d bestanden</item>
+    </plurals>
+    <plurals name="settings_mods_replaced">
+        <item quantity="one">%1$d bestand vervangen</item>
+        <item quantity="other">%1$d bestanden vervangen</item>
+    </plurals>
+    <string name="settings_mods_move_up">Omhoog</string>
+    <string name="settings_mods_move_down">Omlaag</string>
+    <string name="settings_mods_reorder">Herschikken</string>
 </resources>

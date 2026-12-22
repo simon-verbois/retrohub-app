@@ -132,4 +132,6 @@
     <string name="console_game_fresh_title">Neues Spiel?</string>
     <string name="console_game_fresh_message">Der letzte Spielstand bleibt erhalten.</string>
     <string name="console_game_delete_message">Die Spielstände bleiben erhalten.</string>
+    <string name="console_hint_move">Verschieben</string>
+    <string name="console_hint_drop">Ablegen</string>
 </resources>

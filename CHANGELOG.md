@@ -10,6 +10,23 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.52.2] - 2026-12-22
+
+### Internal
+
+- The release checks that the locked emulator cores are in the local cache instead of asking the libretro buildbot, which only keeps its latest nightly, and the build image takes them from that cache. Version 2026.52.1 was not published: its build was stopped by the public-source audit, so 2026.52.2 carries its changes.
+
+## [2026.52.1] - 2026-12-22
+
+### Added
+
+- Mods now have a load order: drag a mod by its handle (on a controller, press A on the handle, move with up and down, press A again) to put it where you want. When two ticked mods bring the same texture or file, the lower one wins, and a tag shows which mods replace or are replaced. The tick to switch a mod on or off is now on the right. The game's program (the code patch and its header) goes as a whole to the lowest mod that brings one, like copying a pack over another: HD textures placed after SingleScreen uses its own build of the patch, and the tag shows how many files it replaces. Needs a server that supports the load order and the program order.
+- Bug reports sent while a game is running now carry its performance figures (frames, audio, temperature), when the server accepts them.
+
+### Changed
+
+- When ticked mods cannot work together (same file, same folder or same game program), the message now names them, for example “SingleScreen + HD textures replace the same file”, so you know which one to untick.
+
 ## [2026.51.6] - 2026-12-15
 
 ### Added

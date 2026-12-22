@@ -412,4 +412,15 @@
     <string name="settings_mods_error_profile_changed">The profile changed on another device. Refresh the mods, then choose the profile to keep.</string>
     <string name="settings_mods_error_server">The server could not prepare the mods. Try again after refreshing.</string>
     <string name="settings_mods_error_install">The installation did not complete. Check the free space, then try again.</string>
+    <plurals name="settings_mods_replaces">
+        <item quantity="one">Replaces %1$d file</item>
+        <item quantity="other">Replaces %1$d files</item>
+    </plurals>
+    <plurals name="settings_mods_replaced">
+        <item quantity="one">%1$d file replaced</item>
+        <item quantity="other">%1$d files replaced</item>
+    </plurals>
+    <string name="settings_mods_move_up">Move up</string>
+    <string name="settings_mods_move_down">Move down</string>
+    <string name="settings_mods_reorder">Reorder</string>
 </resources>

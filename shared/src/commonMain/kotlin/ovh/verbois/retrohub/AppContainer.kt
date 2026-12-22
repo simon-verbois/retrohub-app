@@ -110,6 +110,8 @@ class AppContainer(val platform: Platform, val database: AppDatabase, val clock:
                 platform.coreBuild("azahar"),
                 game.local?.nativeTitleId ?: game.remote.rom?.nativeTitleId,
                 game.local?.sha256 ?: game.remote.rom?.sha256.orEmpty(),
+                layered = serverStatus.value?.features?.contains(ovh.verbois.retrohub.api.FEATURE_GAME_MODS_ORDER) == true,
+                programs = serverStatus.value?.features?.contains(ovh.verbois.retrohub.api.FEATURE_GAME_MODS_PROGRAM_ORDER) == true,
             )
         },
         saveStore::isGameActive,

@@ -721,13 +721,28 @@ crash the dialog offers sending to the server first; sharing a text file is the 
 Request (2026-12-14): richer reports without parsing the journal. The app now sends its environment and frame
 figures as text in `logs`, which is fine for reading but not for filtering. In order of value:
 
-- [ ] Add `running` to the diagnostic's `outcome`: a report made while a game still runs has no failure to
+- [x] Add `running` to the diagnostic's `outcome`: a report made while a game still runs has no failure to
   describe, and the app sends `graceful_quit` for lack of better. Existing values stay valid.
-- [ ] Accept an optional `metrics` object in the bug report (numbers only, at most 32 keys, `extra="forbid"`
+- [x] Accept an optional `metrics` object in the bug report (numbers only, at most 32 keys, `extra="forbid"`
   on the values): `fps`, `core_ms_p95`, `frame_ms_p95`, `slow_frames`, `hitches`, `audio_underruns`,
   `audio_silent_ms`, `thermal` (0 to 6). It would let the administration list the reports with a hitch or an
   audio problem and compare versions. The Reports tab would also show the three parts of the journal.
-- Workaround meanwhile: the figures are in the journal's "Performance" lines.
+- Done on the server (advertised by `bug_report_metrics_v1`; the Reports tab shows the figures). The app sends
+  `running` and `metrics` only when the feature is advertised, otherwise it keeps `graceful_quit` and the
+  journal's "Performance" lines.
+
+Done (2026-12-22): mod load order. `selections` of `PUT /native/games/{id}/mods/profile` is the load order and
+the last mod wins a data file (`azahar_textures_v1`, `azahar_romfs_v1`) brought by several mods with different
+content; file/folder collisions stay refused. Fingerprints keep the canonical order
+and add a trailing `priority` record only when mods compete for a file. Advertised by `game_mods_order_v1`;
+without it the app keeps refusing any overlap.
+
+Done (2026-12-22): program order. The program files of a mod (`code.ips`, `code.bin`, `code.bps`,
+`exheader.bin`) go together and the last mod of the load order that brings any gives the whole program
+(HD textures 5.0 ships its own build of SingleScreen's patch, players copy it over). Different programs
+compete as a whole in the `priority` records. Advertised by `game_mods_program_order_v1`; without it the app
+keeps refusing several mods with program files. A mod still brings one code file; `icon.bin`, `banner.bin` and
+`logo.bin` cannot be shared.
 
 ## PSP integration (2026-11-22)
 

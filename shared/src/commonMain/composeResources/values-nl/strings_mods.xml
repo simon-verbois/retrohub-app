@@ -9,9 +9,9 @@
     <string name="mods_problem_missing_release">Een modversie ontbreekt. Ververs de lijst met mods.</string>
     <string name="mods_problem_circular">Deze mods zijn van elkaar afhankelijk. Kies een andere combinatie.</string>
     <string name="mods_problem_conflict">Deze mods kunnen niet samen worden geactiveerd.</string>
-    <string name="mods_problem_same_file">Meerdere mods vervangen hetzelfde bestand. Schakel er een uit.</string>
-    <string name="mods_problem_same_folder">Meerdere mods vervangen dezelfde map. Schakel er een uit.</string>
-    <string name="mods_problem_same_program">Meerdere mods wijzigen het programma van het spel. Schakel er een uit.</string>
+    <string name="mods_problem_same_file">%1$s vervangen hetzelfde bestand. Schakel er een uit.</string>
+    <string name="mods_problem_same_folder">%1$s vervangen dezelfde map. Schakel er een uit.</string>
+    <string name="mods_problem_same_program">%1$s wijzigen het programma van het spel. Schakel er een uit.</string>
     <string name="mods_problem_too_big">Deze mods nemen te veel ruimte in beslag. Kies een lichtere combinatie.</string>
     <string name="mods_problem_game_needed">Download een compatibele versie van het spel voordat je deze mod installeert.</string>
     <string name="mods_problem_emulator_unsupported">Deze mod werkt niet met de emulator van dit toestel.</string>

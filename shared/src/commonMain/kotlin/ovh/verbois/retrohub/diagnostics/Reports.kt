@@ -8,6 +8,9 @@ import ovh.verbois.retrohub.core.sha256
 
 const val FEATURE_DIAGNOSTICS = "emulator_diagnostics"
 const val FEATURE_BUG_REPORTS = "bug_reports_v1"
+
+/** The server takes the `running` outcome and the `metrics` of a bug report. */
+const val FEATURE_BUG_REPORT_METRICS = "bug_report_metrics_v1"
 const val MAX_LOG_CHARS = 16_000
 const val MAX_DESCRIPTION_CHARS = 2_000
 private const val MAX_RAW_LOG_CHARS = 200_000
@@ -40,6 +43,8 @@ data class BugReport(
     val description: String,
     val logs: String,
     val diagnostic: EmulatorDiagnostic? = null,
+    /** Numbers only, so that the administration can filter and compare reports; see [reportMetrics]. */
+    val metrics: Map<String, Double>? = null,
     val consent: Boolean = true,
 )
 
@@ -52,6 +57,8 @@ data class LocalReport(
     val owner: String? = null,
     val diagnostic: EmulatorDiagnostic? = null,
     val logs: String = "",
+    /** The figures of the last line of the journal at the time of the report. */
+    val metrics: Map<String, Double> = emptyMap(),
     val description: String = "",
     val prompt: Boolean = false,
     /** Frozen at consent time, including route and destination. Null means no permission. */
@@ -67,6 +74,32 @@ data class LocalReport(
         append(logs)
     }
 }
+
+/**
+ * The figures of one line of the journal (frame rate, frame times, slow frames, audio gaps, heat) as the numbers the
+ * server's `metrics` take. A figure the line does not have is left out; `thermal` is the system's 0 to 6 status.
+ */
+fun reportMetrics(line: String?): Map<String, Double> {
+    if (line == null) return emptyMap()
+    fun number(pattern: String) = Regex(pattern).find(line)?.groupValues?.get(1)?.toDoubleOrNull()
+    val thermal = Regex("thermal=([a-z]+)").find(line)?.groupValues?.get(1)?.let {
+        listOf("none", "light", "moderate", "severe", "critical", "emergency", "shutdown").indexOf(it).takeIf { index -> index >= 0 }?.toDouble()
+    }
+    return listOf(
+        "fps" to number("\\bfps=([0-9]+(?:\\.[0-9]+)?)"),
+        "core_ms_p95" to number("core_ms p50=[0-9.]+ p95=([0-9]+(?:\\.[0-9]+)?)"),
+        "frame_ms_p95" to number("frame_ms p50=[0-9.]+ p95=([0-9]+(?:\\.[0-9]+)?)"),
+        "slow_frames" to number("\\bslow=([0-9]+)"),
+        "hitches" to number("\\bhitches=([0-9]+)"),
+        "audio_underruns" to number("\\bunderruns=([0-9]+)"),
+        "audio_silent_ms" to number("\\bsilent_ms=([0-9]+)"),
+        "thermal" to thermal,
+    ).mapNotNull { (name, value) -> value?.let { name to it } }.toMap()
+}
+
+/** The diagnostic as an older server understands it: it has no `running` outcome. */
+fun EmulatorDiagnostic.forServer(features: List<String>): EmulatorDiagnostic =
+    if (outcome == "running" && FEATURE_BUG_REPORT_METRICS !in features) copy(outcome = "graceful_quit") else this
 
 @Serializable
 data class ApprovedReport(val owner: String, val route: String, val body: String)

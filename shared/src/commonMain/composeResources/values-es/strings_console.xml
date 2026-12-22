@@ -132,4 +132,6 @@
     <string name="console_game_fresh_title">¿Partida nueva?</string>
     <string name="console_game_fresh_message">La última partida se conserva.</string>
     <string name="console_game_delete_message">Las partidas guardadas se conservan.</string>
+    <string name="console_hint_move">Mover</string>
+    <string name="console_hint_drop">Soltar</string>
 </resources>

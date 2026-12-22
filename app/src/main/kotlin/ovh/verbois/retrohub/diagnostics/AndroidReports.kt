@@ -132,6 +132,7 @@ class AndroidReports(private val context: Context) : ReportCapture {
                 owner = owner,
                 diagnostic = mine?.diagnostic?.let { reportable(it, mine.prompt).copy(id = Uuid.random().toString()) },
                 logs = mine?.let { assembleLog() }.orEmpty(),
+                metrics = mine?.let { reportMetrics(readText(metricsFile).lines().lastOrNull { it.isNotBlank() }) }.orEmpty(),
             ).let { it.copy(diagnostic = it.diagnostic?.copy(id = it.id)) }
             add(report)
             report
@@ -139,13 +140,13 @@ class AndroidReports(private val context: Context) : ReportCapture {
     }
 
     /**
-     * A game that reached its first frame and is still going is no failure, but the server's outcomes have no
-     * "running" ([docs/server-requests.md]): the neutral one is sent, and the journal says what the state was.
-     * An outcome that [failure] or a crash recorded is kept.
+     * A game that reached its first frame and is still going is no failure: its outcome is "running". A server
+     * that does not know it gets "graceful_quit" instead (see [forServer]). An outcome that [failure] or a crash
+     * recorded is kept.
      */
     private fun reportable(diagnostic: EmulatorDiagnostic, failed: Boolean): EmulatorDiagnostic =
         if (!failed && diagnostic.outcome == "startup_failure" && diagnostic.lastStage in setOf("first_frame", "playing")) {
-            diagnostic.copy(outcome = "graceful_quit")
+            diagnostic.copy(outcome = "running")
         } else {
             diagnostic
         }

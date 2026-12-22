@@ -4,12 +4,16 @@
 #
 #   scripts/fetch-cores.sh            installs exactly the versions in cores.lock
 #   scripts/fetch-cores.sh --update   takes the latest nightlies and rewrites cores.lock
-#   scripts/fetch-cores.sh --check    downloads everything again, ignoring the cache, and fails if the
+#   scripts/fetch-cores.sh --check    fails unless every file of cores.lock is in the cache with the right
+#                                     SHA-256 (no network, installs nothing): the release gate
+#   scripts/fetch-cores.sh --check-buildbot  downloads everything again, ignoring the cache, and fails if the
 #                                     buildbot no longer serves the versions of cores.lock (installs nothing)
 #   scripts/fetch-cores.sh --cache-only  fills the cache from cores.lock without installing (CI image)
 #
 # The buildbot only keeps "latest": verified files are kept in a content-addressed cache
-# (~/.cache/retrohub-android/cores) so builds can be reproduced exactly.
+# (~/.cache/retrohub-android/cores) so builds can be reproduced exactly. The CI image is built from that
+# cache, so neither a build nor a release needs the buildbot to still serve a
+# locked version; only --update does.
 # Variables: RETROHUB_ABIS (default "arm64-v8a x86_64").
 set -euo pipefail
 
@@ -25,13 +29,15 @@ base="https://buildbot.libretro.com/nightly/android/latest"
 dolphin_sys="https://buildbot.libretro.com/assets/system/Dolphin.zip"
 update=false
 check=false
+verify=false
 install_files=true
 case "${1:-}" in
   --update) update=true ;;
-  --check) check=true; install_files=false ;;
+  --check) verify=true; install_files=false ;;
+  --check-buildbot) check=true; install_files=false ;;
   --cache-only) install_files=false ;;
   "") ;;
-  *) echo "Usage: scripts/fetch-cores.sh [--update|--check|--cache-only]" >&2; exit 2 ;;
+  *) echo "Usage: scripts/fetch-cores.sh [--update|--check|--check-buildbot|--cache-only]" >&2; exit 2 ;;
 esac
 
 tmp="$(mktemp -d)"
@@ -40,6 +46,24 @@ trap 'rm -rf "$tmp"' EXIT
 if [[ "$check" == true ]]; then cache="$tmp/cache"; fi
 mkdir -p "$cache"
 touch "$lock"
+
+# The release gate: every locked file must be in the cache, intact. Nothing is downloaded.
+if [[ "$verify" == true ]]; then
+  missing=0
+  while read -r key sha; do
+    [[ -z "$key" ]] && continue
+    if [[ ! -f "$cache/$sha" ]] || [[ "$(sha256sum "$cache/$sha" | cut -d' ' -f1)" != "$sha" ]]; then
+      echo "✗ $key: $sha is not in the cache ($cache)." >&2
+      missing=$((missing + 1))
+    fi
+  done <"$lock"
+  if (( missing > 0 )); then
+    echo "$missing locked file(s) missing from the cache. Restore them (scripts/fetch-cores.sh --cache-only while the buildbot still serves them, or a backup of the cache), or --update and test." >&2
+    exit 1
+  fi
+  echo "cores.lock is covered by the cache ($(grep -c . "$lock") files)."
+  exit 0
+fi
 
 locked() { awk -v k="$1" '$1 == k { print $2 }' "$lock"; }
 record() {

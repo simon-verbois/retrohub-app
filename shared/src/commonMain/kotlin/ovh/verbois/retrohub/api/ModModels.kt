@@ -6,6 +6,10 @@ import ovh.verbois.retrohub.game.Cheat
 
 const val FEATURE_GAME_MODS = "game_mods_v1"
 
+/** The server keeps the order of the mods and lets them layer texture and RomFS files. */
+const val FEATURE_GAME_MODS_ORDER = "game_mods_order_v1"
+const val FEATURE_GAME_MODS_PROGRAM_ORDER = "game_mods_program_order_v1"
+
 /** Additive native contract specified in docs/server-requests.md. Unknown installers stay disabled. */
 @Serializable
 data class ModSelection(val id: String, val version: String, val variant: String = "default")

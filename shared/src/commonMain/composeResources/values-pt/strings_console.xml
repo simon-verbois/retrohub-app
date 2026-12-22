@@ -132,4 +132,6 @@
     <string name="console_game_fresh_title">Novo jogo?</string>
     <string name="console_game_fresh_message">O último jogo guardado é mantido.</string>
     <string name="console_game_delete_message">Os jogos guardados são mantidos.</string>
+    <string name="console_hint_move">Mover</string>
+    <string name="console_hint_drop">Largar</string>
 </resources>

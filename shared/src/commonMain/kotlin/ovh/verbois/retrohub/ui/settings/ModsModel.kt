@@ -19,7 +19,9 @@ import ovh.verbois.retrohub.api.FEATURE_GAME_MODS
 import ovh.verbois.retrohub.api.ModRelease
 import ovh.verbois.retrohub.api.ModSelection
 import ovh.verbois.retrohub.library.Game
+import ovh.verbois.retrohub.mods.ModLayering
 import ovh.verbois.retrohub.mods.ModLocalState
+import ovh.verbois.retrohub.mods.ModOrder
 import ovh.verbois.retrohub.mods.ModPlanner
 import ovh.verbois.retrohub.mods.ModProblem
 import ovh.verbois.retrohub.mods.ModProgress
@@ -76,9 +78,18 @@ internal class ModsModel(private val controller: UiController, game: Game, priva
     /** The checklist the player is editing; null while it matches the active profile. */
     private var draft by mutableStateOf<List<ModSelection>?>(null)
 
+    /** The order the player is arranging; null while it is the stored one. */
+    private var orderDraft by mutableStateOf<List<String>?>(null)
+
     val activeSelections: List<ModSelection> get() = state.active?.releases.orEmpty().map { it.selection }
-    val selected: List<ModSelection> get() = draft ?: activeSelections
-    val changed: Boolean get() = selected.toSet() != activeSelections.toSet()
+
+    /** The mods in the order of the list, enabled or not: the enabled ones, top to bottom, are the load order. */
+    val order: List<String>
+        get() = orderDraft?.let { ModOrder.normalize(modIds, it) } ?: ModOrder.arrange(modIds, state.order, activeSelections.map { it.id })
+
+    /** The checked versions in load order. */
+    val selected: List<ModSelection> get() = ModOrder.sort(draft ?: activeSelections, order)
+    val changed: Boolean get() = selected != activeSelections
     val busy: Boolean get() = work?.isActive == true
 
     /** Fraction downloaded, or null while the size is not known yet. */
@@ -95,8 +106,21 @@ internal class ModsModel(private val controller: UiController, game: Game, priva
     /** Every version the player can see, the server's first, then what is only installed. */
     val releases: List<ModRelease> get() = (state.catalogue?.releases.orEmpty() + state.installed).distinctBy { it.selection }
 
-    /** The versions of each mod, in order. */
-    val mods: List<Pair<String, List<ModRelease>>> get() = releases.groupBy { it.selection.id }.map { (_, versions) -> versions.first().name to versions }
+    private val modIds: List<String> get() = releases.map { it.selection.id }.distinct()
+
+    /** The mods in the order of the list, with their versions: id, name, versions. */
+    val mods: List<Triple<String, String, List<ModRelease>>>
+        get() {
+            val byId = releases.groupBy { it.selection.id }
+            return order.mapNotNull { id -> byId[id]?.let { versions -> Triple(id, versions.first().name, versions) } }
+        }
+
+    /** How the order of the checked mods decides their files: what each replaces and what replaces it. */
+    val layering: Map<String, ModLayering>
+        get() {
+            val known = releases + state.history.flatMap { it.releases }
+            return ModPlanner.layering(selected.mapNotNull { selection -> known.firstOrNull { it.selection == selection } })
+        }
     val showEmpty: Boolean get() = !loading && releases.isEmpty() && (available || !online)
 
     /** Previous combinations, the most recent first. */
@@ -180,14 +204,27 @@ internal class ModsModel(private val controller: UiController, game: Game, priva
         }
     }
 
+    /** Puts the mod [id] at [to] in the list. */
+    fun move(id: String, to: Int) {
+        if (busy) return
+        val next = ModOrder.move(order, id, to)
+        if (next != order) orderDraft = next
+    }
+
     fun refresh() {
         if (canRefresh) run { state = repository.refresh(game, true) }
     }
 
     fun requestApply() {
         if (busy || !changed) return
+        // A combination that cannot run is explained at once, not after the confirmation and the downloads.
+        val known = releases + state.history.flatMap { it.releases }
+        repository.conflict(game, selected.mapNotNull { selection -> known.firstOrNull { it.selection == selection } })?.let {
+            error = it
+            return
+        }
         // Only the quality of an already enabled version stays on this device.
-        val sameVersions = selected.map { it.id to it.version }.toSet() == activeSelections.map { it.id to it.version }.toSet()
+        val sameVersions = selected.map { it.id to it.version } == activeSelections.map { it.id to it.version }
         confirm = ModConfirm(selected, sameVersions)
     }
 
@@ -223,8 +260,9 @@ internal class ModsModel(private val controller: UiController, game: Game, priva
     fun applyConfirmed(request: ModConfirm) {
         confirm = null
         run {
-            repository.apply(game, request.selections, online, request.localVariant)
+            repository.apply(game, request.selections, online, request.localVariant, order)
             draft = null
+            orderDraft = null
         }
     }
 

@@ -93,4 +93,40 @@ class ReportsTest {
         assertFalse("192.168.1.42" in filtered)
         assertTrue(filtered.length <= MAX_LOG_CHARS)
     }
+
+    @Test fun metricsComeFromTheLastLineAndAnOlderServerGetsNeitherThemNorTheRunningOutcome() = runTest {
+        val line = "[+30.0s] fps=59.4 | frames=1800 slow=7 hitches=1 budget_ms=16.7 | core_ms p50=8.1 p95=11.2 p99=14.0 worst=20.0 | " +
+            "frame_ms p50=16.6 p95=17.1 p99=18.0 worst=30.0 | audio underruns=2 silent_ms=40 dropped=0 | thermal=moderate, battery=80%"
+        val metrics = reportMetrics(line)
+        assertEquals(
+            mapOf(
+                "fps" to 59.4,
+                "core_ms_p95" to 11.2,
+                "frame_ms_p95" to 17.1,
+                "slow_frames" to 7.0,
+                "hitches" to 1.0,
+                "audio_underruns" to 2.0,
+                "audio_silent_ms" to 40.0,
+                "thermal" to 2.0,
+            ),
+            metrics,
+        )
+        assertEquals(emptyMap(), reportMetrics("fps=n/a | paused"))
+        assertEquals(mapOf("fps" to 30.0), reportMetrics("fps=30.0 | thermal=unknown"))
+        val running = report().copy(diagnostic = diagnostic.copy(outcome = "running"), metrics = metrics)
+        suspend fun sent(features: List<String>): String {
+            val api = TestApi()
+            try {
+                val capture = Capture(running)
+                ReportSender(capture, api.api) { "owner" }.approve("report", features, "")
+                return capture.reports.value.single().approved!!.body
+            } finally {
+                api.close()
+            }
+        }
+        val modern = sent(listOf(FEATURE_BUG_REPORTS, FEATURE_BUG_REPORT_METRICS))
+        assertTrue("\"outcome\":\"running\"" in modern && "\"metrics\":{" in modern && "\"core_ms_p95\":11.2" in modern)
+        val older = sent(listOf(FEATURE_BUG_REPORTS))
+        assertTrue("\"outcome\":\"graceful_quit\"" in older && "metrics" !in older && "running" !in older)
+    }
 }
