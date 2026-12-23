@@ -100,7 +100,7 @@ class RoomDaoTest {
         db.sessions().upsert(PlaySessionEntity("b", "jeu", "2026-11-10T09:00:00Z", "2026-11-10T09:30:00Z", 1800))
         db.sessions().upsert(PlaySessionEntity("a", "jeu", "2026-11-10T08:00:00Z", "2026-11-10T08:30:00Z", 1800))
         assertEquals(listOf("a", "b"), db.sessions().oldest(10).map { it.clientId })
-        assertEquals(2, db.sessions().observeCount().first())
+        assertEquals(2, db.sessions().count())
         db.sessions().delete(listOf("a"))
         assertEquals(1, db.sessions().count())
     }

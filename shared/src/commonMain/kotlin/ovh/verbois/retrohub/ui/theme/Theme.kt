@@ -45,14 +45,9 @@ data class SkyScheme(
     // Identity tokens (docs/brand/README.md, section 3).
     val ink: Color,
     val shadow: Color,
-    val whiteShade: Color,
     val neonCyan: Color,
     val cyan: Color,
-    val violet: Color,
     val spark: Color,
-    val sparkShade: Color,
-    /** Tint of the background waves and of the orbit. */
-    val wave: Color,
 )
 
 val LightSky =
@@ -83,13 +78,9 @@ val LightSky =
         primaryBottom = Color(0xFFDCE0F3),
         ink = Color(0xFF041653),
         shadow = Color(0xFF052270),
-        whiteShade = Color(0xFFDCE0F3),
         neonCyan = Color(0xFF00F9FF),
         cyan = Color(0xFF00BFF1),
-        violet = Color(0xFF7D47FC),
         spark = Color(0xFFFFDF19),
-        sparkShade = Color(0xFFFFB516),
-        wave = Color(0xFF00BFF1),
     )
 
 val DarkSky =
@@ -120,13 +111,9 @@ val DarkSky =
         primaryBottom = Color(0xFFDCE0F3),
         ink = Color(0xFF041653),
         shadow = Color(0xFF020B2E),
-        whiteShade = Color(0xFFDCE0F3),
         neonCyan = Color(0xFF00F9FF),
         cyan = Color(0xFF00BFF1),
-        violet = Color(0xFF7D47FC),
         spark = Color(0xFFFFDF19),
-        sparkShade = Color(0xFFFFB516),
-        wave = Color(0xFF00BFF1),
     )
 
 /**
@@ -165,13 +152,9 @@ object Palette {
     val PrimaryBottom get() = scheme.primaryBottom
     val Ink get() = scheme.ink
     val Shadow get() = scheme.shadow
-    val WhiteShade get() = scheme.whiteShade
     val NeonCyan get() = scheme.neonCyan
     val Cyan get() = scheme.cyan
-    val Violet get() = scheme.violet
     val Spark get() = scheme.spark
-    val SparkShade get() = scheme.sparkShade
-    val Wave get() = scheme.wave
 
     // Controller buttons: fixed colors, readable on both skies.
     val PadA = Color(0xFF3FB27F)
@@ -235,6 +218,3 @@ fun RetroHubTheme(
         MaterialTheme(colorScheme = colors, typography = typography, content = content)
     }
 }
-
-/** Accent color of a console, taken from the web. */
-fun consoleColor(console: String): Color = ovh.verbois.retrohub.emulation.Consoles[console]?.color?.let { Color(it) } ?: Palette.Select

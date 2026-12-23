@@ -10,6 +10,18 @@ change, in plain text. Never rewrite the notes of a published version.
 
 ## [Unreleased]
 
+## [2026.52.3] - 2026-12-23
+
+### Changed
+
+- "Graphics API" on Auto now uses Vulkan for every console that supports it (GameCube, PlayStation 2, Nintendo 3DS and PSP), not only the GameCube. If Vulkan is missing on the phone or a game cannot start with it, the game goes back to OpenGL by itself. A choice made in the console's advanced settings is kept.
+- The landscape Mods page shows the whole load order at once: one line per mod (handle, rank when it is on, name, tick) on the left, and on the right the versions of the focused mod, the lines that name whose files it replaces and who replaces its files (for example “Replaces 2 files of SingleScreen”), Apply. The previous combinations and the other actions are in Options (Y), which replaces the two tabs. About six mods fit instead of two.
+- Landscape pages start closer to the camera: the side margin is no longer added to the room the camera cutout already takes.
+
+### Internal
+
+- Dead code removed: unused icons, theme colours, console maker names, three unused texts, and helper functions only tests used.
+
 ## [2026.52.2] - 2026-12-22
 
 ### Internal

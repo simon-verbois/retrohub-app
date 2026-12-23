@@ -191,8 +191,9 @@ nothing required otherwise.
   but are not enabled, because they were not run. `CoreOptions.vulkanOptions` holds the option each
   core needs to draw with Vulkan.
 - "Graphics API" (Auto, OpenGL, Vulkan) is a per-core advanced video setting. **Auto uses Vulkan for
-  Dolphin only**, since that is the core whose OpenGL output can be black; the other cores keep OpenGL
-  until the player picks Vulkan. A silent black screen cannot be detected, so the choice stays available.
+  every core that supports it** (it is the faster API on recent Adreno GPUs, and Dolphin's OpenGL output
+  can be black there) and OpenGL otherwise. A silent black screen cannot be detected, so OpenGL stays
+  one choice away.
 - **Automatic fallback.** `VulkanHealth` writes a marker file before each Vulkan start and removes it on
   the first frame. A marker still there at the next launch (the process died, e.g. a driver crash) or an
   engine failure before the first frame makes Auto use OpenGL for that core, and a failure while Auto is

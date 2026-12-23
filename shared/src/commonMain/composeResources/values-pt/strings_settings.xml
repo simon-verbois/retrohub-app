@@ -420,6 +420,14 @@
         <item quantity="one">%1$d ficheiro substituído</item>
         <item quantity="other">%1$d ficheiros substituídos</item>
     </plurals>
+    <plurals name="settings_mods_overrides">
+        <item quantity="one">Substitui %1$d ficheiro de %2$s</item>
+        <item quantity="other">Substitui %1$d ficheiros de %2$s</item>
+    </plurals>
+    <plurals name="settings_mods_overridden">
+        <item quantity="one">%2$s substitui %1$d ficheiro</item>
+        <item quantity="other">%2$s substitui %1$d ficheiros</item>
+    </plurals>
     <string name="settings_mods_move_up">Subir</string>
     <string name="settings_mods_move_down">Descer</string>
     <string name="settings_mods_reorder">Reordenar</string>

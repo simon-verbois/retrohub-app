@@ -22,10 +22,10 @@ class HomeLayoutTest {
         for ((width, height) in sizes) {
             val fitted = HomeLayout.fit(width, height)
             val bandBottom = fitted.categoryCenter + fitted.categoryHeight / 2
-            assertTrue(fitted.rowCenter - fitted.coverSize / 2 > bandBottom - 0.001f)
+            assertTrue(fitted.rowTop > bandBottom - 0.001f)
             assertTrue(fitted.panelTop > bandBottom)
-            assertTrue(fitted.panelBottom <= height)
-            assertTrue(fitted.rowCenter + fitted.coverSize / 2 <= height)
+            assertTrue(fitted.rowTop + fitted.coverSize <= height)
+            assertTrue(fitted.rowTop + fitted.coverSize <= height)
         }
     }
 

@@ -138,23 +138,6 @@ fun ConsoleButton(
     }
 }
 
-/** Round icon button (header tools); [label] is spoken and used by tests. */
-@Composable
-fun ConsoleIconButton(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    size: Dp = 44.dp,
-    tone: Tone = Tone.QUIET,
-    badge: (@Composable BoxScope.() -> Unit)? = null,
-) {
-    FocusSurface(onClick, modifier.size(size), shape = CircleShape, tone = tone, label = label, focusScale = 1.08f, contentAlignment = Alignment.Center) {
-        Icon(icon, label, Modifier.size(size * 0.48f))
-        badge?.invoke(this)
-    }
-}
-
 /**
  * A PS5 round icon: no text at rest; with the focus it becomes a white disc and its short label appears
  * under it (or above, in the control center), without moving anything around it.

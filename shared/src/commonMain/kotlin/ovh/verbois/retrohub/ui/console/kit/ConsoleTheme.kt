@@ -28,7 +28,6 @@ object ConsoleColors {
     val OnSelected = ConsoleTone.OnSelected
     val Danger get() = Palette.Danger
     val Surface get() = Palette.Glass
-    val SurfaceHigh get() = Palette.Raised
     val Line get() = Palette.Line
     val Scrim = Color(0xB3020B2E)
 }

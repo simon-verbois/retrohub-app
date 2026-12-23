@@ -23,6 +23,9 @@ data class ModEnvironment(
 /** What the order of a mod does to the files of the others: files it replaces, and files replaced by a later mod. */
 data class ModLayering(val replaces: Int, val replaced: Int)
 
+/** [winner] (later in the load order) brings [files] files that [loser] also brings, with other content. */
+data class ModOverride(val winner: String, val loser: String, val files: Int)
+
 /** Normalized destinations are owned by installers, never supplied by the server. */
 data class ModPlan(
     /** In load order: when several mods bring the same file, the last one wins. */
@@ -170,8 +173,15 @@ object ModPlanner {
 
     /** For each mod of [load] that takes part in a file contest, how many files it replaces and how many replace it. */
     fun layering(load: List<ModRelease>): Map<String, ModLayering> {
-        val replaces = mutableMapOf<String, Int>()
-        val replaced = mutableMapOf<String, Int>()
+        val all = overrides(load)
+        val replaces = all.groupBy { it.winner }.mapValues { (_, list) -> list.sumOf { it.files } }
+        val replaced = all.groupBy { it.loser }.mapValues { (_, list) -> list.sumOf { it.files } }
+        return (replaces.keys + replaced.keys).associateWith { ModLayering(replaces[it] ?: 0, replaced[it] ?: 0) }
+    }
+
+    /** Who wins over whom in [load]: for each pair of mods, how many files the later one takes from the earlier one. */
+    fun overrides(load: List<ModRelease>): List<ModOverride> {
+        val counts = linkedMapOf<Pair<String, String>, Int>()
         for ((key, contest) in contenders(load, false)) {
             if (contest.values.toSet().size < 2) continue
             val winner = load.last { it.selection.id in contest }.selection.id
@@ -179,11 +189,10 @@ object ModPlanner {
                 if (id == winner || content == contest.getValue(winner)) continue
                 // The program counts for all its files.
                 val files = if (key == PROGRAM_KEY) programOf(load.first { it.selection.id == id }).size else 1
-                replaced[id] = (replaced[id] ?: 0) + files
-                replaces[winner] = (replaces[winner] ?: 0) + files
+                counts.merge(winner to id, files, Int::plus)
             }
         }
-        return (replaces.keys + replaced.keys).associateWith { ModLayering(replaces[it] ?: 0, replaced[it] ?: 0) }
+        return counts.map { (pair, files) -> ModOverride(pair.first, pair.second, files) }
     }
 
     /** For every texture/RomFS/ExeFS path: the content (SHA-256) each mod brings, by mod identifier. */

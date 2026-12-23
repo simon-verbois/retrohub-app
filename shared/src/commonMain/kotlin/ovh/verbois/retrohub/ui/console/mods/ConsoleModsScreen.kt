@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,7 +52,6 @@ import org.jetbrains.compose.resources.stringResource
 import ovh.verbois.retrohub.api.ModRelease
 import ovh.verbois.retrohub.core.formatBytes
 import ovh.verbois.retrohub.library.Game
-import ovh.verbois.retrohub.mods.ModLayering
 import ovh.verbois.retrohub.resources.Res
 import ovh.verbois.retrohub.resources.action_cancel
 import ovh.verbois.retrohub.resources.components_back
@@ -73,13 +73,13 @@ import ovh.verbois.retrohub.resources.settings_mods_keep_local
 import ovh.verbois.retrohub.resources.settings_mods_loading
 import ovh.verbois.retrohub.resources.settings_mods_none
 import ovh.verbois.retrohub.resources.settings_mods_original_game
+import ovh.verbois.retrohub.resources.settings_mods_overridden
+import ovh.verbois.retrohub.resources.settings_mods_overrides
 import ovh.verbois.retrohub.resources.settings_mods_preparing
 import ovh.verbois.retrohub.resources.settings_mods_refresh
 import ovh.verbois.retrohub.resources.settings_mods_reinstall
 import ovh.verbois.retrohub.resources.settings_mods_remove
 import ovh.verbois.retrohub.resources.settings_mods_reorder
-import ovh.verbois.retrohub.resources.settings_mods_replaced
-import ovh.verbois.retrohub.resources.settings_mods_replaces
 import ovh.verbois.retrohub.resources.settings_mods_sync_profile
 import ovh.verbois.retrohub.resources.settings_mods_unavailable
 import ovh.verbois.retrohub.resources.settings_offline_badge
@@ -120,9 +120,10 @@ import ovh.verbois.retrohub.ui.settings.rememberModsModel
 import ovh.verbois.retrohub.ui.theme.Palette
 
 /**
- * The mods of a game, as one landscape screen: a fixed panel (cover, what is on, Apply, Options) and the list of
- * versions as cards, each a checkbox. The previous combinations are a second tab and the occasional actions
- * (refresh, reinstall, turn everything off…) open from Options, so nothing needs a page scroll.
+ * The mods of a game, as one landscape screen: the load order on the left (one line per mod: handle, rank, name, tick),
+ * and on the right what the focused mod offers (its versions, whose files it replaces) with Apply. The occasional
+ * actions (previous combinations, refresh, reinstall, turn everything off…) open from Options (Y), so nothing needs a
+ * page scroll.
  */
 @Composable
 fun ConsoleModsScreen(controller: UiController, gameId: String) {
@@ -139,17 +140,16 @@ fun ConsoleModsScreen(controller: UiController, gameId: String) {
 private fun ConsoleMods(controller: UiController, game: Game) {
     val model = rememberModsModel(controller, game)
     val memory = rememberFocusMemory()
-    var tab by rememberSaveable { mutableStateOf(0) }
     var options by remember { mutableStateOf(false) }
+    var previous by remember { mutableStateOf(false) }
     // The release under the focus, for the hint that removes it from the device.
     var focused by remember { mutableStateOf<ModRelease?>(null) }
     // The mod whose place is being changed with the D-pad, and the one whose handle has the focus.
     var grabbed by remember { mutableStateOf<String?>(null) }
     var handled by remember { mutableStateOf<String?>(null) }
-    val history = model.history
-    val tabbed = history.isNotEmpty()
-    val shownTab = if (tabbed) tab.coerceIn(0, 1) else 0
-    val removable = focused?.takeIf { shownTab == 0 && model.isInstalled(it) && !model.isEnabled(it) && !model.busy }
+    // The mod the right-hand panel describes: the last one the list focused, so the panel keeps it while it holds the focus.
+    var shown by rememberSaveable { mutableStateOf<String?>(null) }
+    val removable = focused?.takeIf { model.isInstalled(it) && !model.isEnabled(it) && !model.busy }
 
     ProvideHints(
         *buildList {
@@ -166,7 +166,7 @@ private fun ConsoleMods(controller: UiController, game: Game) {
         }.toTypedArray(),
     )
     val active = LocalScreenActive.current
-    CompositionLocalProvider(LocalScreenActive provides (active && !options)) {
+    CompositionLocalProvider(LocalScreenActive provides (active && !options && !previous)) {
         ConsolePage(
             stringResource(Res.string.nav_settings_mods),
             Modifier.testTag("console-mods").onPreviewKeyEvent { event ->
@@ -195,77 +195,60 @@ private fun ConsoleMods(controller: UiController, game: Game) {
                 }
             },
             subtitle = game.title,
-            tabs = if (tabbed) listOf(stringResource(Res.string.nav_settings_mods), stringResource(Res.string.settings_mods_history)) else emptyList(),
-            tab = shownTab,
-            onTab = { tab = it },
         ) {
             Row(
                 Modifier.fillMaxSize().padding(horizontal = PageInset).padding(top = 8.dp, bottom = LocalHintInset.current + 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                SidePanel(model, game, Modifier.width(220.dp).fillMaxHeight()) { options = true }
+                val mods = model.mods
+                ModList(
+                    model,
+                    memory,
+                    grabbed,
+                    shown ?: mods.firstOrNull()?.first,
+                    Modifier.weight(1f).fillMaxHeight(),
+                    onShow = { shown = it },
+                    onGrab = { grabbed = if (grabbed == it) null else it },
+                    onHandle = { handled = it },
+                    onFocus = { focused = it },
+                )
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Notices(model)
-                    if (shownTab == 0) {
-                        ModList(model, memory, grabbed, onGrab = {
-                            grabbed = if (grabbed ==
-                                it
-                            ) {
-                                null
-                            } else {
-                                it
-                            }
-                        }, onHandle = { handled = it }, onFocus = { focused = it })
-                    } else {
-                        HistoryList(model)
-                    }
+                    val mod = mods.firstOrNull { it.first == shown } ?: mods.firstOrNull()
+                    ModDetail(model, game, mod, Modifier.weight(1f).fillMaxWidth()) { focused = it }
                 }
             }
         }
     }
-    OptionsSheet(model, options) { options = false }
+    OptionsSheet(model, options, { options = false }) {
+        options = false
+        previous = true
+    }
+    PreviousSheet(model, previous) { previous = false }
     ModsDialogs(model)
 }
 
-/** The cover, what is switched on, and the two actions the player comes here for. */
+/** Apply, or the progress and Cancel while the profile is being installed. */
 @Composable
-private fun SidePanel(model: ModsModel, game: Game, modifier: Modifier, onOptions: () -> Unit) {
+private fun ModActions(model: ModsModel, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        GameArt(
-            game.remote.coverUrl,
-            game.console,
-            game.title,
-            Modifier.size(124.dp).clip(RoundedCornerShape(10.dp)),
-            showTitleOnFallback = false,
-        )
-        val count = model.activeSelections.size
-        Text(
-            if (count == 0) {
-                stringResource(Res.string.settings_mods_original_game)
-            } else {
-                pluralStringResource(Res.plurals.console_mods_enabled, count, count)
-            },
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (!model.online) ConsoleTag(stringResource(Res.string.settings_offline_badge), color = Palette.TextDim)
-        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
         if (model.busy) {
             val fraction = model.fraction
             BlockProgress(fraction ?: 0f, Modifier.fillMaxWidth())
-            ConsoleButton(
-                if (fraction == null) {
-                    stringResource(Res.string.settings_mods_preparing)
-                } else {
-                    stringResource(Res.string.settings_mods_downloading, (fraction * 100).toInt())
-                },
-                {},
-                Modifier.fillMaxWidth(),
-                loading = true,
-                height = 44.dp,
-            )
-            ConsoleButton(stringResource(Res.string.action_cancel), { model.cancel() }, Modifier.fillMaxWidth(), icon = Lucide.X, height = 44.dp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ConsoleButton(
+                    if (fraction == null) {
+                        stringResource(Res.string.settings_mods_preparing)
+                    } else {
+                        stringResource(Res.string.settings_mods_downloading, (fraction * 100).toInt())
+                    },
+                    {},
+                    Modifier.weight(1f),
+                    loading = true,
+                    height = 44.dp,
+                )
+                ConsoleButton(stringResource(Res.string.action_cancel), { model.cancel() }, Modifier.weight(1f), icon = Lucide.X, height = 44.dp)
+            }
         } else {
             ConsoleButton(
                 stringResource(Res.string.settings_mods_apply),
@@ -276,7 +259,6 @@ private fun SidePanel(model: ModsModel, game: Game, modifier: Modifier, onOption
                 enabled = model.changed,
                 height = 44.dp,
             )
-            ConsoleButton(stringResource(Res.string.console_hint_options), onOptions, Modifier.fillMaxWidth(), icon = Lucide.Settings2, height = 44.dp)
         }
     }
 }
@@ -314,70 +296,172 @@ private fun Notice(text: String, icon: androidx.compose.ui.graphics.vector.Image
     }
 }
 
+/** The load order: one line per mod, enabled ones numbered; the focused line decides what the right-hand panel shows. */
 @Composable
-private fun ColumnScope.ModList(
+private fun ModList(
     model: ModsModel,
     memory: ovh.verbois.retrohub.ui.console.kit.FocusMemory,
     grabbed: String?,
+    showing: String?,
+    modifier: Modifier,
+    onShow: (String) -> Unit,
     onGrab: (String) -> Unit,
     onHandle: (String?) -> Unit,
     onFocus: (ModRelease?) -> Unit,
 ) {
     val mods = model.mods
-    if (model.showEmpty) {
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            EmptyState(stringResource(Res.string.settings_mods_none))
+    val enabled = mods.filter { (_, _, versions) -> versions.any { model.isChecked(it) } }.map { it.first }
+    Column(modifier.listCard().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val count = model.activeSelections.size
+            Text(
+                if (count == 0) {
+                    stringResource(Res.string.settings_mods_original_game)
+                } else {
+                    pluralStringResource(Res.plurals.console_mods_enabled, count, count)
+                },
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium,
+                color = dim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!model.online) ConsoleTag(stringResource(Res.string.settings_offline_badge), color = Palette.TextDim)
         }
-        return
-    }
-    val first = mods.firstOrNull()?.third?.firstOrNull()
-    val layering = model.layering
-    Column(listPanel().controllerVerticalScroll(rememberScrollState()).focusGroup().padding(8.dp)) {
-        ReorderableColumn(mods.map { it.first }, { id, to -> model.move(id, to) }, Modifier.fillMaxWidth(), spacing = 4.dp) { id, handle, dragging ->
-            val (_, name, versions) = mods.first { it.first == id }
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ModHeader(name, layering[id], handle, grabbed == id || dragging, onGrab = { onGrab(id) }, onFocus = { onHandle(if (it) id else null) })
-                for (release in versions) {
-                    val key = "${release.selection.id}/${release.selection.version}/${release.selection.variant}"
-                    ModRow(model, release, Modifier.remembered(memory, key), onFocus)
-                }
+        if (model.showEmpty) {
+            Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                EmptyState(stringResource(Res.string.settings_mods_none))
+            }
+            return@Column
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().controllerVerticalScroll(rememberScrollState()).focusGroup()) {
+            ReorderableColumn(mods.map { it.first }, { id, to -> model.move(id, to) }, Modifier.fillMaxWidth(), spacing = 2.dp) { id, handle, dragging ->
+                val (_, name, versions) = mods.first { it.first == id }
+                ModLine(
+                    model,
+                    name,
+                    versions,
+                    rank = enabled.indexOf(id).takeIf { it >= 0 }?.plus(1),
+                    handle = handle,
+                    moving = grabbed == id || dragging,
+                    showing = showing == id,
+                    modifier = Modifier.remembered(memory, id),
+                    onGrab = { onGrab(id) },
+                    onHandle = { onHandle(if (it) id else null) },
+                    onFocus = {
+                        onShow(id)
+                        onFocus(null)
+                    },
+                )
             }
         }
     }
-    if (first != null) {
-        RestoreFocus(memory, "${first.selection.id}/${first.selection.version}/${first.selection.variant}")
-    }
+    mods.firstOrNull()?.let { RestoreFocus(memory, it.first) }
 }
 
-/** The mod's name, what its place in the order does to the files of the others, and the handle that moves it. */
+/** A mod in the load order: the handle that moves it, its name (right beside the handle), its rank when it is on, and the tick. */
 @Composable
-private fun ModHeader(name: String, layering: ModLayering?, handle: Modifier, moving: Boolean, onGrab: () -> Unit, onFocus: (Boolean) -> Unit) {
+private fun ModLine(
+    model: ModsModel,
+    name: String,
+    versions: List<ModRelease>,
+    rank: Int?,
+    handle: Modifier,
+    moving: Boolean,
+    showing: Boolean,
+    modifier: Modifier,
+    onGrab: () -> Unit,
+    onHandle: (Boolean) -> Unit,
+    onFocus: () -> Unit,
+) {
     val reorder = stringResource(Res.string.settings_mods_reorder)
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val checked = rank != null
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         FocusSurface(
             onGrab,
-            handle.size(44.dp).semantics { contentDescription = reorder },
+            handle.size(40.dp).semantics { contentDescription = reorder },
             tone = if (moving) Tone.PRIMARY else Tone.QUIET,
             focusScale = 1.04f,
-            onFocus = onFocus,
+            onFocus = onHandle,
         ) {
-            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                Icon(Lucide.GripVertical, null, Modifier.size(22.dp))
+            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                Icon(Lucide.GripVertical, null, Modifier.size(20.dp))
             }
         }
-        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (layering != null) {
-            if (layering.replaces > 0) ConsoleTag(pluralStringResource(Res.plurals.settings_mods_replaces, layering.replaces, layering.replaces))
-            if (layering.replaced > 0) {
-                ConsoleTag(pluralStringResource(Res.plurals.settings_mods_replaced, layering.replaced, layering.replaced), color = Palette.TextDim)
+        FocusSurface(
+            if (model.busy) null else ({ model.toggleMod(versions) }),
+            modifier.weight(1f).height(40.dp).testTag("mod-line-${versions.first().selection.id}").semantics { toggleableState = ToggleableState(checked) },
+            tone = if (showing) Tone.GLASS else Tone.QUIET,
+            role = Role.Checkbox,
+            focusScale = 1.015f,
+            onFocus = { if (it) onFocus() },
+        ) {
+            Row(Modifier.padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (versions.all { model.problem(it) != null }) Icon(Lucide.CircleAlert, null, Modifier.size(18.dp), tint = ConsoleColors.Danger)
+                Box(
+                    Modifier.size(24.dp).clip(RoundedCornerShape(6.dp)).then(if (rank != null) Modifier.background(ConsoleColors.Selected) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (rank != null) Text(rank.toString(), style = MaterialTheme.typography.labelSmall, color = ConsoleColors.OnSelected, maxLines = 1)
+                }
+                SelectionMark(checked)
             }
         }
     }
 }
 
-/** The dark card the list sits on, so the rows read against the animated background. */
-private fun ColumnScope.listPanel(): Modifier =
-    Modifier.fillMaxWidth().weight(1f).pixelFrame(PixelCard, Palette.Ink, width = 3.dp, shadow = 4.dp).background(Palette.Ink.copy(alpha = 0.88f))
+/** Ticks the mod's version that is on, or turns on the first version this phone can run. */
+private fun ModsModel.toggleMod(versions: List<ModRelease>) {
+    toggle(versions.firstOrNull { isChecked(it) } ?: versions.firstOrNull { problem(it) == null } ?: versions.first())
+}
+
+/** What the focused mod offers: its versions, how its place in the order changes the files, and the two actions. */
+@Composable
+private fun ModDetail(model: ModsModel, game: Game, mod: Triple<String, String, List<ModRelease>>?, modifier: Modifier, onFocus: (ModRelease?) -> Unit) {
+    Column(modifier.listCard().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            GameArt(game.remote.coverUrl, game.console, game.title, Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)), showTitleOnFallback = false)
+            Text(mod?.second.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().controllerVerticalScroll(rememberScrollState()).focusGroup(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            mod?.third?.forEach { release -> ModRow(model, release, Modifier, onFocus) }
+            if (mod != null) Overrides(model, mod.first)
+        }
+        ModActions(model)
+    }
+}
+
+/** What the order does for this mod: whose files it replaces, and who replaces its files. */
+@Composable
+private fun Overrides(model: ModsModel, id: String) {
+    val names = model.mods.associate { it.first to it.second }
+    val all = model.overrides
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (over in all.filter { it.winner == id }) {
+            val other = names[over.loser] ?: over.loser
+            Text(pluralStringResource(Res.plurals.settings_mods_overrides, over.files, over.files, other), style = MaterialTheme.typography.bodyMedium)
+        }
+        for (over in all.filter { it.loser == id }) {
+            val other = names[over.winner] ?: over.winner
+            Text(
+                pluralStringResource(Res.plurals.settings_mods_overridden, over.files, over.files, other),
+                style = MaterialTheme.typography.bodyMedium,
+                color = dim,
+            )
+        }
+    }
+}
+
+/** The dark card the panels sit on, so the rows read against the animated background. */
+private fun Modifier.listCard(): Modifier = pixelFrame(PixelCard, Palette.Ink, width = 3.dp, shadow = 4.dp).background(Palette.Ink.copy(alpha = 0.88f))
 
 @Composable
 private fun ModRow(model: ModsModel, release: ModRelease, modifier: Modifier, onFocus: (ModRelease?) -> Unit) {
@@ -418,32 +502,37 @@ private fun ModRow(model: ModsModel, release: ModRelease, modifier: Modifier, on
     }
 }
 
+/** The combinations that were on before: choosing one puts it back. */
 @Composable
-private fun ColumnScope.HistoryList(model: ModsModel) {
+private fun PreviousSheet(model: ModsModel, visible: Boolean, close: () -> Unit) {
     val original = stringResource(Res.string.settings_mods_original_game)
     val first = remember { FocusRequester() }
-    Column(
-        listPanel().controllerVerticalScroll(rememberScrollState()).focusGroup().padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        model.history.forEachIndexed { index, selections ->
-            OptionRow(
-                model.describe(selections).ifEmpty { original },
-                { model.requestRestore(selections) },
-                if (index == 0) Modifier.focusRequester(first) else Modifier,
-                icon = Lucide.RotateCcw,
-                enabled = !model.busy,
-            )
+    ConsoleSideSheet(visible, stringResource(Res.string.settings_mods_history), close, initialFocus = first, tag = "mods-previous-panel") {
+        Column(Modifier.focusRequester(first).focusGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            model.history.forEach { selections ->
+                OptionRow(
+                    model.describe(selections).ifEmpty { original },
+                    {
+                        close()
+                        model.requestRestore(selections)
+                    },
+                    icon = Lucide.RotateCcw,
+                    enabled = !model.busy,
+                )
+            }
         }
     }
 }
 
 /** The occasional actions, kept out of the way: refresh, reinstall, switch everything off, sync with the server. */
 @Composable
-private fun OptionsSheet(model: ModsModel, visible: Boolean, close: () -> Unit) {
+private fun OptionsSheet(model: ModsModel, visible: Boolean, close: () -> Unit, showPrevious: () -> Unit) {
     val first = remember { FocusRequester() }
     ConsoleSideSheet(visible, stringResource(Res.string.console_hint_options), close, initialFocus = first, tag = "mods-options-panel") {
         Column(Modifier.focusRequester(first).focusGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (model.history.isNotEmpty()) {
+                OptionRow(stringResource(Res.string.settings_mods_history), showPrevious, icon = Lucide.RotateCcw, enabled = !model.busy)
+            }
             OptionRow(
                 stringResource(Res.string.settings_mods_refresh),
                 {

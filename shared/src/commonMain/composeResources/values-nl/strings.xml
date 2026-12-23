@@ -66,12 +66,9 @@
     <string name="console_pixels_description">Houdt de pixels even groot.</string>
     <string name="console_resolution_description">Verfijnt de 3D met meer rekenkracht.</string>
     <string name="console_widescreen_description">Verbreedt het beeld van compatibele spellen.</string>
-    <string name="console_aspect_description">Kiest de beeldverhouding zonder het spel te veranderen.</string>
     <string name="console_orientation_description">Stelt de schermstand van deze console in.</string>
     <string name="console_fast_forward_description">Stelt de snelheid van het versnellen in.</string>
     <string name="console_frameskip_description">Slaat beelden over voor een vloeiender spel.</string>
-    <string name="console_language_description">Kiest de taal van spellen die meerdere talen bieden.</string>
-    <string name="console_region_description">Past de console aan op de regio van het spel.</string>
     <string name="console_boot_description">Toont of slaat de intro van de console over.</string>
     <string name="console_ds_portrait_description">Indeling als de telefoon rechtop staat.</string>
     <string name="console_ds_landscape_description">Indeling als de telefoon op zijn kant staat.</string>

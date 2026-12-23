@@ -244,14 +244,14 @@ class CoreOptionsTest {
     }
 
     @Test
-    fun autoPicksVulkanForDolphinOnlyAndEveryVulkanCoreHasItsOwnOption() {
-        assertTrue(CoreOptions.vulkanByDefault("dolphin"))
-        for (core in listOf("armsx2", "azahar", "ppsspp")) {
+    fun autoPicksVulkanForEveryCoreThatSupportsItAndEachHasItsOwnOption() {
+        for (core in listOf("dolphin", "armsx2", "azahar", "ppsspp")) {
             assertTrue(CoreOptions.supportsVulkan(core), core)
-            assertTrue(!CoreOptions.vulkanByDefault(core), core)
-            assertTrue(CoreOptions.vulkanOptions(core).isNotEmpty(), core)
+            assertTrue(CoreOptions.vulkanByDefault(core), core)
         }
+        for (core in listOf("armsx2", "azahar", "ppsspp")) assertTrue(CoreOptions.vulkanOptions(core).isNotEmpty(), core)
         assertTrue(CoreOptions.vulkanOptions("dolphin").isEmpty())
+        assertTrue(!CoreOptions.vulkanByDefault("snes9x"))
     }
 
     @Test

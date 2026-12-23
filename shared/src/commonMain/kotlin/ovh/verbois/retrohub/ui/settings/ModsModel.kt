@@ -22,6 +22,7 @@ import ovh.verbois.retrohub.library.Game
 import ovh.verbois.retrohub.mods.ModLayering
 import ovh.verbois.retrohub.mods.ModLocalState
 import ovh.verbois.retrohub.mods.ModOrder
+import ovh.verbois.retrohub.mods.ModOverride
 import ovh.verbois.retrohub.mods.ModPlanner
 import ovh.verbois.retrohub.mods.ModProblem
 import ovh.verbois.retrohub.mods.ModProgress
@@ -120,6 +121,13 @@ internal class ModsModel(private val controller: UiController, game: Game, priva
         get() {
             val known = releases + state.history.flatMap { it.releases }
             return ModPlanner.layering(selected.mapNotNull { selection -> known.firstOrNull { it.selection == selection } })
+        }
+
+    /** The same contest, mod against mod, for the lines that name who replaces what. */
+    val overrides: List<ModOverride>
+        get() {
+            val known = releases + state.history.flatMap { it.releases }
+            return ModPlanner.overrides(selected.mapNotNull { selection -> known.firstOrNull { it.selection == selection } })
         }
     val showEmpty: Boolean get() = !loading && releases.isEmpty() && (available || !online)
 

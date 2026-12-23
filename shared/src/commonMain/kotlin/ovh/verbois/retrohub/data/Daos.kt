@@ -85,9 +85,6 @@ interface PlaySessionDao {
     suspend fun oldest(limit: Int): List<PlaySessionEntity>
 
     @Query("SELECT COUNT(*) FROM play_sessions")
-    fun observeCount(): Flow<Int>
-
-    @Query("SELECT COUNT(*) FROM play_sessions")
     suspend fun count(): Int
 
     @Upsert

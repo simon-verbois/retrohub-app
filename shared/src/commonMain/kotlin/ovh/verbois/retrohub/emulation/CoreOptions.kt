@@ -289,10 +289,10 @@ object CoreOptions {
     fun supportsVulkan(core: String): Boolean = core in vulkanCores
 
     /**
-     * Vulkan is what "Auto" picks for Dolphin only: its OpenGL output is black on some recent drivers. The other
-     * cores keep OpenGL, which has been in use longer, until the player chooses Vulkan.
+     * "Auto" picks Vulkan for every core that supports it; the game falls back to OpenGL on its own when Vulkan
+     * is missing on the phone or failed to start.
      */
-    fun vulkanByDefault(core: String): Boolean = core == "dolphin"
+    fun vulkanByDefault(core: String): Boolean = supportsVulkan(core)
 
     /** The player's choice of graphics API for [core]; AUTO when nothing was chosen. */
     fun graphics(console: ConsoleSettings, core: String): GraphicsApi = console.advancedVideo[core]?.graphics ?: GraphicsApi.AUTO

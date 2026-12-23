@@ -56,6 +56,7 @@ import ovh.verbois.retrohub.ui.console.kit.HintRegistry
 import ovh.verbois.retrohub.ui.console.kit.LocalHintInset
 import ovh.verbois.retrohub.ui.console.kit.LocalHints
 import ovh.verbois.retrohub.ui.console.kit.Pad
+import ovh.verbois.retrohub.ui.console.kit.PageInset
 import ovh.verbois.retrohub.ui.console.kit.RoundIcon
 import ovh.verbois.retrohub.ui.game.LaunchChoiceDialog
 import ovh.verbois.retrohub.ui.icons.Lucide
@@ -222,7 +223,7 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
                     scaleOut(tween(if (reduced) 0 else 220), targetScale = 0.98f),
             ) {
                 Box(
-                    Modifier.fillMaxSize().testTag("home-overlay").pointerInput(Unit) { detectTapGestures { } }.windowInsetsPadding(WindowInsets.safeDrawing),
+                    Modifier.fillMaxSize().testTag("home-overlay").pointerInput(Unit) { detectTapGestures { } }.pageInsets(),
                 ) {
                     val pageNavigation = remember { NavigationFocus() }
                     AnimatedContent(
@@ -304,4 +305,19 @@ private fun LandscapeContent(controller: UiController, account: Account, hints: 
         LaunchedEffect(controller.downloadRequest) { if (controller.downloadRequest != null) controller.confirmDownload() }
         LaunchChoiceDialog(controller)
     }
+}
+
+/**
+ * The room a console page leaves around the screen: the system bars and the camera cutout above and below, and on
+ * the sides only what they take beyond the margin ([PageInset]) the page already keeps from the edge. The page
+ * then starts as close to the camera as its own margin allows instead of adding both.
+ */
+@Composable
+private fun Modifier.pageInsets(): Modifier {
+    val insets = WindowInsets.safeDrawing
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val start = with(density) { (insets.getLeft(density, direction).toDp() - PageInset).coerceAtLeast(0.dp) }
+    val end = with(density) { (insets.getRight(density, direction).toDp() - PageInset).coerceAtLeast(0.dp) }
+    return windowInsetsPadding(insets.only(WindowInsetsSides.Vertical)).padding(start = start, end = end)
 }

@@ -27,10 +27,8 @@ internal class HomeLayout private constructor(
     val categoryPitch = selectedBoxSize + gap
     val panelWidth = width - endInset - panelStart
     val panelTop = rowTop
-    val panelBottom = rowTop + coverSize
     val panelHeight = coverSize
     val rowStart = inset
-    val rowCenter = rowTop + coverSize / 2
 
     /** The covers after the selected one are smaller. */
     val smallSize = coverSize * SMALL_RATIO

@@ -66,12 +66,9 @@
     <string name="console_pixels_description">Hält die Pixel gleichmäßig groß.</string>
     <string name="console_resolution_description">Verfeinert die 3D-Grafik und braucht dafür mehr Leistung.</string>
     <string name="console_widescreen_description">Verbreitert das Bild kompatibler Spiele.</string>
-    <string name="console_aspect_description">Legt das Bildformat fest, ohne das Spiel zu verändern.</string>
     <string name="console_orientation_description">Legt die Ausrichtung dieser Konsole fest.</string>
     <string name="console_fast_forward_description">Legt die Geschwindigkeit des Vorspulens fest.</string>
     <string name="console_frameskip_description">Überspringt Bilder für flüssigeres Spielen.</string>
-    <string name="console_language_description">Legt die Sprache von Spielen mit mehreren Sprachen fest.</string>
-    <string name="console_region_description">Passt die Konsole an die Region des Spiels an.</string>
     <string name="console_boot_description">Zeigt das Konsolen-Intro an oder überspringt es.</string>
     <string name="console_ds_portrait_description">Anordnung, wenn das Handy hochkant gehalten wird.</string>
     <string name="console_ds_landscape_description">Anordnung, wenn das Handy quer gehalten wird.</string>

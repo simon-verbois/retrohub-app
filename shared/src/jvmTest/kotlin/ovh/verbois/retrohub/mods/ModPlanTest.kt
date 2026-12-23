@@ -179,6 +179,7 @@ class ModPlanTest {
         assertEquals(setOf("$title/exheader.bin" to header.components.single().artifact!!.sha256), sources(single, hd, header))
         // The tags count the program's files, and a banner stays outside of it.
         assertEquals(mapOf("hd" to ModLayering(2, 0), "single" to ModLayering(0, 2)), ModPlanner.layering(listOf(single, hd)))
+        assertEquals(listOf(ModOverride("hd", "single", 2)), ModPlanner.overrides(listOf(single, hd)))
         // Fingerprints written by the server: the order matters for different programs only.
         fun vectors(vararg order: ModRelease) = listOf(ModPlanner.fingerprint(order.toList(), false), ModPlanner.fingerprint(order.toList(), true))
         assertEquals(
@@ -248,6 +249,9 @@ class ModPlanTest {
         assertEquals(b.components.single().artifact!!.sha256, artifactOf(listOf(a, b)))
         assertEquals(a.components.single().artifact!!.sha256, artifactOf(listOf(b, a)))
         assertEquals(mapOf("b" to ModLayering(1, 0), "a" to ModLayering(0, 1)), ModPlanner.layering(listOf(a, b)))
+        // Who takes what from whom, for the lines of the detail panel; swapping the order swaps the sides.
+        assertEquals(listOf(ModOverride("b", "a", 1)), ModPlanner.overrides(listOf(a, b)))
+        assertEquals(listOf(ModOverride("a", "b", 1)), ModPlanner.overrides(listOf(b, a)))
         // The same content, or other files, need no order and the fingerprints do not depend on it.
         val same = layered("same", ModPlanner.ROMFS, mapOf("actor/link.zar" to "a"))
         val other = layered("other", ModPlanner.ROMFS, mapOf("elsewhere.bin" to "o"))

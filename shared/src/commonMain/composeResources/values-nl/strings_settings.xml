@@ -420,6 +420,14 @@
         <item quantity="one">%1$d bestand vervangen</item>
         <item quantity="other">%1$d bestanden vervangen</item>
     </plurals>
+    <plurals name="settings_mods_overrides">
+        <item quantity="one">Vervangt %1$d bestand van %2$s</item>
+        <item quantity="other">Vervangt %1$d bestanden van %2$s</item>
+    </plurals>
+    <plurals name="settings_mods_overridden">
+        <item quantity="one">%2$s vervangt %1$d bestand</item>
+        <item quantity="other">%2$s vervangt %1$d bestanden</item>
+    </plurals>
     <string name="settings_mods_move_up">Omhoog</string>
     <string name="settings_mods_move_down">Omlaag</string>
     <string name="settings_mods_reorder">Herschikken</string>

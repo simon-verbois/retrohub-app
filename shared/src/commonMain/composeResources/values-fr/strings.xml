@@ -66,12 +66,9 @@
     <string name="console_pixels_description">Garde des pixels de taille régulière.</string>
     <string name="console_resolution_description">Affine la 3D en utilisant plus de puissance.</string>
     <string name="console_widescreen_description">Élargit l’image des jeux compatibles.</string>
-    <string name="console_aspect_description">Choisit les proportions de l’image sans changer le jeu.</string>
     <string name="console_orientation_description">Règle l’orientation de cette console.</string>
     <string name="console_fast_forward_description">Règle la vitesse du jeu accéléré.</string>
     <string name="console_frameskip_description">Saute des images pour gagner en fluidité.</string>
-    <string name="console_language_description">Choisit la langue des jeux qui proposent plusieurs langues.</string>
-    <string name="console_region_description">Adapte la console à la région du jeu.</string>
     <string name="console_boot_description">Affiche ou passe l’intro de la console.</string>
     <string name="console_ds_portrait_description">Disposition quand le téléphone est vertical.</string>
     <string name="console_ds_landscape_description">Disposition quand le téléphone est horizontal.</string>
